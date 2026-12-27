@@ -307,7 +307,7 @@ describe("corrupt auth.json: saves and deletes fail, nothing changes", () => {
 	});
 
 	it("PUT / DELETE /api/keys/:id answer 500 and succeed on retry after repair", async () => {
-		const route = await import("../app/api/keys/[id]/route.ts");
+		const route = await import("../server/handlers/keys/[id]/route.ts");
 		fs.writeFileSync(AUTH, repaired);
 		assert.ok(saveKey("DEEPGRAM_API_KEY", value).ok);
 		fs.writeFileSync(AUTH, damaged);
@@ -331,7 +331,7 @@ describe("corrupt auth.json: saves and deletes fail, nothing changes", () => {
 	});
 
 	it("failed atomic replacement returns the same nonsecret error before changing live keys", async (t) => {
-		const route = await import("../app/api/keys/[id]/route.ts");
+		const route = await import("../server/handlers/keys/[id]/route.ts");
 		fs.writeFileSync(AUTH, repaired);
 		assert.ok(saveKey("DEEPGRAM_API_KEY", value).ok);
 		const before = fs.readFileSync(AUTH, "utf8");
@@ -347,7 +347,7 @@ describe("corrupt auth.json: saves and deletes fail, nothing changes", () => {
 	});
 
 	it("unavailable parent directory refuses both mutations without changing live keys", async (t) => {
-		const route = await import("../app/api/keys/[id]/route.ts");
+		const route = await import("../server/handlers/keys/[id]/route.ts");
 		fs.writeFileSync(AUTH, repaired);
 		assert.ok(saveKey("DEEPGRAM_API_KEY", value).ok);
 		const before = fs.readFileSync(AUTH, "utf8");
@@ -372,7 +372,7 @@ describe("corrupt auth.json: saves and deletes fail, nothing changes", () => {
 	});
 
 	it("genuinely missing parent directory still permits first save", async () => {
-		const route = await import("../app/api/keys/[id]/route.ts");
+		const route = await import("../server/handlers/keys/[id]/route.ts");
 		fs.unlinkSync(AUTH);
 		fs.rmdirSync(AUTH_DIR);
 		assert.equal((await route.DELETE(deleteRequest(), params("DEEPGRAM_API_KEY"))).status, 200);

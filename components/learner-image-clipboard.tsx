@@ -51,7 +51,6 @@ function ClipboardThumbnail({ image, label, remove }: { image: ClipboardImage; l
 		setUrl(next);
 		return () => URL.revokeObjectURL(next);
 	}, [image.file]);
-	// eslint-disable-next-line @next/next/no-img-element -- An unsent local object URL is only available in this browser.
 	const thumbnail = url && <img src={url} alt={label} className="size-full object-contain" draggable={false} />;
 	return <li className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border bg-background">
 		{preview ? <button type="button" className="block size-full cursor-zoom-in" aria-label={`Preview ${label}`} onClick={event => {

@@ -19,7 +19,7 @@ globalThis.fetch = async () => { throw new Error("CLOSED: unexpected network req
 const { piModels, piEngineForSpec, configureProviderSource } = await import("../src/agent/models.ts");
 const { clampModelsLevels, catalogSlots } = await import("../src/server/model-catalog.ts");
 const { readSettings, writeSettings } = await import("../src/store/settings.ts");
-const { PUT } = await import("../app/api/settings/[section]/route.ts");
+const { PUT } = await import("../server/handlers/settings/[section]/route.ts");
 const { handleChatInput } = await import("../src/server/chat-handler.ts");
 const { chatStore } = await import("../src/store/chats.ts");
 const { createTeacherAgent } = await import("../src/agent/teacher-agent.ts");

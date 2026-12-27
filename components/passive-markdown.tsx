@@ -48,7 +48,6 @@ function ReadmeImage({ src, alt = "", width, title }: { src?: string; alt?: stri
 	const [failed, setFailed] = useState(false);
 	// urlTransform supplies only an approved same-origin image URL.
 	if (failed || !src || !/^\/api\/plugin-catalog\/[a-z0-9-]+\/image\?/.test(src)) return alt ? <span className="text-muted-foreground">{alt}</span> : null;
-	// eslint-disable-next-line @next/next/no-img-element -- bounded host endpoint, not a remote image optimizer
 	return <img src={src} alt={alt} title={title} width={Number.isInteger(width) && width > 0 && width <= 4096 ? width : undefined} loading="lazy" decoding="async" className="inline-block max-w-full h-auto" onError={() => setFailed(true)} />;
 }
 function resolveLink(value: string, baseHref?: string): string | undefined {

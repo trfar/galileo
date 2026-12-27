@@ -40,8 +40,8 @@ const { sourceDirectory } = await import("../src/server/source-organization.ts")
 const { folderDeletionScope } = await import("../src/core/session-folders.ts");
 const { subscribe } = await import("../src/core/events.ts");
 const { chatDeletionReserved } = await import("../src/server/chat-deletion-reservation.ts");
-const { POST: create } = await import("../app/api/chats/route.ts");
-const { POST: extract } = await import("../app/api/graph/coverage/extract/route.ts");
+const { POST: create } = await import("../server/handlers/chats/route.ts");
+const { POST: extract } = await import("../server/handlers/graph/coverage/extract/route.ts");
 const host = await getPluginHost();
 const { chatStore, graphStore, coverage, settingsStore } = stores;
 await host.setCommunityEnabled(true);

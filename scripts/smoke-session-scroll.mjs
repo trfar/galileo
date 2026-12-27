@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -207,14 +208,15 @@ test("session scroll during submit (real Chrome)", { timeout: 180_000 }, async t
 		try { providerPort = await bindSmokePort(provider, ports); }
 		finally { await new Promise(resolve => reservation.close(resolve)); }
 		const base = `http://${loopback}:${port}`;
-		server = spawn("npm", ["run", "dev", "--", "--hostname", loopback, "--port", String(port)],
-			{ cwd: root, env: childEnv, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+		if (!existsSync(path.join(root, "web", "dist", "index.html"))) throw new Error("No frontend build: run `npm run build:web` first.");
+		server = spawn(process.execPath, ["--import", "./server/register.mjs", "server/index.ts"],
+			{ cwd: root, env: { ...childEnv, LH_PORT: String(port), LH_HOST: loopback }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
 		server.stdout.on("data", chunk => { serverOutput += chunk; });
 		server.stderr.on("data", chunk => { serverOutput += chunk; });
 		const deadline = Date.now() + 30_000;
 		for (;;) {
-			if (serverOutput.includes("Ready in")) break;
-			assert.ok(server.exitCode === null && Date.now() < deadline, `Next did not start:\n${serverOutput}`);
+			if (serverOutput.includes("galileo listening")) break;
+			assert.ok(server.exitCode === null && Date.now() < deadline, `Node server did not start:\n${serverOutput}`);
 			await delay(50);
 		}
 		const [settings] = await request(base, "/api/custom-provider");

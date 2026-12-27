@@ -8,7 +8,7 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "lh-custom-boundaries-"));
 const originalEnv = process.env;
 const originalFetch = globalThis.fetch;
 process.env = { ...(originalEnv.NODE_TEST_CONTEXT ? { NODE_TEST_CONTEXT: originalEnv.NODE_TEST_CONTEXT } : {}), ...(originalEnv.NODE_OPTIONS ? { NODE_OPTIONS: originalEnv.NODE_OPTIONS } : {}), NODE_ENV: "test", HOME: scratch, LH_DATA_DIR: scratch, LH_AUTH_FILE: path.join(scratch, "auth.json"), LH_IGNORE_ENV_KEYS: "1" };
-const route = await import("../app/api/custom-provider/route.ts");
+const route = await import("../server/handlers/custom-provider/route.ts");
 const keys = await import("../src/server/keys.ts");
 const { authEnvRecord } = await import("../src/core/auth-env.ts");
 const { CUSTOM_PROVIDER } = await import("../src/core/auth-keys.ts");
@@ -53,7 +53,7 @@ test("new keys have no arbitrary minimum; the exact probed key is stored", async
 	const body = await get().text(); assert.ok(!body.includes("Bearer"));
 });
 test("actual GET /api/keys fully redacts every custom key length and preserves other providers", async () => {
-	const inventory = await import("../app/api/keys/route.ts");
+	const inventory = await import("../server/handlers/keys/route.ts");
 	const rows = async () => (await (await inventory.GET()).json()).keys as import("../src/core/auth-keys.ts").AuthKeyStatus[];
 	assert.equal(keys.saveKey("OPENAI_API_KEY", "ordinary-provider-key-abcd").ok, true);
 	const ordinary = (await rows()).find(row => row.id === "OPENAI_API_KEY")!;
@@ -95,7 +95,7 @@ test("same-URL unbound development key needs existing explicit reuse consent", a
 	assert.equal(requests[0]?.authorization, "Bearer legacy-key"); assert.equal((await get().json()).keyReuseRequired, false);
 });
 test("generic custom/reserved key writes cannot bypass the atomic binding seam", async () => {
-	const ordinary = await import("../app/api/keys/[id]/route.ts");
+	const ordinary = await import("../server/handlers/keys/[id]/route.ts");
 	const { CUSTOM_AUTH_BINDING } = await import("../src/core/custom-provider-auth.ts");
 	const { authStore } = await import("../src/store/auth.ts");
 	const before = fs.readFileSync(path.join(scratch, "auth.json"), "utf8");

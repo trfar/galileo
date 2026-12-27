@@ -107,7 +107,7 @@ it("a configured later engine does not become a network-error fallback", async (
 
 it("DeepSeek model credentials never activate search or reach the search service", async () => {
 	const { createWebTools } = await import("../src/agent/tools/web.ts");
-	const { GET } = await import("../app/api/search/route.ts");
+	const { GET } = await import("../server/handlers/search/route.ts");
 	const { keyValue } = await import("../src/server/keys.ts");
 	const model = "DEEPSEEK_API_KEY";
 	const search = "DEEPSEEK_SEARCH_API_KEY";

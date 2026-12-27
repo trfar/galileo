@@ -134,10 +134,10 @@ function seedData() {
 }
 
 async function startServer(data) {
-	if (!fs.existsSync(path.join(root, ".next", "BUILD_ID"))) throw new Error("No production build: run `npm run build` first.");
+	if (!fs.existsSync(path.join(root, "web", "dist", "index.html"))) throw new Error("No frontend build: run `npm run build:web` first.");
 	const port = await freePort();
-	const env = { ...process.env, NODE_ENV: "production", LH_DATA_DIR: data, LH_AUTH_FILE: path.join(home, "auth.json"), LH_IGNORE_ENV_KEYS: "1", NEXT_TELEMETRY_DISABLED: "1" };
-	server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
+	const env = { ...process.env, NODE_ENV: "production", LH_DATA_DIR: data, LH_AUTH_FILE: path.join(home, "auth.json"), LH_IGNORE_ENV_KEYS: "1", LH_PORT: String(port), LH_HOST: "127.0.0.1" };
+	server = spawn(process.execPath, ["--import", "./server/register.mjs", "server/index.ts"], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
 	server.stdout.on("data", (d) => (serverLogs += d));
 	server.stderr.on("data", (d) => (serverLogs += d));
 	const origin = `http://127.0.0.1:${port}`;

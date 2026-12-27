@@ -42,8 +42,8 @@ const { sideChats } = await import("../src/server/side-chat.ts");
 const { rawCoverageSlots, coverageSlots } = await import("../src/core/coverage.ts");
 const { preparePluginRecordKind, preparePluginSessionKind, applySessionKindToolDelta } = await import("../src/core/plugin-session-kinds.ts");
 const { newUserMessage } = await import("../src/core/native-messages.ts");
-const { POST: createChatRoute } = await import("../app/api/chats/route.ts");
-const { GET: getChatRoute } = await import("../app/api/chats/[id]/route.ts");
+const { POST: createChatRoute } = await import("../server/handlers/chats/route.ts");
+const { GET: getChatRoute } = await import("../server/handlers/chats/[id]/route.ts");
 
 const host = await getPluginHost();
 await host.setCommunityEnabled(true);

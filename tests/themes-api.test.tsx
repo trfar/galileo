@@ -20,9 +20,9 @@ const TMP_DATA = fs.mkdtempSync(path.join(os.tmpdir(), "lh-themes-"));
 process.env.LH_DATA_DIR = TMP_DATA;
 
 const { THEMES_DIR } = await import("../config.ts");
-const { PUT: putSection } = await import("../app/api/settings/[section]/route.ts");
-const { GET: getThemes, POST: postTheme } = await import("../app/api/themes/route.ts");
-const { DELETE: deleteTheme } = await import("../app/api/themes/[id]/route.ts");
+const { PUT: putSection } = await import("../server/handlers/settings/[section]/route.ts");
+const { GET: getThemes, POST: postTheme } = await import("../server/handlers/themes/route.ts");
+const { DELETE: deleteTheme } = await import("../server/handlers/themes/[id]/route.ts");
 const { readSettingsRecord, writeSettingsRecord, readThemeBoot, themeStore } = await import("../src/server/index.ts");
 const { BUILTIN_THEMES, exportThemeFile, themeVars, effectiveColors } = await import("../src/core/index.ts");
 const { AppearanceProvider, appearanceVars, resolveAppearance } = await import("../components/settings/appearance.tsx");

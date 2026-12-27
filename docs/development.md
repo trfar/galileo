@@ -121,10 +121,9 @@ Additional runtime gates have prerequisites:
 
 | Check | Prerequisite / purpose |
 | --- | --- |
-| `node scripts/smoke-provider-runtime.mjs` | Fresh build; traced provider payload/runtime paths with fixtures. Also used during packaging. |
 | `node scripts/smoke-web-subscriptions.mjs` | Build, no dev server running; isolated synthetic connection checks, external traffic blocked. Briefly changes/restores a source mtime to exercise reload. |
 | `node scripts/build-plugin-types.mjs` | Builds the portable type-only plugin SDK under `dist/plugin-sdk`. |
-| `node scripts/build-server.mjs` then `node scripts/smoke-server.mjs --isolated --browser` | Fresh build; assemble/verify a source-free standalone copy, installed plugin backends and browser UI. browser checks require local Chrome/Chromium. |
+| `node scripts/smoke-server.mjs` | Boots the Node server on a throwaway data dir and checks `/`, settings/themes/graph and the API gate. |
 | `node --test scripts/smoke-selection-boundaries.mjs` | Local Chrome/Chromium (`CHROME_PATH` if not the default macOS path); checks the selection projection with real DOM ranges, without a dev server. |
 | `node scripts/smoke-right-panel.mjs` | POSIX, local Chrome/Chromium (`CHROME_PATH` if not the default macOS path), installed unchanged-lockfile dependencies and regenerated SDKs; run `npm run plugins:build-core` and `npm --prefix plugins/ui-showcase run build` first. Starts its own loopback dev server with synthetic home/data/auth and browser profile, tests right-panel layout, tab/portal focus and navigation with no model or microphone calls, and cleans up owned processes/scratch on exit. Renderer chord checks are not proof of browser-chrome or Electron physical shortcut delivery. |
 | `node scripts/smoke-keyboard.mjs` | POSIX, `CHROME_PATH` set to Chrome for Testing or Chromium, installed unchanged-lockfile dependencies; run `npm run plugins:build-core` first. Starts its own loopback dev server with synthetic data and checks that Enter runs the page's main action from wherever focus is, that the panel focus and scroll shortcuts work and flash where they land, and that digits answer from the Drawing Pad, which needs a real browser's focus, layout and scrolling. Sends are cut off in the browser, so no model is called. |

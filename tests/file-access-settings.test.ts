@@ -24,8 +24,8 @@ const { readFileAccessSettings, readSettings, writeSettings } = await import("..
 const { fileAccessPolicy, fileAccessConfigurationError } = await import("../src/server/file-access.ts");
 const { setFileAccessPolicy } = await import("../src/agent/tools/file-access.ts");
 const { resolveSourcePath } = await import("../src/agent/tools/fs-shared.ts");
-const { GET } = await import("../app/api/settings/route.ts");
-const { PUT } = await import("../app/api/settings/[section]/route.ts");
+const { GET } = await import("../server/handlers/settings/route.ts");
+const { PUT } = await import("../server/handlers/settings/[section]/route.ts");
 const stored = async (value: unknown) => fs.writeFile(SETTINGS_FILE, JSON.stringify(value));
 const put = (section: string, value: unknown) => PUT(new Request(`http://localhost/api/settings/${section}`, { method: "PUT", body: JSON.stringify(value), headers: { "Content-Type": "application/json" } }), { params: Promise.resolve({ section }) });
 beforeEach(async () => { await fs.rm(SETTINGS_FILE, { recursive: true, force: true }); setFileAccessPolicy(fileAccessPolicy); });

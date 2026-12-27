@@ -1,9 +1,9 @@
+import { MemoryRouter } from "react-router";
 import "./helpers/early-document.ts";
 import React, { act, useRef, type ReactNode } from "react";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { parseHTML } from "linkedom";
-import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
 import { DictationBar, useDictation, type Dictation } from "../components/dictation.tsx";
 import { InteractionLayersProvider, useInteractionLayer } from "../components/interaction-layers.tsx";
 import { KeyboardShortcuts } from "../components/keyboard-shortcuts.tsx";
@@ -91,7 +91,7 @@ async function fixture() {
 		mic = usePluginDictation({ append: (text) => { plugin.push(text); } });
 		const shown: Dictation = { ...core, active: core.destinationId === "main" && core.active };
 		const barMic: Dictation = { ...mic };
-		return <><AppRouterContext.Provider value={router}><KeyboardShortcuts /></AppRouterContext.Provider><RecordingSign /><div data-page-frame="">
+		return <><MemoryRouter><KeyboardShortcuts /></MemoryRouter><RecordingSign /><div data-page-frame="">
 			<div>
 				<header>
 					{!scene.noBar && <TopBarRecordingSign />}

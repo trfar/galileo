@@ -5,9 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { NextRequest } from "next/server";
-import { proxy } from "../proxy.ts";
-import { browserAPIRefusal, browserHostAllowed } from "../src/server/desktop-access.ts";
+import { apiRequestRefusal, browserAPIRefusal, browserHostAllowed } from "../src/server/desktop-access.ts";
 
 function withEnv<T>(values: Record<string, string | undefined>, run: () => T): T {
 	const saved = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
@@ -89,22 +87,20 @@ describe("browser-only cross-site check", () => {
 	});
 });
 
-describe("proxy", () => {
-	it("blocks cross-site writes and rebinding hosts", () => {
+describe("api gate", () => {
+	it("refuses cross-site writes and rebinding hosts through apiRequestRefusal", () => {
 		withEnv(browserEnv, () => {
-			const csrf = proxy(new NextRequest("http://localhost:3000/api/chats", { method: "POST", headers: { origin: "https://evil.example", "sec-fetch-site": "cross-site", "content-type": "text/plain" } }));
-			assert.equal(csrf.status, 403);
-			assert.equal(proxy(new NextRequest("http://rebind.attacker.example:3000/api/settings")).status, 403);
-			const ok = proxy(new NextRequest("http://localhost:3000/api/chats", { method: "POST", headers: { origin: "http://localhost:3000", "sec-fetch-site": "same-origin" } }));
-			assert.equal(ok.headers.get("x-middleware-next"), "1");
+			assert.match(apiRequestRefusal(request("http://localhost:3000/api/chats", { method: "POST", headers: { origin: "https://evil.example", "sec-fetch-site": "cross-site" } })) ?? "", /Cross-site/);
+			assert.match(apiRequestRefusal(request("http://rebind.attacker.example:3000/api/settings")) ?? "", /LH_ALLOWED_HOSTS/);
+			assert.equal(apiRequestRefusal(request("http://localhost:3000/api/chats", { method: "POST", headers: { origin: "http://localhost:3000", "sec-fetch-site": "same-origin" } })), undefined);
 		});
 	});
 });
 
 describe("package scripts", () => {
-	it("serve on loopback unless the developer passes a later -H", () => {
-		const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { scripts: { dev: string; start: string } };
-		assert.match(scripts.dev, /^npm run plugins:build-core && npm run plugins:build-authoring && next dev -H localhost\b/);
-		assert.match(scripts.start, /^next start -H localhost\b/);
+	it("serve on loopback by default", () => {
+		const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { scripts: { "dev:server": string; start: string } };
+		assert.match(scripts["dev:server"], /LH_HOST/);
+		assert.match(scripts.start, /node --import \.\/server\/register\.mjs server\/index\.ts/);
 	});
 });

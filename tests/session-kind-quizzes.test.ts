@@ -21,7 +21,7 @@ for (const id of [owner, outsider]) {
 	fs.writeFileSync(path.join(dir, "main.js"), "export function activate() {}");
 }
 const { getPluginHost } = await import("../src/server/plugins.ts");
-const { POST } = await import("../app/api/chats/route.ts");
+const { POST } = await import("../server/handlers/chats/route.ts");
 const { stores } = await import("../src/server/stores.ts");
 const { classifyChatSessionKind, sessionKindStillCurrent } = await import("../src/server/session-kinds.ts");
 const { createProberAgent, createTeacherAgent } = await import("../src/agent/teacher-agent.ts");

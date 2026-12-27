@@ -31,7 +31,7 @@ const { jobStore } = await import("../src/store/jobs.ts");
 const { subscribe } = await import("../src/core/events.ts");
 const { ActivityProvider, ActivitySection, toBlobs } = await import("../components/activity-dock.tsx");
 const { ServerEventsProvider } = await import("../components/server-events.tsx");
-const { POST } = await import("../app/api/activity/abort/route.ts");
+const { POST } = await import("../server/handlers/activity/abort/route.ts");
 const pin = { provider: "offline-fixture", id: "held" };
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
 const metadata = (extra: Partial<PluginWorkerActivityMetadata> = {}): PluginWorkerActivityMetadata => ({

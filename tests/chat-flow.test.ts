@@ -45,11 +45,11 @@ import type { LhMessage } from "../src/core/native-messages.ts";
 // Route-level pin (the chat-birth-stamp pattern): the dismiss route's
 // handler, driven directly. Env is the runner's (the same the static
 // store imports already resolved under).
-const dismissRoute = await import("../app/api/chats/[id]/dismiss/route.ts");
-const steerRoute = await import("../app/api/chats/[id]/steer/route.ts");
-const streamRoute = await import("../app/api/chats/[id]/stream/route.ts");
-const recordRoute = await import("../app/api/chats/[id]/route.ts");
-const chatSettingsRoute = await import("../app/api/chats/[id]/settings/route.ts");
+const dismissRoute = await import("../server/handlers/chats/[id]/dismiss/route.ts");
+const steerRoute = await import("../server/handlers/chats/[id]/steer/route.ts");
+const streamRoute = await import("../server/handlers/chats/[id]/stream/route.ts");
+const recordRoute = await import("../server/handlers/chats/[id]/route.ts");
+const chatSettingsRoute = await import("../server/handlers/chats/[id]/settings/route.ts");
 import { PATHS } from "../config.ts";
 
 // The key-presence turn gate (provider-key interlude, 2026-09-25): scripted

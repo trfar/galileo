@@ -22,7 +22,7 @@ after(() => {
 	globalThis.fetch = realFetch;
 	rmSync(root, { recursive: true, force: true });
 });
-const { POST } = await import("../app/api/graph/coverage/extract/route.ts");
+const { POST } = await import("../server/handlers/graph/coverage/extract/route.ts");
 const { extraction, sessionCoverage, stores, deleteChatSession, isTurnRunning } = await import("../src/server/index.ts");
 const { createExtractionPipeline, isChatExtractionRunning, extractionStatuses } = await import("../src/agent/subagents/extraction.ts");
 const { folderDeletionScope } = await import("../src/core/session-folders.ts");

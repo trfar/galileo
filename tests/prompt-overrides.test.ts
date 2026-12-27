@@ -42,9 +42,9 @@ const { isValidSegmentPath } = await import("../src/core/prompt-segments.ts");
 const { promptOverrides } = await import("../src/store/prompt-overrides.ts");
 // Route-level pins drive the actual app/api handlers (framework-free
 // Request/Response), isolated under the same temp LH_DATA_DIR.
-const { PUT: putSettingsSection } = await import("../app/api/settings/[section]/route.ts");
-const { PUT: putPromptText, DELETE: deletePromptText } = await import("../app/api/settings/prompts/[...segment]/route.ts");
-const { GET: getPromptSegments } = await import("../app/api/settings/prompts/route.ts");
+const { PUT: putSettingsSection } = await import("../server/handlers/settings/[section]/route.ts");
+const { PUT: putPromptText, DELETE: deletePromptText } = await import("../server/handlers/settings/prompts/[...segment]/route.ts");
+const { GET: getPromptSegments } = await import("../server/handlers/settings/prompts/route.ts");
 const { readSettingsRecord } = await import("../src/server/index.ts");
 
 /** The REAL repo prompts dir this suite must never touch (read-only). */

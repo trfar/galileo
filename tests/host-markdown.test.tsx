@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import React, { act, type ReactNode } from "react";
 (globalThis as Record<string, unknown>).React = React;
 import assert from "node:assert/strict";
@@ -8,8 +9,6 @@ import { parseHTML } from "linkedom";
 import { code as nativeCode } from "@streamdown/code";
 import { uncachedMarkdownCode } from "../components/code-highlighting.ts";
 import type { PluginUi } from "../src/core/plugin-ui.ts";
-import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
-import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { HostMarkdown } from "../components/host-markdown.tsx";
 import { CatalogReadmeMarkdown, PassiveMarkdown } from "../components/passive-markdown.tsx";
 import { MessageResponse } from "../components/ai-elements/message.tsx";
@@ -62,7 +61,7 @@ async function fixture(frontend?: PluginFrontendModule) {
 	return {
 		async render(children: ReactNode) {
 			await act(async () => root.render(<InteractionLayersProvider>{owner
-				? <AppRouterContext.Provider value={router}><PathnameContext.Provider value="/"><ServerEventsProvider connect={connect}><PluginsProvider>{children}</PluginsProvider></ServerEventsProvider></PathnameContext.Provider></AppRouterContext.Provider>
+				? <MemoryRouter initialEntries={["/"]}><ServerEventsProvider connect={connect}><PluginsProvider>{children}</PluginsProvider></ServerEventsProvider></MemoryRouter>
 				: children}</InteractionLayersProvider>));
 		},
 		async close() {

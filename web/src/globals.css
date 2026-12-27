@@ -1,4 +1,9 @@
 @import "tailwindcss";
+
+:root {
+	--font-jetbrains: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+	--font-sans3: "Source Sans 3 Variable", ui-sans-serif, system-ui, sans-serif;
+}
 /* The bare .container utility is unused. Its viewport breakpoints still
    trigger document-wide style/layout work on long transcripts. */
 @source not inline("container");

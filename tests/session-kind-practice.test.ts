@@ -24,8 +24,8 @@ for (const id of [owner, outside]) {
 const { getPluginHost } = await import("../src/server/plugins.ts");
 const { handleChatRequest } = await import("../src/server/chat-handler.ts");
 const { runningTurn } = await import("../src/server/turn-runs.ts");
-const { POST: createChat } = await import("../app/api/chats/route.ts");
-const { POST: dismissChat } = await import("../app/api/chats/[id]/dismiss/route.ts");
+const { POST: createChat } = await import("../server/handlers/chats/route.ts");
+const { POST: dismissChat } = await import("../server/handlers/chats/[id]/dismiss/route.ts");
 const { stores } = await import("../src/server/stores.ts");
 const { classifyChatSessionKind, sessionKindStillCurrent } = await import("../src/server/session-kinds.ts");
 const { boundPracticeTargetSource } = await import("../src/server/record-kinds.ts");

@@ -18,7 +18,7 @@ mkdirSync(process.env.HOME, { recursive: true });
 writeFileSync(process.env.LH_AUTH_FILE, "{}");
 after(() => rmSync(directory, { recursive: true, force: true }));
 
-const { GET } = await import("../app/api/activity/route.ts");
+const { GET } = await import("../server/handlers/activity/route.ts");
 const { chatStore } = await import("../src/store/chats.ts");
 const { jobStore } = await import("../src/store/jobs.ts");
 const { ActivitySection } = await import("../components/activity-dock.tsx");

@@ -249,8 +249,8 @@ const { AcpClient } = await import("../src/agent/antigravity/acp-client.ts");
 const { rejectAntigravityStream } = await import("../src/agent/antigravity/provider.ts");
 const { antigravityModels } = await import("../src/agent/antigravity/catalog.ts");
 const { refreshAntigravityCatalog } = await import("../src/server/antigravity-config.ts");
-const { GET: getChat } = await import("../app/api/chats/[id]/route.ts");
-const { POST: dismiss } = await import("../app/api/chats/[id]/dismiss/route.ts");
+const { GET: getChat } = await import("../server/handlers/chats/[id]/route.ts");
+const { POST: dismiss } = await import("../server/handlers/chats/[id]/dismiss/route.ts");
 const host = await getPluginHost();
 await host.setCommunityEnabled(true);
 await host.setEnabled(pluginId, true);
@@ -911,7 +911,7 @@ for (const action of ["Answer", "Dismiss"] as const) test(`a held crossed pose o
 			import { getPluginHost } from './src/server/plugins.ts';
 			import { pendingPluginQuestionOf } from './src/core/native-messages.ts';
 			import { handleChatInput } from './src/server/chat-handler.ts';
-			import { GET } from './app/api/chats/[id]/route.ts';
+			import { GET } from './server/handlers/chats/[id]/route.ts';
 			const [id, pluginId, kind, definition] = process.argv.slice(1);
 			const host = await getPluginHost();
 			await host.setEnabled(pluginId, true);
@@ -938,8 +938,8 @@ for (const action of ["Answer", "Dismiss"] as const) test(`a held crossed pose o
 		const { mountPluginChrome, pluginInfo } = await import("./helpers/plugin-chrome.tsx");
 		const { Chat } = await import("../components/chat.tsx");
 		const { ServerEventsProvider } = await import("../components/server-events.tsx");
-		const { POST: postChat } = await import("../app/api/chat/route.ts");
-		const { GET: getStream } = await import("../app/api/chats/[id]/stream/route.ts");
+		const { POST: postChat } = await import("../server/handlers/chat/route.ts");
+		const { GET: getStream } = await import("../server/handlers/chats/[id]/stream/route.ts");
 		const beforeAction = entries().length;
 		const { typeId: questionType, contractVersion } = pending;
 		const previousReact = Object.getOwnPropertyDescriptor(globalThis, "React");
@@ -1147,21 +1147,20 @@ for (const crossedBlocker of [false, true]) test(crossedBlocker
 });
 
 async function pageSeed(id: string) {
-	const { default: ChatPage } = await import("../app/chat/[id]/page.tsx");
-	const { parseSessionSeed } = await import("../components/session-seed.ts");
-	const previousReact = Object.getOwnPropertyDescriptor(globalThis, "React");
-	Object.assign(globalThis, { React });
-	try {
-		const { props } = await ChatPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) });
-		return { props, data: parseSessionSeed(props.seedJson) };
-	} finally {
-		if (previousReact) Object.defineProperty(globalThis, "React", previousReact); else Reflect.deleteProperty(globalThis, "React");
-	}
+	const { GET: getChat } = await import("../server/handlers/chats/[id]/route.ts");
+	const { serializeSessionSeed, parseSessionSeed } = await import("../components/session-seed.ts");
+	const response = await getChat(new Request(`http://localhost/api/chats/${id}`), { params: Promise.resolve({ id }) });
+	const chat = await response.json();
+	const seedJson = serializeSessionSeed({ messages: chat.messages, jobs: [], modelDisplay: { model: chat.settings?.model } });
+	return {
+		props: { kind: chat.kind ?? "teach", initialKindUnavailable: chat.sessionKind?.available === false ? chat.sessionKind.reason : undefined, seedJson, initiallyInFlight: chat.turnInFlight ?? false, initiallyCompacting: chat.compacting ?? false, initialError: chat.turnError ?? undefined },
+		data: parseSessionSeed(seedJson),
+	};
 }
 
 async function sessionFromPageSeed(id: string, messages: LhMessage[]) {
 	const { SessionModel } = await import("../components/session-core.ts");
-	const { GET: getStream } = await import("../app/api/chats/[id]/stream/route.ts");
+	const { GET: getStream } = await import("../server/handlers/chats/[id]/stream/route.ts");
 	const record = `/api/chats/${id}`, stream = `${record}/stream`, requests: string[] = [];
 	const session = new SessionModel({ chatId: id, initialMessages: messages, fetch: async input => {
 		const url = String(input);

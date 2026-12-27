@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "react-router";
 import { useRef } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation";
 import { SurfaceRegion, usePageSurfaceBoundary } from "./plugin-surfaces";
 import { RightPanelRegion, RightPanelRevealButton } from "./right-panel";
 import { PluginMountPoint, usePlugins } from "@/components/plugins";
@@ -49,7 +49,7 @@ export function PluginViewScreen({ pluginId, viewId }: { pluginId: string; viewI
 				{plugin?.error && <p role="alert" className="px-5 py-3 text-xs text-destructive">{plugin.error}</p>}
 				{loading ? <p role="status" className="px-5 py-4 text-xs text-muted-foreground">Loading plugin…</p>
 					: view && plugin?.info.enabled ? <PluginMountPoint key={`${pluginId}/${viewId}/${plugin.info.revision}`} pluginId={pluginId} mount={view.mount} label={view.name} />
-						: <div className="px-5 py-4 text-sm text-muted-foreground"><p>{unavailable}</p><Link href="/" className="mt-3 inline-block underline">Back to home</Link></div>}
+						: <div className="px-5 py-4 text-sm text-muted-foreground"><p>{unavailable}</p><Link to="/" className="mt-3 inline-block underline">Back to home</Link></div>}
 			</div>
 			<SurfaceRegion target={surfaceTarget} />
 		</div>

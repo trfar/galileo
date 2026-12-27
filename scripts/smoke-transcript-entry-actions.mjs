@@ -71,16 +71,11 @@ async function seed(home) {
 	await mkdir(path.join(home, "tmp"));
 	await Promise.all([
 		writeFile(path.join(home, "auth.json"), "{}\n"),
-		// Suppress the dev server's unrelated npm registry version check.
-		writeFile(path.join(home, "skip-next-version-check.cjs"), `const fetch = globalThis.fetch;
-			globalThis.fetch = (input, ...args) => (input?.url ?? String(input)) === 'https://registry.npmjs.org/-/package/next/dist-tags'
-				? Promise.reject(new Error('Scratch fixture skips Next registry version check'))
-				: fetch(input, ...args);`),
 		writeFile(path.join(plugin, "manifest.json"), JSON.stringify({ apiVersion: 1, id: pluginId, name: "Entry smoke", version: "1.0.0", minAppVersion: "0.9.2", main: "main.js" })),
 		writeFile(path.join(plugin, "main.js"), frontend),
 		writeFile(path.join(data, "chats", id + ".json"), JSON.stringify({ id, title: "Synthetic transcript entry actions", createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString(), messages })),
 	]);
-	return { PATH: process.env.PATH, HOME: home, TMPDIR: path.join(home, "tmp"), LH_DATA_DIR: data, LH_AUTH_FILE: path.join(home, "auth.json"), LH_IGNORE_ENV_KEYS: "1", NEXT_TELEMETRY_DISABLED: "1", npm_config_cache: path.join(home, "npm") };
+	return { PATH: process.env.PATH, HOME: home, TMPDIR: path.join(home, "tmp"), LH_DATA_DIR: data, LH_AUTH_FILE: path.join(home, "auth.json"), LH_IGNORE_ENV_KEYS: "1", npm_config_cache: path.join(home, "npm") };
 }
 
 async function hitMap(page) {
@@ -130,14 +125,13 @@ test("public transcript entry actions in real Chrome", { timeout: 150_000 }, asy
 	};
 	try {
 		const env = await seed(home);
-		server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", String(port)], {
-			cwd: path.resolve(import.meta.dirname, ".."), env: { ...env,
-				NODE_OPTIONS: `--require=${path.join(home, "skip-next-version-check.cjs")}` }, detached: true, stdio: ["ignore", "pipe", "pipe"],
+		server = spawn(process.execPath, ["--import", "./server/register.mjs", "server/index.ts"], {
+			cwd: path.resolve(import.meta.dirname, ".."), env: { ...env, LH_PORT: String(port), LH_HOST: "127.0.0.1" }, detached: true, stdio: ["ignore", "pipe", "pipe"],
 		});
 		server.stdout.on("data", chunk => { output += chunk; });
 		server.stderr.on("data", chunk => { output += chunk; });
 		const deadline = Date.now() + 30_000;
-		while (!output.includes("Ready in")) {
+		while (!output.includes("galileo listening")) {
 			assert.ok(server.exitCode === null && Date.now() < deadline, "Owned dev server did not start");
 			await delay(60);
 		}

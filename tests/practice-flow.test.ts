@@ -201,7 +201,7 @@ describe("practice flow (scripted model)", () => {
 		await drainTurn(post(chat.id, { type: "text", text: "go" }), factory);
 
 		// The silent dismissal route (the same POST the client's Esc takes).
-		const dismissRoute = await import("../app/api/chats/[id]/dismiss/route.ts");
+		const dismissRoute = await import("../server/handlers/chats/[id]/dismiss/route.ts");
 		const dismissRes = await dismissRoute.POST(
 			new Request(`http://test/api/chats/${chat.id}/dismiss`, {
 				method: "POST",
@@ -237,7 +237,7 @@ it("a Graph-bound practice uses the native read-only target policy with Graph On
 	fs.writeFileSync(path.join(dist, "manifest.json"), JSON.stringify({ apiVersion: 1, id: pluginId, name: "Graph practice fixture", version: "1.0.0", minAppVersion: "0.4.1", backend: "backend.cjs" }));
 	fs.writeFileSync(path.join(dist, "backend.cjs"), "exports.activate = ctx => ctx.handle('context', () => ctx);");
 	const { getPluginHost } = await import("../src/server/plugins.ts");
-	const { POST: extractGraph } = await import("../app/api/graph/coverage/extract/route.ts");
+	const { POST: extractGraph } = await import("../server/handlers/graph/coverage/extract/route.ts");
 	const host = await getPluginHost();
 	await host.setCommunityEnabled(true);
 	await host.setEnabled(pluginId, true);

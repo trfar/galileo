@@ -10,7 +10,7 @@ process.env.LH_DATA_DIR = root;
 process.env.LH_AUTH_FILE = path.join(root, "auth.json");
 fs.writeFileSync(process.env.LH_AUTH_FILE, "{}\n");
 after(() => fs.rmSync(root, { recursive: true, force: true }));
-const { GET, POST } = await import("../app/api/graph/sources/route.ts");
+const { GET, POST } = await import("../server/handlers/graph/sources/route.ts");
 const { stores } = await import("../src/server/stores.ts");
 const { sourceDirectory } = await import("../src/server/source-organization.ts");
 const { SOURCE_ORGANIZATION_FILE } = await import("../config.ts");

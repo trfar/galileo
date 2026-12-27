@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { NextRequest } from "next/server";
-import { proxy } from "../proxy.ts";
+import { apiRequestRefusal } from "../src/server/desktop-access.ts";
 import { createPluginDocumentRoute } from "../src/server/plugin-transport.ts";
 
 it("streamed document route shares browser policy before params, plugin work or multipart body access", async t => {
-	const keys = ["LH_DESKTOP_SERVER", "LH_DESKTOP_API_SECRET", "LH_ALLOWED_HOSTS"] as const;
+	const keys = ["LH_ALLOWED_HOSTS"] as const;
 	const saved = keys.map(key => process.env[key]);
 	for (const key of keys) delete process.env[key];
 	try {
@@ -28,10 +27,9 @@ it("streamed document route shares browser policy before params, plugin work or 
 				Object.defineProperty(request, "body", { get() { bodyAccesses++; throw new Error("body accessed before policy"); } });
 				const context = { get params(): Promise<{ id: string }> { paramsAccesses++; throw new Error("params accessed before policy"); } };
 				const response = method === "POST" ? await route.POST(request, context) : await route[method](request);
-				const control = proxy(new NextRequest(url, { method, headers }));
 				assert.equal(response.status, 403, `${method}: ${host} ${origin}`);
 				assert.equal(response.headers.get("cache-control"), "no-store");
-				assert.deepEqual(await response.json(), await control.json());
+				assert.deepEqual(await response.json(), { error: apiRequestRefusal(request) });
 				assert.equal(bodyAccesses, 0);
 				assert.equal(paramsAccesses, 0);
 				assert.equal(request.bodyUsed, false);

@@ -8,7 +8,6 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
 import net from "node:net";
-import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
@@ -17,15 +16,6 @@ const root = path.resolve(import.meta.dirname, "..");
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "lh154-ui-"));
 fs.mkdirSync(path.join(home, "data"));
 fs.writeFileSync(path.join(home, "auth.json"), "{}\n");
-// Next's supported font fixture avoids external font downloads in this check.
-const require = createRequire(import.meta.url);
-const { getFontAxes } = require("next/dist/compiled/@next/font/dist/google/get-font-axes.js");
-const { getGoogleFontsUrl } = require("next/dist/compiled/@next/font/dist/google/get-google-fonts-url.js");
-const fonts = Object.fromEntries(["JetBrains Mono", "Source Sans 3"].map(family => [
-	getGoogleFontsUrl(family, getFontAxes(family, ["variable"], ["normal"]), "swap"),
-	`@font-face { font-family: '${family}'; src: local('Arial'); font-weight: 100 900; }`,
-]));
-fs.writeFileSync(path.join(home, "fonts.cjs"), `module.exports = ${JSON.stringify(fonts)};\n`);
 const listener = net.createServer();
 listener.listen(Number(process.env.LH_TEST_PORT ?? 0), "127.0.0.1");
 await once(listener, "listening");
@@ -36,10 +26,9 @@ const env = {
 	PATH: process.env.PATH, HOME: home, TMPDIR: home, NODE_ENV: "development",
 	LH_DATA_DIR: path.join(home, "data"), LH_AUTH_FILE: path.join(home, "auth.json"),
 	LH_IGNORE_ENV_KEYS: "1", NEXT_TELEMETRY_DISABLED: "1",
-	NEXT_FONT_GOOGLE_MOCKED_RESPONSES: path.join(home, "fonts.cjs"),
 };
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", String(port)], {
-	cwd: root, env, stdio: ["ignore", "pipe", "pipe"],
+const server = spawn(process.execPath, ["--import", "./server/register.mjs", "server/index.ts"], {
+	cwd: root, env: { ...env, LH_PORT: String(port), LH_HOST: "127.0.0.1" }, stdio: ["ignore", "pipe", "pipe"],
 });
 let logs = "";
 const capture = data => { logs = (logs + data).slice(-24000); };
@@ -51,7 +40,7 @@ const checks = [];
 try {
 	await new Promise((resolve, reject) => {
 		const deadline = setTimeout(() => reject(new Error("app startup timed out")), 60000);
-		const ready = () => { if (logs.includes("Ready in")) { clearTimeout(deadline); server.stdout.off("data", ready); resolve(); } };
+		const ready = () => { if (logs.includes("galileo listening")) { clearTimeout(deadline); server.stdout.off("data", ready); resolve(); } };
 		server.stdout.on("data", ready);
 		server.once("exit", code => { clearTimeout(deadline); reject(new Error(`app exited ${code}`)); });
 		ready();

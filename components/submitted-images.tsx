@@ -23,7 +23,6 @@ function ImagePreview({ image, label }: { image: Readonly<ImageContent>; label?:
 	if (failedSource === src) return null;
 	const preview = (
 		// Native accepted bytes have no remote optimization or re-encoding.
-		// eslint-disable-next-line @next/next/no-img-element
 		<img src={src} alt={label ?? "Submitted image"} draggable={false} onError={() => setFailedSource(src)}
 			className="block h-auto max-w-full opacity-100" style={{ maxHeight: previewSize, maxWidth: `min(100%, ${previewSize})` }} />
 	);

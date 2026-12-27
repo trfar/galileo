@@ -6,7 +6,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { createRequire } from "node:module";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -109,23 +108,18 @@ export function activate(ctx) {
 			{ id: 'r_plan', role: 'toolResult', toolCallId: 'call_plan', toolName: 'plan_init', content: [{ type: 'text', text: 'ok' }], details: { ok: true, tree: plan }, isError: false, timestamp: 1 });
 		fs.writeFileSync(path.join(data, 'chats', `${chat.id}.json`), JSON.stringify(chat));
 	}
-	const require = createRequire(import.meta.url);
-	const { getFontAxes } = require("next/dist/compiled/@next/font/dist/google/get-font-axes.js");
-	const { getGoogleFontsUrl } = require("next/dist/compiled/@next/font/dist/google/get-google-fonts-url.js");
-	const fonts = Object.fromEntries(["JetBrains Mono", "Source Sans 3"].map(family => [getGoogleFontsUrl(family, getFontAxes(family, ["variable"], ["normal"]), "swap"), `@font-face { font-family:'${family}';src:local('Arial');font-weight:100 900; }`]));
-	fs.writeFileSync(path.join(home, "fonts.cjs"), `module.exports=${JSON.stringify(fonts)};`);
-	const requestedPort = Number(process.env.LH_RIGHT_PANEL_SMOKE_PORT ?? 0);
+		const requestedPort = Number(process.env.LH_RIGHT_PANEL_SMOKE_PORT ?? 0);
 	assert.ok(![3000, 3100, 3111, 3114].includes(requestedPort) && (requestedPort < 3102 || requestedPort > 3109), "Smoke must stay off reserved app ports");
 	const listener = net.createServer(); listener.listen(requestedPort, "127.0.0.1"); await once(listener, "listening");
 	const port = listener.address().port; await new Promise(resolve => listener.close(resolve));
 	const origin = `http://127.0.0.1:${port}`;
-	const env = { PATH: process.env.PATH, HOME: home, TMPDIR: home, LH_DATA_DIR: data, LH_AUTH_FILE: auth, LH_IGNORE_ENV_KEYS: "1", NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", NEXT_FONT_GOOGLE_MOCKED_RESPONSES: path.join(home, "fonts.cjs") };
-	server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", String(port)], { cwd: root, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+	const env = { PATH: process.env.PATH, HOME: home, TMPDIR: home, LH_DATA_DIR: data, LH_AUTH_FILE: auth, LH_IGNORE_ENV_KEYS: "1", NODE_ENV: "development" };
+	server = spawn(process.execPath, ["--import", "./server/register.mjs", "server/index.ts"], { cwd: root, env: { ...env, LH_PORT: String(port), LH_HOST: "127.0.0.1" }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
 	server.on("error", error => { startupError = error; });
 	server.stdout.on("data", chunk => { logs += chunk; }); server.stderr.on("data", chunk => { logs += chunk; });
 	const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 	const deadline = Date.now() + 60_000;
-	while (!logs.includes("Ready in")) { if (startupError) throw startupError; if (server.exitCode !== null || Date.now() > deadline) throw new Error("Development server did not start"); await delay(100); }
+	while (!logs.includes("galileo listening")) { if (startupError) throw startupError; if (server.exitCode !== null || Date.now() > deadline) throw new Error("Development server did not start"); await delay(100); }
 	browser = await puppeteer.launch({ executablePath: chrome, headless: true, pipe: true, userDataDir: path.join(home, "browser"), env, args: ["--disable-background-networking", "--disable-sync", "--no-first-run", "--disable-default-apps"] });
 	const page = await browser.newPage(); page.setDefaultTimeout(30_000);
 	await page.setViewport({ width: 1440, height: 900 });

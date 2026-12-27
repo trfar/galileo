@@ -9,8 +9,8 @@ const data = fs.mkdtempSync(path.join(tmpdir(), "lh-chat-list-isolation-"));
 process.env.LH_DATA_DIR = data;
 const { chatStore } = await import("../src/store/chats.ts");
 const { grepSavedSessions, querySavedSessions } = await import("../src/server/session-query/evidence.ts");
-const { GET: getChatRoute } = await import("../app/api/chats/[id]/route.ts");
-const { PATCH: patchSideThread } = await import("../app/api/chats/[id]/side-chats/[threadId]/route.ts");
+const { GET: getChatRoute } = await import("../server/handlers/chats/[id]/route.ts");
+const { PATCH: patchSideThread } = await import("../server/handlers/chats/[id]/side-chats/[threadId]/route.ts");
 test.after(() => fs.rmSync(data, { recursive: true, force: true }));
 
 const healthy = chatStore.createChat("Healthy session");

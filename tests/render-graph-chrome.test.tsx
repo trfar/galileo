@@ -215,7 +215,7 @@ describe("node detail card text", () => {
 			assert.equal(code.classList.length, 0, "the element adds no utilities that compete with the card's inheritance rules");
 			assert.equal(code.getAttribute("style"), null);
 		}
-		const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+		const css = readFileSync(new URL("../web/src/globals.css", import.meta.url), "utf8");
 		assert.match(css, /@layer components\s*\{\s*code\[data-streamdown="inline-code"\]\s*\{\s*@apply rounded px-1\.5 py-0\.5 font-mono text-sm;\s*color:\s*var\(--lh-ink-code\);\s*\}/,
 			"shared mono, padding, size and ink defaults sit below the card's utilities in the cascade");
 	});

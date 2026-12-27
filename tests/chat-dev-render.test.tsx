@@ -1,9 +1,8 @@
+import { MemoryRouter } from "react-router";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { renderToString } from "react-dom/server";
 import { parseHTML } from "linkedom";
-import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
-import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { Chat } from "../components/chat.tsx";
 import { ActivityProvider } from "../components/activity-dock.tsx";
 import { InteractionLayersProvider } from "../components/interaction-layers.tsx";
@@ -27,8 +26,7 @@ import { buildAbortSteer, buildJobFailureSteer, buildProbeHandoffSteer, buildSub
 function renderChat(messages: LhMessage[], initialJobs: JobRecord[] = []) {
 	const router = { bfcacheId: "fixture", back() {}, forward() {}, refresh() {}, hmrRefresh() {}, push() {}, replace() {}, async prefetch() {} };
 	return renderToString(
-			<AppRouterContext.Provider value={router}>
-			<PathnameContext.Provider value="/chat/chat_dev_render">
+			<MemoryRouter initialEntries={["/chat/chat_dev_render"]}>
 			<ServerEventsProvider>
 				<PluginsProvider>
 					<AppearanceProvider initialAppearance={undefined} initialTheme={DEFAULT_THEME}>
@@ -44,8 +42,7 @@ function renderChat(messages: LhMessage[], initialJobs: JobRecord[] = []) {
 					</AppearanceProvider>
 				</PluginsProvider>
 			</ServerEventsProvider>
-			</PathnameContext.Provider>
-			</AppRouterContext.Provider>,
+			</MemoryRouter>
 	);
 }
 

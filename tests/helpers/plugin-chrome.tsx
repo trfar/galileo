@@ -1,9 +1,8 @@
-import React, { act, type ReactNode } from "react";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
+import React, { act, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { parseHTML } from "linkedom";
-import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
-import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { PluginsProvider, createPluginWindowOwner } from "../../components/plugins.tsx";
 import { ServerEventsProvider, type NotifySource } from "../../components/server-events.tsx";
 import type { PluginFrontendModule, PluginInfo } from "../../src/core/plugins.ts";
@@ -15,12 +14,28 @@ export const pluginInfo = (id = "fixture"): PluginInfo => ({
 	manifest: { apiVersion: 1, id, name: `Plugin ${id}`, version: "1.0.0", minAppVersion: "0.4.1", main: "main.js" },
 });
 
+/** MemoryRouter ignores initialEntries changes after mount, so re-rendered
+ * fixtures navigate when the requested entry path changes. */
+function RouterSync({ entryPath, children }: { entryPath: string; children: ReactNode }) {
+	const navigate = useNavigate();
+	const location = useLocation();
+	const previous = useRef(entryPath);
+	useLayoutEffect(() => {
+		if (previous.current !== entryPath) {
+			previous.current = entryPath;
+			if (location.pathname !== entryPath) navigate(entryPath, { replace: true });
+		}
+	}, [entryPath, location.pathname, navigate]);
+	return <>{children}</>;
+}
+
 /** In-memory plugins/fetch only: never opens a real data directory or provider. */
 export async function mountPluginChrome(frontend: PluginFrontendModule, children: ReactNode, { strictMode = false, pathname = "/plugins/fixture/overview", fetch: fixtureFetch = async () => { throw new Error("No real requests in chrome fixtures"); }, catalogFetch, prepareDom, hydrate = false }: { strictMode?: boolean; pathname?: string; fetch?: typeof globalThis.fetch; catalogFetch?: typeof globalThis.fetch; prepareDom?: (dom: ReturnType<typeof parseHTML>) => void | (() => void); hydrate?: boolean } = {}) {
 	const connect = (): NotifySource => ({ close() {}, onOpen() {}, onEvent() {} });
 	const router = { bfcacheId: "fixture", back() {}, forward() {}, refresh() {}, hmrRefresh() {}, push() {}, replace() {}, async prefetch() {} };
-	const tree = (content: ReactNode) => {
-		const wrapped = <InteractionLayersProvider><AppRouterContext.Provider value={router}><PathnameContext.Provider value={pathname}><ServerEventsProvider connect={connect}><PluginsProvider>{content}</PluginsProvider></ServerEventsProvider></PathnameContext.Provider></AppRouterContext.Provider></InteractionLayersProvider>;
+	let lastEntryPath = pathname;
+	const tree = (content: ReactNode, entryPath: string = lastEntryPath) => { lastEntryPath = entryPath;
+		const wrapped = <InteractionLayersProvider><MemoryRouter initialEntries={[entryPath]}><RouterSync entryPath={entryPath}><ServerEventsProvider connect={connect}><PluginsProvider>{content}</PluginsProvider></ServerEventsProvider></RouterSync></MemoryRouter></InteractionLayersProvider>;
 		return strictMode ? <React.StrictMode>{wrapped}</React.StrictMode> : wrapped;
 	};
 	const html = hydrate ? renderToString(tree(children)) : "";
@@ -69,8 +84,8 @@ export async function mountPluginChrome(frontend: PluginFrontendModule, children
 	const container = document.querySelector("#root")!;
 	const hydrationErrors: unknown[] = [];
 	let root: ReturnType<typeof createRoot>;
-	const render = async (content: ReactNode) => {
-		await act(async () => { root.render(tree(content)); });
+	const render = async (content: ReactNode, entryPath?: string) => {
+		await act(async () => { root.render(tree(content, entryPath)); });
 	};
 	try {
 		if (hydrate) await act(async () => {

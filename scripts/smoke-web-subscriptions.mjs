@@ -58,7 +58,7 @@ async function freePort() {
 	await new Promise((resolve, reject) => { socket.once("error", reject); socket.listen(0, "127.0.0.1", resolve); });
 	const { port } = socket.address(); await new Promise((resolve) => socket.close(resolve)); return port;
 }
-async function run(mode) {
+async function run() {
 	await fs.writeFile(path.join(profile, "chatgpt-credentials.json"), JSON.stringify(saved), { mode: 0o600 });
 	for (const id of ["github-copilot", "xai"]) await fs.writeFile(path.join(profile, `${id}-credentials.json`), JSON.stringify({
 		version: 1, allowBackgroundUse: true, connectionId: "00000000-0000-4000-8000-000000000001",
@@ -66,14 +66,14 @@ async function run(mode) {
 	}), { mode: 0o600 });
 	const port = await freePort(), origin = `http://localhost:${port}`;
 	let logs = "", exited = false;
-	const child = spawn(process.execPath, [path.join(ROOT, "node_modules/next/dist/bin/next"), mode, "-p", String(port)], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
+	const child = spawn(process.execPath, ["--import", "./server/register.mjs", "server/index.ts"], { cwd: ROOT, env: { ...env, LH_PORT: String(port), LH_HOST: "127.0.0.1" }, stdio: ["ignore", "pipe", "pipe"] });
 	const exit = new Promise((resolve) => child.once("exit", () => { exited = true; resolve(); }));
 	try {
 		await timeout(new Promise((resolve, reject) => {
-			const receive = (data) => { logs = (logs + data).slice(-16000); if (logs.includes("Ready in")) resolve(); };
+			const receive = (data) => { logs = (logs + data).slice(-16000); if (logs.includes("galileo listening")) resolve(); };
 			child.stdout.on("data", receive); child.stderr.on("data", receive);
-			child.once("error", reject); child.once("exit", (code) => reject(new Error(`Next ${mode} exited ${code}.`)));
-		}), 60000, `Next ${mode} readiness timeout.`);
+			child.once("error", reject); child.once("exit", (code) => reject(new Error(`Node server exited ${code}.`)));
+		}), 60000, "Node server readiness timeout.");
 		const request = (url, command) => fetch(origin + url, {
 			...(command ? { method: "POST", body: JSON.stringify(command) } : {}),
 			headers: { origin, "sec-fetch-site": "same-origin", "x-learnharness-subscriptions": "1", "content-type": "application/json" },
@@ -81,7 +81,7 @@ async function run(mode) {
 		});
 		// Controls have not been imported through an HTTP request yet.
 		const catalog = (await (await request("/api/models")).json()).providers;
-		for (const id of ["chatgpt", "github-copilot-subscription", "xai-subscription"]) assert(catalog.find((provider) => provider.id === id)?.keyPresent, `${mode}: cold ${id} unavailable.`);
+		for (const id of ["chatgpt", "github-copilot-subscription", "xai-subscription"]) assert(catalog.find((provider) => provider.id === id)?.keyPresent, `cold ${id} unavailable.`);
 		let state = await (await request("/api/subscriptions")).json();
 		assert.equal(state.chatgpt.accounts[0].email, "fixture@example.invalid"); assert.equal(state.native.length, 2);
 		for (const secret of ["fixture-chatgpt-access", "fixture-chatgpt-refresh", "fixture-id-token", "fixture-xai-access", "fixture-refresh"]) assert(!JSON.stringify(state).includes(secret));
@@ -99,12 +99,6 @@ async function run(mode) {
 		state = await (await request("/api/subscriptions")).json(); assert.equal(state.chatgpt.allowBackgroundUse, false);
 		const login = await (await request("/api/subscriptions", { providerId: "chatgpt", op: "login" })).json();
 		assert(login.browserAction); assert(!JSON.stringify(login).includes("auth.openai.com"));
-		if (mode === "dev") {
-			const file = path.join(ROOT, "src/server/web-subscriptions.ts"), times = await fs.stat(file);
-			await fs.utimes(file, new Date(), new Date());
-			try { assert.equal((await request("/api/models")).status, 200); assert.equal((await request("/api/subscriptions")).status, 200); }
-			finally { await fs.utimes(file, times.atime, times.mtime); }
-		}
 		const navigate = () => fetch(origin + login.browserAction, { redirect: "manual", headers: { "sec-fetch-site": "same-origin" }, signal: AbortSignal.timeout(30000) });
 		const browser = await navigate(); assert.equal(browser.status, 303, `${mode}: owner/action lost across routes or reload.`);
 		const location = new URL(browser.headers.get("location")); assert.equal(location.origin, "https://auth.openai.com"); assert.equal(new URL(location.searchParams.get("redirect_uri")).hostname, "127.0.0.1");
@@ -113,13 +107,13 @@ async function run(mode) {
 		assert.equal((await fetch(origin + "/api/subscriptions", { method: "POST", headers: { origin: "https://unrelated.invalid", "content-type": "application/json", "x-learnharness-subscriptions": "1" }, body: JSON.stringify({ providerId: "chatgpt", op: "disconnect", id: "offline-account" }) })).status, 403);
 		assert.equal((await request("/api/subscriptions", { providerId: "chatgpt", op: "disconnect", id: "offline-account" })).status, 200);
 		assert.equal((await (await request("/api/models")).json()).providers.find((provider) => provider.id === "chatgpt").keyPresent, false);
-		console.log(`[smoke-web-subscriptions] ${mode}: cold catalogs, safe status, cross-route SSE/consent/disconnect, opaque redirect/replay, CSRF${mode === "dev" ? ", owner retained across source reload" : ""} passed`);
+		console.log("[smoke-web-subscriptions] cold catalogs, safe status, cross-route SSE/consent/disconnect, opaque redirect/replay, CSRF passed");
 	} catch (error) { console.error(logs); throw error; }
 	finally {
 		if (!exited) child.kill("SIGTERM");
-		try { await timeout(exit, 5000, "Next shutdown timeout."); }
+		try { await timeout(exit, 5000, "Node server shutdown timeout."); }
 		catch { child.kill("SIGKILL"); await exit; }
 	}
 }
-try { await run("start"); await run("dev"); }
+try { await run(); }
 finally { await fs.rm(profile, { recursive: true, force: true }); }

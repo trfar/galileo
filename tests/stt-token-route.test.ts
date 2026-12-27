@@ -19,7 +19,7 @@ process.env.LH_DATA_DIR = path.join(tmpDir, "data");
 delete process.env.DEEPGRAM_API_KEY;
 delete process.env.LH_IGNORE_ENV_KEYS;
 
-const { GET } = await import("../app/api/stt/token/route.ts");
+const { GET } = await import("../server/handlers/stt/token/route.ts");
 
 function restoreEnvVar(name: "LH_AUTH_FILE" | "LH_DATA_DIR" | "DEEPGRAM_API_KEY" | "LH_IGNORE_ENV_KEYS", value: string | undefined) {
 	if (value === undefined) delete process.env[name];

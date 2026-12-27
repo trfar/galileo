@@ -16,8 +16,8 @@ const { batchTranscriptionPost } = await import("../src/server/batch-stt.ts");
 const { customSttKeyGet, customSttKeyMutation } = await import("../src/server/custom-stt-key.ts");
 const { writeSettings } = await import("../src/store/settings.ts");
 const { authStore, writeCustomSttAuth } = await import("../src/store/auth.ts");
-const { PUT: putSettings } = await import("../app/api/settings/[section]/route.ts");
-const { GET: getSettings } = await import("../app/api/settings/route.ts");
+const { PUT: putSettings } = await import("../server/handlers/settings/[section]/route.ts");
+const { GET: getSettings } = await import("../server/handlers/settings/route.ts");
 const { SETTINGS_FILE } = await import("../config.ts");
 
 const defaults: Required<DictationSettings> = {

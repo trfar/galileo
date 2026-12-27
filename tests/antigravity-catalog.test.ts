@@ -251,7 +251,7 @@ worker.stdout.once('data', () => rl.createInterface({input:process.stdin}).on('l
 		const statusRequest = (headers: Record<string, string>) => new Request("http://localhost:3000/api/antigravity", { headers });
 		assert.equal((await antigravityInstallationResponse(statusRequest({ "x-learnharness-antigravity": "1" }))).status, 403);
 		const { piEngineForSpec, piModels } = await import("../src/agent/models.ts");
-		const { GET } = await import("../app/api/models/route.ts");
+		const { GET } = await import("../server/handlers/models/route.ts");
 		const picker = () => modelCatalogHttp().models.filter(model => model.provider === "antigravity");
 		await refreshAntigravityCatalog();
 		await refreshConnectionCatalog("antigravity");

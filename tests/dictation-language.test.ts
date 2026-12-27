@@ -89,7 +89,7 @@ after(() => { rmSync(testData, { recursive: true, force: true }); });
 const { readSettings, writeSettings } = await import("../src/store/settings.ts");
 
 it("the section route persists language independently and rejects unsupported values without writing", async () => {
-	const { PUT } = await import("../app/api/settings/[section]/route.ts");
+	const { PUT } = await import("../server/handlers/settings/[section]/route.ts");
 	writeSettings({ version: 1, general: { autoUpdate: false } });
 	const put = (language: string) => PUT(new Request("http://localhost/api/settings/dictation", {
 		method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ language }),

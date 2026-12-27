@@ -3,12 +3,12 @@
  * key-scroll.ts) through the real dispatcher. linkedom has no capture phase,
  * focus events, layout or animation frames, so the fixture supplies them.
  */
+import { MemoryRouter } from "react-router";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { afterEach, describe, it } from "node:test";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
 import { useEnterSubmits } from "../components/enter-submits.ts";
 import { InteractionLayersProvider, useInteractionLayers, type InteractionLayersController } from "../components/interaction-layers.tsx";
 import { KeyboardShortcuts } from "../components/keyboard-shortcuts.tsx";
@@ -154,9 +154,9 @@ async function page(overrides: Record<string, string> = {}) {
 	let root!: Root;
 	await act(async () => {
 		root = createRoot(document.getElementById("root")!);
-		root.render(<InteractionLayersProvider><AppRouterContext.Provider value={router}>
+		root.render(<InteractionLayersProvider><MemoryRouter>
 			<KeyboardShortcuts /><Action />
-		</AppRouterContext.Provider></InteractionLayersProvider>);
+		</MemoryRouter></InteractionLayersProvider>);
 	});
 	cleanup = async () => {
 		await act(async () => root.unmount());

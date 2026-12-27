@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation";
 import { useChatSession } from "@/components/session";
 import { usePlugins } from "./plugins";
 import { SessionKindTag } from "./session-kind-icon";
@@ -109,7 +109,7 @@ import { createSideQuestionActions, SideThreadBody, SideThreadPanel, SideThreadP
 import { useSideThread, type SideThreadOpenArgs } from "@/components/use-side-thread";
 import type { SessionKindAdmission } from "@/components/session-kind-admission";
 import { useNativeFloatingSideThread } from "./native-floating-side-thread";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { PracticeDock } from "@/components/practice-dock";
 import { PluginProblemDockContent, problemRendererMatches, type PluginProblemDockProps } from "./plugin-problem-dock";
 import { nextProblemReady } from "@/components/practice-pause";

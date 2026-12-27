@@ -70,7 +70,7 @@ it("the appearance mapping sets the transcript variable only when capped", () =>
 });
 
 it("session inline code, math and glued punctuation share a bounded box, except in the single-line preview", () => {
-	const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+	const css = readFileSync(new URL("../web/src/globals.css", import.meta.url), "utf8");
 	const selector = '[data-session-surface] :is([data-streamdown="inline-code"], :not(.katex-display) > .katex, .lh-nobreak):not(:where([data-question-preview] *))';
 	const start = css.indexOf(`${selector} {`);
 	assert.notEqual(start, -1, "the shared rule is session-only and excludes the preview");

@@ -23,9 +23,9 @@ for (const pluginId of [owner, other]) {
 	fs.writeFileSync(path.join(dir, "backend.cjs"), 'exports.activate = ctx => ctx.handle("context", () => ctx);');
 }
 const { getPluginHost } = await import("../src/server/plugins.ts");
-const { POST: createChat } = await import("../app/api/chats/route.ts");
-const { GET: readChat, DELETE: deleteChat } = await import("../app/api/chats/[id]/route.ts");
-const { POST: askSide } = await import("../app/api/chats/[id]/side-chats/route.ts");
+const { POST: createChat } = await import("../server/handlers/chats/route.ts");
+const { GET: readChat, DELETE: deleteChat } = await import("../server/handlers/chats/[id]/route.ts");
+const { POST: askSide } = await import("../server/handlers/chats/[id]/side-chats/route.ts");
 const { handleChatRequest } = await import("../src/server/chat-handler.ts");
 const { runningTurn, turnFailure } = await import("../src/server/turn-runs.ts");
 const { createFreeAgent, composeInstructions, composeSessionKindInstructions } = await import("../src/agent/teacher-agent.ts");

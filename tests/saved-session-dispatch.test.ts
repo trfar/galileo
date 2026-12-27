@@ -41,10 +41,10 @@ const { applyParkedDismissal } = await import("../src/server/dismissal-park.ts")
 const { handleChatInput, handleChatRequest } = await import("../src/server/chat-handler.ts"); // install the real builtin respawn adapter
 const { createProberAgent } = await import("../src/agent/teacher-agent.ts");
 const { runningTurn } = await import("../src/server/turn-runs.ts");
-const { POST: create } = await import("../app/api/chats/route.ts");
-const { GET: jobs } = await import("../app/api/jobs/route.ts");
-const { DELETE: deleteSources } = await import("../app/api/graph/sources/route.ts");
-const { POST: dismiss } = await import("../app/api/chats/[id]/dismiss/route.ts");
+const { POST: create } = await import("../server/handlers/chats/route.ts");
+const { GET: jobs } = await import("../server/handlers/jobs/route.ts");
+const { DELETE: deleteSources } = await import("../server/handlers/graph/sources/route.ts");
+const { POST: dismiss } = await import("../server/handlers/chats/[id]/dismiss/route.ts");
 const host = await getPluginHost();
 await host.setCommunityEnabled(true);
 await host.setEnabled(PLUGIN, true);

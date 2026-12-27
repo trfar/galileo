@@ -118,9 +118,9 @@ try {
 	const port = listener.address().port;
 	await new Promise(resolve => listener.close(resolve));
 	const origin = `http://127.0.0.1:${port}`;
-	server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", String(port)], { cwd: root, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+	server = spawn(process.execPath, ["--import", "./server/register.mjs", "server/index.ts"], { cwd: root, env: { ...env, LH_PORT: String(port), LH_HOST: "127.0.0.1" }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
 	server.stdout.on("data", chunk => { logs += chunk; }); server.stderr.on("data", chunk => { logs += chunk; });
-	for (const end = Date.now() + 60_000; !logs.includes("Ready in"); await wait(100)) assert.ok(Date.now() < end && server.exitCode === null, "Dev server startup");
+	for (const end = Date.now() + 60_000; !logs.includes("galileo listening"); await wait(100)) assert.ok(Date.now() < end && server.exitCode === null, "Dev server startup");
 	browser = await puppeteer.launch({ executablePath: chrome, headless: true, userDataDir: path.join(home, "chrome"), env, args: ["--disable-background-networking", "--disable-sync", "--no-default-browser-check"] });
 	const page = await browser.newPage();
 	await page.setViewport({ width: 1440, height: 900 }); page.setDefaultTimeout(15_000);

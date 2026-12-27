@@ -11,7 +11,7 @@ import { annotationPlacementProblem } from "../src/agent/subagents/annotation-sv
 import { embedLearnerImage } from "../src/core/learner-image-svg.ts";
 import { chatStore } from "../src/store/chats.ts";
 import { jobTools } from "../src/agent/tools/jobs.ts";
-import { GET } from "../app/api/chats/[id]/images/[snapshotId]/route.ts";
+import { GET } from "../server/handlers/chats/[id]/images/[snapshotId]/route.ts";
 import type { JobRecord, ShowImageDetails } from "../src/core/contracts.ts";
 import type { JobStore } from "../src/core/ports.ts";
 

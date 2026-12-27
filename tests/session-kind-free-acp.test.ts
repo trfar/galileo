@@ -32,10 +32,10 @@ for (const id of [plugin, other]) {
 const { settingsStore } = await import("../src/store/settings.ts");
 const { chatStore } = await import("../src/store/chats.ts");
 const { jobStore } = await import("../src/store/jobs.ts");
-const { POST: postChat } = await import("../app/api/chat/route.ts");
-const { POST: newChat } = await import("../app/api/chats/route.ts");
-const { POST: postSide } = await import("../app/api/chats/[id]/side-chats/route.ts");
-const { POST: stop } = await import("../app/api/activity/abort/route.ts");
+const { POST: postChat } = await import("../server/handlers/chat/route.ts");
+const { POST: newChat } = await import("../server/handlers/chats/route.ts");
+const { POST: postSide } = await import("../server/handlers/chats/[id]/side-chats/route.ts");
+const { POST: stop } = await import("../server/handlers/activity/abort/route.ts");
 const { runningTurn, turnFailure } = await import("../src/server/turn-runs.ts");
 const { getPluginHost } = await import("../src/server/plugins.ts");
 const { danglingQuestionOf, newUserMessage } = await import("../src/core/native-messages.ts");

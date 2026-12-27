@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { AUTH_FILE } from "../../config.ts";
-import corePluginIds from "../../core-plugins.json";
+import corePluginIds from "../../core-plugins.json" with { type: "json" };
 import type { SavedChatRecord } from "../core/contracts.ts";
 import { NATIVE_GRAPH_RECORD_KIND } from "../core/record-kinds.ts";
 import { PLUGIN_KIND_LOCAL_ID_PATTERN, hasNoBoundRecord, isNativeSessionKind, isPluginSessionShape, parsePluginKindId, savedSessionKindBinding } from "../core/session-kinds.ts";

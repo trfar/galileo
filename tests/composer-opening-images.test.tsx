@@ -1,7 +1,7 @@
+import { MemoryRouter } from "react-router";
 import React, { act } from "react";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { Home } from "../components/home.tsx";
 import { NewSession } from "../components/new-session.tsx";
 import { Chat } from "../components/chat.tsx";
@@ -91,8 +91,8 @@ for (const surface of ["Home", "New teaching", "New practice"] as const) test(`$
 		}
 		assert.deepEqual(writes, [{ title: text, ...(kind ? { kind } : {}) }], "retry uses the existing creation; bytes do not enter /api/chats");
 		assert.deepEqual([...session.values()].map(entry => JSON.parse(entry)), [{ text, attempted: true, imageCount: 1 }], "storage records the missing-image warning even for an image-only draft, never the bytes");
-		const destination = <PathnameContext.Provider value={target}><Chat chatId={chatId} title="Fixture" kind={kind} initialConfigured initialMessages={[]} /></PathnameContext.Provider>;
-		await fixture.render(destination);
+		const destination = <Chat chatId={chatId} title="Fixture" kind={kind} initialConfigured initialMessages={[]} />;
+		await fixture.render(destination, target);
 		assert.deepEqual(openings, [{ chatId, input: { type: "text", text, images: [image] } }]);
 		assert.ok(fixture.document.querySelector('[data-testid="user-message"] [data-testid="submitted-images"] img'));
 		assert.deepEqual(names(), [], "the opening attachments move to the transcript before acceptance");
