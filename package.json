@@ -8,6 +8,9 @@
 	},
 	"homepage": "https://github.com/amosblomqvist/learnharness",
 	"description": "An agent harness for learning: adaptive teaching, practice, and a persistent knowledge graph.",
+	"engines": {
+		"node": ">=24"
+	},
 	"type": "module",
 	"private": true,
 	"scripts": {

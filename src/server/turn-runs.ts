@@ -127,6 +127,16 @@ export function abortTurn(chatId: string): { ok: true } | { ok: false; reason: "
 	return { ok: true };
 }
 
+/** Shutdown: abort every live turn at once. Returns how many were aborted. */
+export function abortAllTurns(): number {
+	let aborted = 0;
+	for (const handle of runs().values()) {
+		handle.abort();
+		aborted++;
+	}
+	return aborted;
+}
+
 /** The cheap terminal when GET /api/chats/[id]/stream finds no running
  *  turn (raced settle, or the client checked turnInFlight a beat too
  *  late): a same-dialect SSE response whose single chunk tells the client

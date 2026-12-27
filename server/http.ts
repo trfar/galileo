@@ -28,7 +28,9 @@ const MIME: Record<string, string> = {
 
 export function toRequest(req: IncomingMessage): Request {
 	const host = req.headers.host ?? "localhost";
-	const protocol = req.socket instanceof Object && "encrypted" in req.socket && (req.socket as { encrypted?: boolean }).encrypted ? "https" : "http";
+	const forwardedProto = typeof req.headers["x-forwarded-proto"] === "string" ? req.headers["x-forwarded-proto"].split(",")[0]!.trim().toLowerCase() : undefined;
+	const protocol = forwardedProto === "https" || forwardedProto === "http" ? forwardedProto
+		: req.socket instanceof Object && "encrypted" in req.socket && (req.socket as { encrypted?: boolean }).encrypted ? "https" : "http";
 	const url = new URL(req.url ?? "/", `${protocol}://${host}`);
 	const headers = new Headers();
 	for (const [name, value] of Object.entries(req.headers)) {

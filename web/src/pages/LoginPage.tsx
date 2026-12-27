@@ -64,8 +64,8 @@ export function LoginPage() {
 	}
 
 	return (
-		<main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
-			<form onSubmit={submit} className="w-full max-w-sm rounded-md border border-border bg-card p-6 shadow-xl" data-testid="login-form">
+		<main className="grid min-h-dvh w-full place-items-center bg-background px-4 py-10 text-foreground">
+			<form onSubmit={submit} className="mx-auto w-full max-w-sm rounded-md border border-border bg-card p-6 shadow-xl" data-testid="login-form">
 				<div className="mb-6 flex flex-col items-center gap-3 text-center">
 					<LhMark className="size-10" />
 					<h1 className="font-title text-2xl tracking-tight">{needsSetup ? "Create your account" : "Sign in"}</h1>

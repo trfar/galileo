@@ -1,0 +1,11 @@
+.git/
+node_modules/
+data/
+dist/
+build/
+core-plugins/
+web/dist/
+public/plugin-authoring/
+*.log
+.DS_Store
+.fresh-data/

@@ -211,6 +211,11 @@ body {
 	font-family: var(--font-ui);
 }
 
+#root {
+	min-height: 100dvh;
+	width: 100%;
+}
+
 /* Teaching prose (the markdown renderer's container gets .lh-prose):
    Source Sans 3 with the size/leading tokens; emphasis color bound to
    the settings-ready tokens. */

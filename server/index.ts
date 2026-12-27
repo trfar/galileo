@@ -52,6 +52,46 @@ async function main() {
 	const host = process.env.LH_HOST ?? "127.0.0.1";
 	const port = Number(process.env.LH_PORT ?? process.env.PORT ?? 3000);
 	const server = createAppServer();
+	let shuttingDown = false;
+	const shutdown = async (signal: string): Promise<void> => {
+		if (shuttingDown) {
+			console.error(`[server] second ${signal}; forcing exit`);
+			process.exit(1);
+		}
+		shuttingDown = true;
+		console.log(`[server] ${signal} received; shutting down`);
+		// Stop model calls promptly: abort every live turn before draining.
+		try {
+			const { abortAllTurns } = await import("../src/server/turn-runs.ts");
+			const aborted = abortAllTurns();
+			if (aborted > 0) console.log(`[server] aborted ${aborted} active turn(s)`);
+		} catch (error) {
+			console.error("[server] turn abort during shutdown failed:", error);
+		}
+		// Stop accepting, then wait for in-flight HTTP to finish. SSE streams
+		// never end on their own, so force-close after the grace period —
+		// inside Docker's default 10s stop window.
+		await new Promise<void>((resolve) => {
+			const timer = setTimeout(() => {
+				server.closeAllConnections();
+				resolve();
+			}, 9000);
+			server.close(() => {
+				clearTimeout(timer);
+				resolve();
+			});
+		});
+		try {
+			const { closeDb } = await import("../src/store/db.ts");
+			closeDb();
+		} catch (error) {
+			console.error("[server] DB close during shutdown failed:", error);
+		}
+		console.log("[server] shutdown complete");
+		process.exit(0);
+	};
+	process.on("SIGTERM", () => { void shutdown("SIGTERM"); });
+	process.on("SIGINT", () => { void shutdown("SIGINT"); });
 	server.listen(port, host, () => console.log(`galileo listening on http://${host}:${port}`));
 }
 

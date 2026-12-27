@@ -49,7 +49,7 @@ export function needsSetup(): boolean {
 function validateNewUser(username: string, password: string): string {
 	const clean = username.trim();
 	if (!/^[A-Za-z0-9._-]{3,32}$/.test(clean)) throw new Error("Username must be 3–32 letters, numbers, dots, underscores or dashes");
-	if (password.length < 8) throw new Error("Password must be at least 8 characters");
+	if (!password) throw new Error("Password is required");
 	return clean;
 }
 

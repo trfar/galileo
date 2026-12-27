@@ -59,6 +59,33 @@ See [Getting started](docs/getting-started.md) for model setup, dictation, files
 
 All three platforms support in-app updates.
 
+## Run it with Docker
+
+Images are published to GHCR on version tags only (e.g. `v0.9.4`). Save this as `docker-compose.yml` and run `docker compose up -d`, then open http://localhost:3000 — the first visit creates the admin account:
+
+```yaml
+services:
+  galileo:
+    image: ghcr.io/trfar/galileo:latest # pin a release, e.g. :0.9.4
+    restart: unless-stopped
+    environment:
+      LH_HOST: "0.0.0.0"
+      LH_PORT: "3000"
+      LH_DATA_DIR: /data
+      # Behind a TLS-terminating proxy (e.g. Caddy, nginx), session cookies
+      # are marked Secure automatically via x-forwarded-proto.
+      # LH_SECURE_COOKIE: "1" # optional override: force Secure cookies
+    ports:
+      - "3000:3000" # all interfaces; reachable on your LAN as http://<host-ip>:3000
+    volumes:
+      - galileo-data:/data
+
+volumes:
+  galileo-data:
+```
+
+To update: `docker compose pull && docker compose up -d`. The GHCR package must be public (or you must `docker login ghcr.io`) for the pull to work.
+
 ## Your keys, your data
 
 - **Your keys and models.** No LearnHarness subscription or markup. Billing depends on your provider, CLI configuration, subscription, or local setup. The live cost meter estimates known API costs, not subscription, CLI, or custom-endpoint charges.
