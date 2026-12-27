@@ -1,47 +1,39 @@
 /**
- * The graph-family FORMAT STAMP (schema-versioning wave, owner 2026-10-10):
- * data/graph/format.json — one sidecar versioning the whole graph dir
- * family (the four JSONL ledgers, sources.json, render-settings.json).
- * JSONL ledgers can't carry inline stamps without per-line bloat, and the
- * JSON files share the family's fate, so the stamp lives beside them.
- * positions.json is rebuildable (owner ruling) and needs no protection.
+ * The graph-family FORMAT STAMP (SQLite edition): version lives in the
+ * `meta` table (key `graph_format_version`), with the legacy
+ * data/graph/format.json consulted when no meta stamp exists yet.
  *
- * The contract:
- *  - LAZY v1: NO sidecar = v1 (the pre-stamp world stays valid forever);
- *    the first graph-family WRITE creates it. Reads never write.
- *  - Honest refusal (owner: refuse-honestly ruling): a sidecar stamped
- *    NEWER than this build (the downgrade scenario — user reverted the
- *    app) makes graph-family reads THROW. Read-modify-write stores must
- *    never rewrite what they don't understand; a ledger store must never
- *    silently skip lines it can't interpret as current-format data.
- *
- * Version constants: contracts/graph.ts CURRENT_GRAPH_FORMAT_VERSION.
+ * Contract unchanged from the file sidecar:
+ *  - LAZY v1: NO stamp = v1; the first graph-family WRITE creates it.
+ *    Reads never write.
+ *  - Honest refusal: a stamp NEWER than this build makes graph-family
+ *    reads THROW.
  */
 
 import fs from "node:fs";
-import path from "node:path";
 import { GRAPH_FORMAT_FILE } from "../../config.ts";
 import { CURRENT_GRAPH_FORMAT_VERSION } from "../core/contracts/graph.ts";
-import { writeFileAtomicSync } from "./atomic-write.ts";
+import { getDb, metaGet, metaSet } from "./db.ts";
 
-function stampedVersion(): number | null {
-	let raw: string;
+function legacyStampedVersion(): number | null {
 	try {
-		raw = fs.readFileSync(GRAPH_FORMAT_FILE, "utf-8");
-	} catch {
-		return null; // no sidecar — the lazy-v1 pre-stamp world
-	}
-	try {
-		const parsed = JSON.parse(raw) as { version?: unknown };
+		const parsed = JSON.parse(fs.readFileSync(GRAPH_FORMAT_FILE, "utf-8")) as { version?: unknown };
 		return typeof parsed.version === "number" && Number.isInteger(parsed.version) ? parsed.version : null;
 	} catch {
-		return null; // corrupt sidecar reads as unstamped (v1), not fatal
+		return null;
 	}
 }
 
-/** READ-SIDE GUARD: throws when the data dir was written by a NEWER build.
- *  Called by every graph-family read — never writes (the golden fixtures
- *  pin reads as byte-identical). */
+function stampedVersion(): number | null {
+	const meta = metaGet("graph_format_version");
+	if (meta !== null) {
+		const parsed = Number(meta);
+		return Number.isInteger(parsed) ? parsed : null;
+	}
+	return legacyStampedVersion();
+}
+
+/** READ-SIDE GUARD: throws when the data was written by a NEWER build. */
 export function assertGraphFormat(): void {
 	const v = stampedVersion();
 	if (v !== null && v > CURRENT_GRAPH_FORMAT_VERSION) {
@@ -52,10 +44,9 @@ export function assertGraphFormat(): void {
 	}
 }
 
-/** WRITE-SIDE STAMP: creates the sidecar on the first graph-family write
- *  (lazy); afterwards a no-op existence-wise. Callers keep their own mkdir. */
+/** WRITE-SIDE STAMP: creates the stamp on the first graph-family write. */
 export function ensureGraphFormat(): void {
 	if (stampedVersion() !== null) return;
-	fs.mkdirSync(path.dirname(GRAPH_FORMAT_FILE), { recursive: true });
-	writeFileAtomicSync(GRAPH_FORMAT_FILE, JSON.stringify({ version: CURRENT_GRAPH_FORMAT_VERSION }, null, "\t") + "\n", { allowInPlaceFallback: true });
+	getDb();
+	metaSet("graph_format_version", String(CURRENT_GRAPH_FORMAT_VERSION));
 }

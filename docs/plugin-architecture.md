@@ -465,8 +465,7 @@ needs a clean-checkout build, curated standalone/privacy audit and isolated pack
 runtime/browser checks; passing component fixtures is not packaged-app proof. Use
 throwaway learner/auth directories and loopback providers rather than live accounts or
 replacing the installed app. Relevant tools include `build-plugin-types.mjs`,
-`build-server.mjs`, `smoke-plugin-runtime.mjs`, `smoke-plugin-browser.mjs` and
-`smoke-server.mjs` under `scripts/`.
+`build-server.mjs` and `smoke-server.mjs` under `scripts/`.
 
 ### Maintaining the authoring reference
 

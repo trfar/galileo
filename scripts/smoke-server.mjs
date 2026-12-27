@@ -25,7 +25,7 @@ try {
 		await new Promise((resolve) => setTimeout(resolve, 100));
 	}
 	if (!logs.includes("galileo listening")) throw new Error(`server did not start\n${logs}`);
-	for (const [path, expect] of [["/", 200], ["/api/settings", 200], ["/api/themes", 200], ["/api/graph/status", 200], ["/api/nope", 404]] ) {
+	for (const [path, expect] of [["/", 200], ["/api/auth/status", 200], ["/api/settings", 401], ["/api/themes", 401], ["/api/graph/status", 401], 	["/api/nope", 401]] ) {
 		const response = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(10_000) });
 		if (response.status !== expect) throw new Error(`GET ${path} → ${response.status}, expected ${expect}`);
 		console.log(`GET ${path} → ${response.status}`);

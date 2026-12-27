@@ -21,10 +21,6 @@ export interface SelectedPracticeCloseAck {
   /** Includes every admitted attempt to date, in saved order. */
   readonly attemptIds: readonly string[];
 }
-export interface SelectedPracticeDismissal {
-  readonly problemId: string;
-  readonly occurrence: PluginQuestionOccurrence;
-}
 export interface SelectedPracticeAttempt {
   readonly messageId: string;
   readonly messageIndex: number;

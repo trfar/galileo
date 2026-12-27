@@ -15,7 +15,7 @@ import importPlugin from "eslint-plugin-import";
  *                    the storage ports, the composition — arrive via
  *                    factories/closures from the chat-handler)
  *
- * tests/ and scripts/ are internal — unrestricted.
+ * scripts/ are internal — unrestricted.
  */
 
 export default defineConfig([

@@ -1,4 +1,6 @@
 import { apiRequestRefusal } from "../src/server/desktop-access.ts";
+import { clientIp, parseSessionCookie, requestIsSecure, resolveSession } from "../src/server/auth.ts";
+import { runWithContext } from "../src/server/request-context.ts";
 import { jsonResponse, sendResponse, toRequest } from "./http.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
@@ -9,6 +11,10 @@ export interface RouteEntry {
 
 export const ROUTES: RouteEntry[] = [
 	{ pattern: "/api/activity", file: "./handlers/activity/route.ts" },
+	{ pattern: "/api/auth/status", file: "./handlers/auth/status.ts" },
+	{ pattern: "/api/auth/login", file: "./handlers/auth/login.ts" },
+	{ pattern: "/api/auth/me", file: "./handlers/auth/me.ts" },
+	{ pattern: "/api/auth/users", file: "./handlers/auth/users.ts" },
 	{ pattern: "/api/activity/abort", file: "./handlers/activity/abort/route.ts" },
 	{ pattern: "/api/antigravity", file: "./handlers/antigravity/route.ts" },
 	{ pattern: "/api/chat", file: "./handlers/chat/route.ts" },
@@ -121,6 +127,12 @@ export async function dispatchApi(req: IncomingMessage, res: ServerResponse, pat
 			return true;
 		}
 	}
+	const isAuthRoute = match?.entry.pattern.startsWith("/api/auth/") ?? false;
+	const sessionUser = resolveSession(parseSessionCookie(req.headers.cookie ?? null));
+	if (isApi && !isAuthRoute && !sessionUser) {
+		await sendResponse(res, Response.json({ error: "Authentication required" }, { status: 401, headers: { "Cache-Control": "no-store" } }));
+		return true;
+	}
 	if (!match) {
 		await sendResponse(res, jsonResponse({ error: "Not found" }, 404));
 		return true;
@@ -143,7 +155,8 @@ export async function dispatchApi(req: IncomingMessage, res: ServerResponse, pat
 		return true;
 	}
 	try {
-		const response = await handler(request, { params: Promise.resolve(match.params) }) as Response;
+		const context = { userId: sessionUser?.id ?? "local", ip: clientIp(req), secure: requestIsSecure(req), authenticated: sessionUser !== null };
+		const response = await runWithContext(context, () => handler(request, { params: Promise.resolve(match.params) })) as Response;
 		await sendResponse(res, response);
 	} catch (error) {
 		console.error(`[router] ${method} ${pathname} failed:`, error);

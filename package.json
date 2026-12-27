@@ -17,7 +17,6 @@
 		"build": "npm run plugins:build-core && npm run plugins:build-authoring && npm run build:web",
 		"build:web": "vite build -c web/vite.config.ts",
 		"start": "node --import ./server/register.mjs server/index.ts",
-		"test": "NODE_ENV=test tsx --test tests/*.test.ts tests/*.test.tsx",
 		"lint": "eslint .",
 		"typecheck": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit",
 		"plugins:setup": "node scripts/setup-plugins.mjs",

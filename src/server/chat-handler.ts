@@ -31,6 +31,8 @@ import {
 	unregisterLiveAgent,
 } from "./jobs.ts";
 import { runPiTurn } from "./pi/ui-stream.ts";
+import { chatUserId } from "../store/chats.ts";
+import { runWithUser } from "./request-context.ts";
 import { NativeConfirmedInputs } from "./pi/native-confirmed-inputs.ts";
 import { setFileAccessPolicy } from "../agent/tools/file-access.ts";
 import { fileAccessPolicy } from "./file-access.ts";
@@ -1141,7 +1143,7 @@ export async function handleChatInput(
 				settleSteers(chatId, persisted, true, constructed);
 			}
 		};
-		const handle = runPiTurn({
+		const handle = runWithUser(chatUserId(chatId) ?? "local", () => runPiTurn({
 			agent: constructed,
 			requestCycle,
 			...(canUseSession ? { retainMessage: (message: AgentMessage) => retainJobSteer(chatId, message) } : {}),
@@ -1357,7 +1359,7 @@ export async function handleChatInput(
 						};
 					}, chatId);
 			},
-		});
+		}));
 		// The turn is now a live background object: register it so any view
 		// can reattach (GET /api/chats/[id]/stream) or remotely abort it
 		// (POST /api/activity/abort, kind "turn"). Registration after the

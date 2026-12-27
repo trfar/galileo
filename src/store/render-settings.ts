@@ -1,43 +1,32 @@
 /**
- * Server-side persistence for the graph render settings (the settings-panel
- * controls): data/render-settings.json — read-modify-write, NOT a ledger.
- *
- * The shape, defaults, and sanitizer live in src/core/render-settings.ts
- * (pure, shared with the client); this module only moves bytes. Whatever
- * comes off disk is sanitized by the caller on load — and we sanitize on
- * write too, so the file can never hold an out-of-range value that would
- * silently shift a slider.
+ * Graph render settings (SQLite edition): one row per user in the
+ * `graph_render_settings` table. Sanitized on read and write
+ * (core/render-settings.ts).
  */
 
-import fs from "node:fs";
-import path from "node:path";
-import { RENDER_SETTINGS_FILE } from "../../config.ts";
+import { currentUserId } from "../server/request-context.ts";
+import { getDb } from "./db.ts";
 import { DEFAULT_RENDER_SETTINGS, sanitizeRenderSettings, type GraphRenderSettings } from "../core/render-settings.ts";
 import { assertGraphFormat, ensureGraphFormat } from "./graph-format.ts";
-import { writeFileAtomicSync } from "./atomic-write.ts";
 
-/** The persisted settings, or null when no file exists yet (first boot). */
+/** The persisted settings, or null when none exist yet (first boot). */
 export function readRenderSettings(): GraphRenderSettings | null {
-	assertGraphFormat(); // honest refusal on a newer-stamped data dir
-	let raw: string;
+	assertGraphFormat();
+	const row = getDb().prepare("SELECT data FROM graph_render_settings WHERE user_id = ?").get(currentUserId()) as { data?: string } | undefined;
+	if (!row?.data) return null;
 	try {
-		raw = fs.readFileSync(RENDER_SETTINGS_FILE, "utf-8");
+		return sanitizeRenderSettings(JSON.parse(row.data));
 	} catch {
-		return null; // never booted / unreadable → caller uses defaults
-	}
-	try {
-		return sanitizeRenderSettings(JSON.parse(raw));
-	} catch {
-		return null; // corrupt → defaults, never crash the view
+		return null;
 	}
 }
 
 /** Persist settings (sanitized). Returns what was written. */
 export function writeRenderSettings(raw: unknown): GraphRenderSettings {
 	const settings = sanitizeRenderSettings(raw);
-	fs.mkdirSync(path.dirname(RENDER_SETTINGS_FILE), { recursive: true });
-	ensureGraphFormat(); // the lazy format stamp (graph-format.ts)
-	writeFileAtomicSync(RENDER_SETTINGS_FILE, JSON.stringify(settings, null, "\t"), { allowInPlaceFallback: true });
+	ensureGraphFormat();
+	getDb().prepare("INSERT INTO graph_render_settings (user_id, data) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data")
+		.run(currentUserId(), JSON.stringify(settings));
 	return settings;
 }
 

@@ -1,30 +1,23 @@
-import fs from "node:fs";
-import path from "node:path";
-import { SOURCE_ORGANIZATION_FILE } from "../../config.ts";
+import { currentUserId } from "../server/request-context.ts";
+import { getDb } from "./db.ts";
 import { emptySourceOrganization, parseSourceOrganization } from "../core/source-organization.ts";
 import type { SourceOrganizationStore } from "../core/ports.ts";
 import { emit } from "../core/events.ts";
 import { assertGraphFormat, ensureGraphFormat } from "./graph-format.ts";
-import { removeLeftoverTemps, writeFileAtomicSync } from "./atomic-write.ts";
 
 export const sourceOrganizationStore: SourceOrganizationStore = {
 	read() {
 		assertGraphFormat();
-		let raw: string;
-		try { raw = fs.readFileSync(SOURCE_ORGANIZATION_FILE, "utf8"); }
-		catch (error) {
-			if ((error as NodeJS.ErrnoException).code === "ENOENT") return emptySourceOrganization();
-			throw error;
-		}
-		return parseSourceOrganization(JSON.parse(raw));
+		const row = getDb().prepare("SELECT data FROM source_organization WHERE user_id = ?").get(currentUserId()) as { data?: string } | undefined;
+		if (!row?.data) return emptySourceOrganization();
+		return parseSourceOrganization(JSON.parse(row.data));
 	},
 	write(state) {
 		assertGraphFormat();
 		const valid = parseSourceOrganization(state);
-		fs.mkdirSync(path.dirname(SOURCE_ORGANIZATION_FILE), { recursive: true });
 		ensureGraphFormat();
-		writeFileAtomicSync(SOURCE_ORGANIZATION_FILE, JSON.stringify(valid, null, "\t") + "\n");
-		removeLeftoverTemps(SOURCE_ORGANIZATION_FILE); // crash leftovers could still place deleted sources
+		getDb().prepare("INSERT INTO source_organization (user_id, data) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data")
+			.run(currentUserId(), JSON.stringify(valid));
 		emit("sources-changed", {});
 	},
 };

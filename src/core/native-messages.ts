@@ -1071,7 +1071,6 @@ function scanPluginQuestionCalls(messages: readonly LhMessage[]): PluginQuestion
 export function pendingPluginQuestionOf(messages: readonly LhMessage[]): PluginSavedQuestionSnapshot | undefined {
 	return pluginQuestionCallsOf(messages).find(call => call.status === "answerable")?.snapshot;
 }
-export const danglingPluginQuestionOf = pendingPluginQuestionOf;
 
 /** A host terminal error is bound to the exact AGY assistant occurrence,
  * never an arbitrary later assistant or an unrelated provider's question. */

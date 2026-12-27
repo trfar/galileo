@@ -78,11 +78,6 @@ export function isNativeSessionKind(kind: ChatKind | undefined): kind is "teach"
 	return kind === undefined || kind === "teach" || kind === "practice";
 }
 
-/** The exact session-kind id of a saved chat (absent reads as teach). */
-export function sessionKindIdOf(kind: ChatKind | undefined): ChatKind {
-	return kind ?? "teach";
-}
-
 /** The lifecycle SHAPE of a session kind id, by the native mapping only. A
  *  plugin kind's own shape lives in its definition (server/session-kinds.ts
  *  sessionShape); without it a plugin kind id reads as teaching. */

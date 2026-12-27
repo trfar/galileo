@@ -1,51 +1,25 @@
 /**
- * JobStore — the fs JSON adapter: one file per background sub-agent job in
- * data/jobs/ (contracts.ts "THE ASYNC PROTOCOL"). Keyed by toolCallId for
- * dedup: the chat-handler spawn hook never creates two jobs for the same
- * tool part. Implements core/ports.ts JobStore. Idioms: sync fs, id-guarded
- * filenames, JSON with tab indentation. Writes are small and rare (activity
- * line updates); read-modify-write sections contain no awaits. Plugin-linked
- * jobs require atomic replacement before linkage is acknowledged. Native jobs
- * retain the Windows held-file compatibility fallback (owner integration q22).
+ * JobStore — the SQLite adapter: one row per background sub-agent job
+ * (full record in `data`, identity columns promoted for dedup and
+ * listing). Keyed by toolCallId for dedup. Writes announce jobs-changed
+ * after the write lands.
  */
 
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { PATHS } from "../../config.ts";
 import { emit } from "../core/events.ts";
+import { currentUserId } from "../server/request-context.ts";
+import { getDb } from "./db.ts";
 import type { JobStore } from "../core/ports.ts";
 import type { CreateJobInit, JobPatch } from "../core/ports.ts";
 import type { JobRecord } from "../core/contracts.ts";
-import { removeLeftoverTemps, writeFileAtomicSync } from "./atomic-write.ts";
 
-/** Background jobs (data/jobs). Not in config.ts PATHS (orchestrator-owned). */
-const JOBS_DIR = path.join(/* turbopackIgnore: true */ PATHS.data, "jobs");
-
-function jobFile(id: string): string {
-	if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(`Invalid job id: ${id}`);
-	return path.join(/* turbopackIgnore: true */ JOBS_DIR, `${id}.json`);
-}
-
-/** Use the shared retry/cleanup law, but never truncate a plugin-linked job.
- * Metadata also makes a builtin job strict: accepted plugin linkage must stay
- * readable even when its worker is native. A malformed/missing plugin identity
- * cannot grant plugin-kind jobs permission to fall back in place. */
 function writeJob(record: JobRecord): void {
-	const strict = record.kind === "plugin" || record.plugin !== undefined;
-	writeFileAtomicSync(jobFile(record.id), JSON.stringify(record, null, "\t"), {
-		allowInPlaceFallback: !strict,
-		...(strict ? { mode: 0o600 } : {}),
-	});
-	if (strict && process.platform !== "win32") {
-		const directory = fs.openSync(JOBS_DIR, "r");
-		try { fs.fsyncSync(directory); } finally { fs.closeSync(directory); }
-	}
+	const owner = getDb().prepare("SELECT user_id FROM jobs WHERE id = ?").get(record.id) as { user_id?: string } | undefined;
+	if (owner && owner.user_id !== currentUserId()) throw new Error("Job belongs to another user");
+	getDb().prepare(
+		"INSERT INTO jobs (id, user_id, chat_id, tool_call_id, kind, status, created_at, updated_at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET chat_id = excluded.chat_id, tool_call_id = excluded.tool_call_id, kind = excluded.kind, status = excluded.status, updated_at = excluded.updated_at, data = excluded.data WHERE jobs.user_id = excluded.user_id",
+	).run(record.id, currentUserId(), record.chatId, record.toolCallId, record.kind, record.status, record.createdAt, record.updatedAt, JSON.stringify(record));
 }
 
-/** Writes announce on the events channel AFTER the write lands (the
- *  notify-after-write law, beginTurn precedent) — jobs-changed is what
- *  retires the view's interval poll (push S4, 2026-10-02): dispatch cards,
- *  progress lines, settles, and aborts all surface as one fetch. */
 function createJob(init: CreateJobInit): JobRecord {
 	const now = new Date().toISOString();
 	const record: JobRecord = {
@@ -60,74 +34,43 @@ function createJob(init: CreateJobInit): JobRecord {
 		updatedAt: now,
 		...(init.plugin ? { plugin: init.plugin } : {}),
 	};
-	fs.mkdirSync(JOBS_DIR, { recursive: true });
 	writeJob(record);
 	emit("jobs-changed", { chatId: init.chatId });
 	return record;
 }
 
 function getJob(id: string): JobRecord | null {
-	try {
-		return JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ jobFile(id), "utf-8")) as JobRecord;
-	} catch {
-		return null;
-	}
+	const row = getDb().prepare("SELECT data FROM jobs WHERE id = ? AND user_id = ?").get(id, currentUserId()) as { data?: string } | undefined;
+	if (!row?.data) return null;
+	try { return JSON.parse(row.data) as JobRecord; } catch { return null; }
 }
 
-/** Merge a partial patch into the record (identity fields are immutable).
- *  An explicit patch.updatedAt is honored (tests pin deterministic order);
- *  otherwise the merge bumps it to now. */
 function updateJob(id: string, patch: JobPatch): JobRecord | null {
 	const record = getJob(id);
 	if (!record) return null;
 	const next: JobRecord = { ...record, ...patch, updatedAt: patch.updatedAt ?? new Date().toISOString() };
 	writeJob(next);
-	// EVERY write, not just status flips: progress-line updates must reach
-	// the dispatch cards (the view debounces the fetch bursts). A missing id
-	// wrote nothing and stays silent.
 	emit("jobs-changed", { chatId: next.chatId });
 	return next;
 }
 
-/** All jobs for a chat, newest activity first. */
 function listJobs(chatId: string): JobRecord[] {
-	try {
-		fs.mkdirSync(JOBS_DIR, { recursive: true });
-		return fs
-			.readdirSync(/* turbopackIgnore: true */ JOBS_DIR)
-			.filter((f) => f.endsWith(".json"))
-			.map((f) => getJob(f.slice(0, -5)))
-			.filter((j): j is JobRecord => j !== null && j.chatId === chatId)
-			.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-	} catch {
-		return [];
+	const rows = getDb().prepare("SELECT data FROM jobs WHERE chat_id = ? AND user_id = ? ORDER BY updated_at DESC").all(chatId, currentUserId()) as { data: string }[];
+	const jobs: JobRecord[] = [];
+	for (const row of rows) {
+		try { jobs.push(JSON.parse(row.data) as JobRecord); } catch { /* corrupt rows are skipped */ }
 	}
+	return jobs;
 }
 
-/** The job fulfilling a given tool part, if any (spawn-hook dedup). */
 function findJobByToolCallId(chatId: string, toolCallId: string): JobRecord | null {
 	return listJobs(chatId).find((j) => j.toolCallId === toolCallId) ?? null;
 }
 
-/** Delete every job record file for a chat (session-deletion wave 6) —
- *  running or finished, they are the chat's records and die with it.
- *  Returns how many files were removed. The deletion route refuses while
- *  jobs are still running, so every record here is terminal. */
 function deleteJobsForChat(chatId: string): number {
-	let removed = 0;
-	for (const job of listJobs(chatId)) {
-		try {
-			fs.unlinkSync(jobFile(job.id));
-			removeLeftoverTemps(jobFile(job.id));
-			removed++;
-		} catch {
-			/* already gone — the count is best-effort truth */
-		}
-	}
-	// Only when something actually died — a zero-file delete wrote nothing
-	// (the endTurn present-entry law).
-	if (removed > 0) emit("jobs-changed", { chatId });
-	return removed;
+	const result = getDb().prepare("DELETE FROM jobs WHERE chat_id = ? AND user_id = ?").run(chatId, currentUserId());
+	if (result.changes > 0) emit("jobs-changed", { chatId });
+	return Number(result.changes);
 }
 
 export const jobStore: JobStore = {

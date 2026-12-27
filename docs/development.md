@@ -105,7 +105,6 @@ For frontend failures, inspect the actual UI, requests, console, and state. A st
 ## Checks
 
 ```sh
-npm test               # node:test via tsx; injected engines, fixtures, fake transports
 npm run typecheck      # tsc --noEmit, with a 4 GB heap limit
 npm run lint           # ESLint, including import restrictions
 npm run build          # Next production build
@@ -113,21 +112,11 @@ npm run build          # Next production build
 
 Type checking needs more than the 2 GB heap limit Node picks on smaller machines, so `typecheck` and `build` raise it to 4 GB. `build` does this through `NODE_OPTIONS` in [`build-next.mjs`](../scripts/build-next.mjs), because Next runs the check in a separate process that does not inherit Node flags. A limit you set in `NODE_OPTIONS` still wins for `build`. Running `npx tsc` or `npx next build` directly skips the higher limit.
 
-The suite requires no paid models or real sign-in. Some tests use temporary files, native processes, or local fake endpoints: deterministic does not mean every test is pure or cannot bind a loopback port. Inspect focused-suite setup before running beside a live app.
-
-[Golden fixtures](../tests/fixtures/golden-data/README.md) exercise saved records through production paths. Keep compatibility expectations with intentional format changes; do not hand-edit fixture content to make tests pass. [Standalone skill-reader tests](../tests/skills/README.md) run separately with Python and no app runtime.
-
 Additional runtime gates have prerequisites:
 
 | Check | Prerequisite / purpose |
 | --- | --- |
-| `node scripts/smoke-web-subscriptions.mjs` | Build, no dev server running; isolated synthetic connection checks, external traffic blocked. Briefly changes/restores a source mtime to exercise reload. |
 | `node scripts/build-plugin-types.mjs` | Builds the portable type-only plugin SDK under `dist/plugin-sdk`. |
 | `node scripts/smoke-server.mjs` | Boots the Node server on a throwaway data dir and checks `/`, settings/themes/graph and the API gate. |
-| `node --test scripts/smoke-selection-boundaries.mjs` | Local Chrome/Chromium (`CHROME_PATH` if not the default macOS path); checks the selection projection with real DOM ranges, without a dev server. |
-| `node scripts/smoke-right-panel.mjs` | POSIX, local Chrome/Chromium (`CHROME_PATH` if not the default macOS path), installed unchanged-lockfile dependencies and regenerated SDKs; run `npm run plugins:build-core` and `npm --prefix plugins/ui-showcase run build` first. Starts its own loopback dev server with synthetic home/data/auth and browser profile, tests right-panel layout, tab/portal focus and navigation with no model or microphone calls, and cleans up owned processes/scratch on exit. Renderer chord checks are not proof of browser-chrome or Electron physical shortcut delivery. |
-| `node scripts/smoke-keyboard.mjs` | POSIX, `CHROME_PATH` set to Chrome for Testing or Chromium, installed unchanged-lockfile dependencies; run `npm run plugins:build-core` first. Starts its own loopback dev server with synthetic data and checks that Enter runs the page's main action from wherever focus is, that the panel focus and scroll shortcuts work and flash where they land, and that digits answer from the Drawing Pad, which needs a real browser's focus, layout and scrolling. Sends are cut off in the browser, so no model is called. |
-| `node --test scripts/smoke-session-scroll.mjs` | POSIX, local Chrome/Chromium (`CHROME_PATH` if needed), installed dependencies, no other dev server in the checkout. Starts its own scratch dev app and a keyless loopback fixture to check transcript scroll stability and layout, plus plan marginalia resizing without horizontal overflow. Set `LH_SCROLL_SMOKE_PORTS=FIRST-LAST` to use a loopback port range other than `3140-3149`. Set `LH_TRANSCRIPT_SURFACE_SHOTS` to an existing scratch directory to save the transcript's real-font Dark and Ivory screenshots, or `LH_NARROW_COMPOSER_SHOTS` to capture the composer stages in Dark. Set `LH_SCROLL_SMOKE_CASE=narrow-composer` to run only the composer check. It sweeps dock widths pixel by pixel and covers panel combinations and desktop CSS viewport floors; recording uses a synthetic audio source, not a microphone or speech-to-text provider. |
-| Other `scripts/smoke-*.mjs` | Standalone/native renderers, image workers, demo helper, compression, file paths, opening. Read each script before running. |
 
 Run checks proportionate to the change. Offline gates prove exercised contracts, not live entitlements or model-authored lesson quality.

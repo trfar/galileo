@@ -10,6 +10,8 @@ const distDir = join(root, "web", "dist");
 
 export async function boot(): Promise<void> {
 	(await import("node:net")).setDefaultAutoSelectFamilyAttemptTimeout(2000);
+	const { getDb } = await import("../src/store/db.ts");
+	getDb();
 	const { initializeModelCatalog } = await import("../src/server/remote-model-catalog.ts");
 	initializeModelCatalog();
 	const { initializePlugins } = await import("../src/server/plugins.ts");

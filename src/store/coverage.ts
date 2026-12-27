@@ -15,7 +15,8 @@
  * data directory: records/<recordKindId>/coverage.jsonl.
  */
 
-import { LEDGER_FILES } from "../../config.ts";
+import { currentUserId } from "../server/request-context.ts";
+import { getDb } from "./db.ts";
 import type { CoverageEntry } from "../core/contracts.ts";
 import type { CoverageLedger } from "../core/ports.ts";
 import { assertGraphFormat, ensureGraphFormat } from "./graph-format.ts";
@@ -51,9 +52,36 @@ export function createCoverageLedger(file: string, guards: CoverageLedgerGuards 
 	};
 }
 
-/** The native graph record's ledger — data/graph/coverage.jsonl, under the
- *  graph-family format stamp exactly as before the extraction. */
-export const graphCoverage: CoverageLedger = createCoverageLedger(LEDGER_FILES.coverage, {
-	beforeRead: assertGraphFormat,
-	beforeAppend: ensureGraphFormat,
-});
+/** The native graph record's ledger — the `coverage` table (SQLite
+ *  edition), under the graph-family format stamp. */
+export const graphCoverage: CoverageLedger = {
+	read(): CoverageEntry[] {
+		assertGraphFormat();
+		const rows = getDb().prepare("SELECT data FROM coverage WHERE user_id = ? ORDER BY seq").all(currentUserId()) as { data: string }[];
+		const out: CoverageEntry[] = [];
+		for (const row of rows) {
+			try {
+				const parsed: unknown = JSON.parse(row.data);
+				if (isCoverageEntry(parsed)) out.push(parsed);
+			} catch { /* skipped */ }
+		}
+		return out;
+	},
+	append(entry: CoverageEntry): void {
+		ensureGraphFormat();
+		getDb().prepare("INSERT INTO coverage (user_id, data) VALUES (?, ?)").run(currentUserId(), JSON.stringify(entry));
+	},
+	rewrite(entries: CoverageEntry[]): void {
+		const db = getDb();
+		db.exec("BEGIN");
+		try {
+			db.prepare("DELETE FROM coverage WHERE user_id = ?").run(currentUserId());
+			const insert = db.prepare("INSERT INTO coverage (user_id, data) VALUES (?, ?)");
+			for (const entry of entries) insert.run(currentUserId(), JSON.stringify(entry));
+			db.exec("COMMIT");
+		} catch (error) {
+			db.exec("ROLLBACK");
+			throw error;
+		}
+	},
+};

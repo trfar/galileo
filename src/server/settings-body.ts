@@ -564,5 +564,3 @@ export const SETTINGS_SECTIONS = {
 	claudeCode: parseClaudeCodeSettingsBody,
 	antigravity: parseAntigravitySettingsBody,
 } as const;
-
-export type SettingsSectionName = keyof typeof SETTINGS_SECTIONS;
