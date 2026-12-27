@@ -1,7 +1,7 @@
 // What the learner chose to show in each session's Structure navigator: a
 // view preference, not learning data, so it lives with the panel layout.
-import { readStructureFilters, STRUCTURE_FILTERS_KEY, writeStructureFilters } from "../electron/structure-filters-codec.cjs";
-import type { StructureFilterSessions } from "../electron/structure-filters-codec.cjs";
+import { readStructureFilters, STRUCTURE_FILTERS_KEY, writeStructureFilters } from "../lib/structure-filters-codec.cjs";
+import type { StructureFilterSessions } from "../lib/structure-filters-codec.cjs";
 import type { StructureOptions } from "./session-structure-panel";
 import { uiPreference } from "./ui-preferences";
 

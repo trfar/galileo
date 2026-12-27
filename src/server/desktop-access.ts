@@ -1,30 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 
-/** Browser-only mode: `next dev` / `next start` without the desktop shell's
- * per-launch secret. */
-export function browserOnlyMode(env: Record<string, string | undefined> = process.env): boolean {
-	return env.LH_DESKTOP_SERVER !== "1" && !env.LH_DESKTOP_API_SECRET;
-}
-
-/** Per-launch desktop HTTP capability. This is not an OS-user malware
- * boundary and is not an OAuth credential. Browser-only mode is checked by
- * browserAPIRefusal instead. */
-export function desktopAPIAuthorized(
-	headers: Headers,
-	env: Record<string, string | undefined> = process.env,
-): boolean {
-	const expected = env.LH_DESKTOP_API_SECRET;
-	if (browserOnlyMode(env)) return true;
-	if (!expected || expected.length < 64) return false;
-	const supplied = headers.get("x-learnharness-desktop");
-	if (!supplied) return false;
-	const actual = Buffer.from(supplied);
-	const wanted = Buffer.from(expected);
-	return actual.length === wanted.length && timingSafeEqual(actual, wanted);
-}
-
-/** Same-origin browser controls, not user authentication. Web/dev deliberately
+/** Same-origin browser controls, not user authentication. Web deliberately
  * retains the existing shared-server/API-key trust model. Never trust forwarded
  * origins or add CORS grants here. A public deployment needs its own access gate. */
 export function subscriptionRequestOrigin(request: Request): string | undefined {
@@ -57,15 +33,14 @@ export function browserHostAllowed(host: string | null, env: Record<string, stri
 /** Shared by Proxy and the streamed document route that deliberately bypasses
  * Proxy's truncated body clone. Check before any route-specific work. */
 export function apiRequestRefusal(request: Request, env: Record<string, string | undefined> = process.env): string | undefined {
-	if (browserOnlyMode(env)) return browserAPIRefusal(request, env);
-	if (!desktopAPIAuthorized(request.headers, env)) return "Desktop API access requires the trusted LearnHarness window.";
+	return browserAPIRefusal(request, env);
 }
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-/** Browser-only API gate: a Host check against DNS rebinding and a
- * cross-site check on writes. Writes without Origin or Sec-Fetch-Site come
- * from non-browser clients and are allowed. Returns the refusal, if any. */
+/** API gate: a Host check against DNS rebinding and a cross-site check on
+ * writes. Writes without Origin or Sec-Fetch-Site come from non-browser
+ * clients and are allowed. Returns the refusal, if any. */
 export function browserAPIRefusal(request: Request, env: Record<string, string | undefined> = process.env): string | undefined {
 	if (!browserHostAllowed(request.headers.get("host") ?? new URL(request.url).host, env)) {
 		return "This host name is not allowed. Use localhost or an IP address, or add the name to LH_ALLOWED_HOSTS.";

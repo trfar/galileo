@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createPanelLayoutStore, rightPanelLayouts, panelIdentityKey, type PanelIdentity, type PanelIntent, type PanelLayout, type PanelViewKey } from "../components/right-panel-layout.ts";
-import { readViews, writeViews } from "../electron/right-panel-layout-codec.cjs";
+import { readViews, writeViews } from "../lib/right-panel-layout-codec.cjs";
 
 const KEY = "lh:right-panel-layout", LEGACY_WIDTH = "lh:right-panel-width";
 const HOME = ["home"] as const, TEACHING = ["draft", "teaching"] as const, PRACTICE = ["draft", "practice"] as const;

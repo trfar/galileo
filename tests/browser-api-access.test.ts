@@ -1,6 +1,5 @@
 /**
- * Browser-only mode (`npm run dev` / `npm start`) has no desktop secret, so
- * the API is guarded by where it listens, a Host check against DNS rebinding,
+ * The API is guarded by where it listens, a Host check against DNS rebinding,
  * and a cross-site check on writes. None of this is user authentication.
  */
 import assert from "node:assert/strict";
@@ -8,9 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { NextRequest } from "next/server";
 import { proxy } from "../proxy.ts";
-import { browserAPIRefusal, browserHostAllowed, browserOnlyMode } from "../src/server/desktop-access.ts";
-
-const secret = "a".repeat(64);
+import { browserAPIRefusal, browserHostAllowed } from "../src/server/desktop-access.ts";
 
 function withEnv<T>(values: Record<string, string | undefined>, run: () => T): T {
 	const saved = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
@@ -28,7 +25,7 @@ function withEnv<T>(values: Record<string, string | undefined>, run: () => T): T
 	}
 }
 
-const browserEnv = { LH_DESKTOP_SERVER: undefined, LH_DESKTOP_API_SECRET: undefined, LH_ALLOWED_HOSTS: undefined };
+const browserEnv = { LH_ALLOWED_HOSTS: undefined };
 
 function request(url: string, init: { method?: string; headers?: Record<string, string> } = {}) {
 	return new Request(url, init);
@@ -93,13 +90,7 @@ describe("browser-only cross-site check", () => {
 });
 
 describe("proxy", () => {
-	it("applies the browser checks only when there is no desktop secret", () => {
-		assert.equal(browserOnlyMode({}), true);
-		assert.equal(browserOnlyMode({ LH_DESKTOP_SERVER: "1" }), false);
-		assert.equal(browserOnlyMode({ LH_DESKTOP_API_SECRET: secret }), false);
-	});
-
-	it("blocks cross-site writes and rebinding hosts in browser-only mode", () => {
+	it("blocks cross-site writes and rebinding hosts", () => {
 		withEnv(browserEnv, () => {
 			const csrf = proxy(new NextRequest("http://localhost:3000/api/chats", { method: "POST", headers: { origin: "https://evil.example", "sec-fetch-site": "cross-site", "content-type": "text/plain" } }));
 			assert.equal(csrf.status, 403);
@@ -108,21 +99,12 @@ describe("proxy", () => {
 			assert.equal(ok.headers.get("x-middleware-next"), "1");
 		});
 	});
-
-	it("keeps the desktop path unchanged: the secret decides, not Host or Origin", () => {
-		withEnv({ LH_DESKTOP_SERVER: "1", LH_DESKTOP_API_SECRET: secret, LH_ALLOWED_HOSTS: undefined }, () => {
-			const viaGateway = proxy(new NextRequest("http://mymac.local:4747/api/chats", { method: "POST", headers: { "x-learnharness-desktop": secret } }));
-			assert.equal(viaGateway.headers.get("x-middleware-next"), "1");
-			assert.equal(proxy(new NextRequest("http://127.0.0.1:3000/api/chats", { method: "POST" })).status, 403);
-		});
-	});
 });
 
 describe("package scripts", () => {
 	it("serve on loopback unless the developer passes a later -H", () => {
-		const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { scripts: { dev: string; start: string; "desktop:dev": string } };
+		const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { scripts: { dev: string; start: string } };
 		assert.match(scripts.dev, /^npm run plugins:build-core && npm run plugins:build-authoring && next dev -H localhost\b/);
 		assert.match(scripts.start, /^next start -H localhost\b/);
-		assert.match(scripts["desktop:dev"], /"npm run dev"/);
 	});
 });

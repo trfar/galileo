@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_STRUCTURE_FILTERS as defaults, rememberStructureFilters, structureFiltersFor } from "../components/session-structure-filters";
-import { MAX_BYTES, MAX_SESSIONS, readStructureFilters, STRUCTURE_FILTERS_KEY as key, writeStructureFilters } from "../electron/structure-filters-codec.cjs";
+import { MAX_BYTES, MAX_SESSIONS, readStructureFilters, STRUCTURE_FILTERS_KEY as key, writeStructureFilters } from "../lib/structure-filters-codec.cjs";
 
 const demos = { ...defaults, demos: true };
 const prose = { ...defaults, prose: true };

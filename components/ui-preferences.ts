@@ -1,6 +1,6 @@
-import type { RIGHT_PANEL_LAYOUT_KEY } from "../electron/right-panel-layout-codec.cjs";
-import type { SHORTCUTS_KEY } from "../electron/shortcuts-codec.cjs";
-import type { STRUCTURE_FILTERS_KEY } from "../electron/structure-filters-codec.cjs";
+import type { RIGHT_PANEL_LAYOUT_KEY } from "../lib/right-panel-layout-codec.cjs";
+import type { SHORTCUTS_KEY } from "../lib/shortcuts-codec.cjs";
+import type { STRUCTURE_FILTERS_KEY } from "../lib/structure-filters-codec.cjs";
 
 // Private host plumbing, not a supported plugin API. The desktop bridge is
 // ambient in the trusted renderer; main requires a codec allowlist entry.

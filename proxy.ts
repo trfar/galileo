@@ -4,7 +4,7 @@ import { apiRequestRefusal } from "./src/server/desktop-access.ts";
 /** Protects API methods, including SSE and spending/settings routes. The one
  * streamed document route enforces the identical all-method request policy
  * inside its handler, avoiding Next's silently truncated Proxy body clone.
- * No public callback or worker bypass: legitimate self-HTTP still needs the capability. */
+ * No public callback or worker bypass: legitimate self-HTTP is same-origin. */
 export function proxy(request: NextRequest) {
 	const refusal = apiRequestRefusal(request);
 	if (refusal) {

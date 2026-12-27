@@ -3,13 +3,13 @@
 import {
 	emptyLayout, isWidth, MAX_BYTES, MAX_INTENTS, MAX_VIEWS, panelIdentityKey, parseLayout,
 	parseViewKey, PREFIX, readViews, RIGHT_PANEL_LAYOUT_KEY, savedView, SUFFIX, totalBytes, writeViews,
-} from "../electron/right-panel-layout-codec.cjs";
-import type { PanelIdentity, PanelLayout, PanelViewKey, SavedView, Views } from "../electron/right-panel-layout-codec.cjs";
+} from "../lib/right-panel-layout-codec.cjs";
+import type { PanelIdentity, PanelLayout, PanelViewKey, SavedView, Views } from "../lib/right-panel-layout-codec.cjs";
 import { uiPreference } from "./ui-preferences";
 import type { UIPreference } from "./ui-preferences";
 
 export { panelIdentityKey };
-export type { PanelIdentity, PanelIntent, PanelLayout, PanelViewKey } from "../electron/right-panel-layout-codec.cjs";
+export type { PanelIdentity, PanelIntent, PanelLayout, PanelViewKey } from "../lib/right-panel-layout-codec.cjs";
 export interface PanelLayoutStore {
 	get(key: PanelViewKey): PanelLayout;
 	/** A pure operation on the latest intent, replayable after startup reads. */

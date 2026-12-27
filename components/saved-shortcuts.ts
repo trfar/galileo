@@ -4,7 +4,7 @@
 // before any key is handled, and every save goes to the file. Browsers keep
 // only localStorage.
 import { KEYMAP_CHANGED_EVENT, loadOverrides } from "@/src/core";
-import { readShortcuts, SHORTCUTS_KEY, writeShortcuts } from "../electron/shortcuts-codec.cjs";
+import { readShortcuts, SHORTCUTS_KEY, writeShortcuts } from "../lib/shortcuts-codec.cjs";
 import { uiPreference } from "./ui-preferences";
 
 const kept = new WeakSet<Window>();

@@ -89,5 +89,4 @@ test("all supported development/build entry points stage core packages", () => {
 	assert.match(pkg.scripts.dev, /npm run plugins:build-core && npm run plugins:build-authoring && next dev/);
 	assert.match(pkg.scripts.build, /npm run plugins:build-core && npm run plugins:build-authoring && node scripts\/build-next\.mjs$/);
 	assert.match(pkg.scripts.typecheck, /^node --max-old-space-size=4096 node_modules\/typescript\/bin\/tsc --noEmit$/);
-	assert.match(pkg.scripts["desktop:dev"], /npm run dev/); assert.match(pkg.scripts["desktop:dist"], /npm run build/);
 });
