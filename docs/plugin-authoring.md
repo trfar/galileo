@@ -625,7 +625,7 @@ ctx.registerAction({
   id: "open-board", name: "Open board",
   shortcut: {
     scope: { sessions: ["teaching", "practice"], views: ["board"] },
-    defaultBinding: "mod+shift+d", // illustrative; omit to start unbound
+    defaultBinding: "alt+shift+d", // illustrative; omit to start unbound
   },
   run(context) {
     if (context.surface === "session") {
@@ -648,8 +648,11 @@ A shortcut requires no button placement, and actions without `shortcut` are unch
 Existing actions opting in must accept `placement: "keyboard"`, not assume `top-bar`.
 App-wide actions still receive actual session/plugin-view context on those pages.
 
-Bindings use the existing canonical `mod`, `alt`, `shift`, key order: `mod+shift+d`,
-`alt+x`, `f8`, etc. `mod` accepts Ctrl or Cmd. A binding is one key or one Mod/Alt chord.
+Bindings use the existing canonical `alt`, `shift`, key order: `alt+shift+d`,
+`alt+x`, `f8`, etc. `alt` is Alt (left or right) on every platform; ⌘ is an
+alias on macOS only, and Ctrl never produces a binding. Legacy `mod+`
+spellings are normalized to `alt+` on resolve. A binding is one key or one
+Alt chord.
 One key is a single lowercase character or symbol (`z`, `0`, `-`, `=`, `?`), `" "` for
 Space, a function key F1–F24, or `arrowup`, `arrowdown`, `arrowleft`, `arrowright`,
 `backspace`, `delete`, `home`, `end`, `pageup`, `pagedown` or `insert`. Shift is part of

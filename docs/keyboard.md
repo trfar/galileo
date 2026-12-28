@@ -1,32 +1,33 @@
 # Keyboard shortcuts
 
-**Mod** means ⌘ on macOS and Ctrl on Windows/Linux; the dispatcher accepts
-either modifier on every platform. Press **?** outside a text field for the
-in-app cheat sheet. See [Getting started](getting-started.md) for setup.
+**Alt** (left or right) is the primary modifier on every platform; on macOS
+⌘ is accepted as an alias. Ctrl never produces a binding — it belongs to
+the browser, the OS, and text editing (Ctrl+Z undo, Ctrl+Enter submit).
+Press **?** outside a text field for the in-app cheat sheet. See [Getting started](getting-started.md) for setup.
 
 ## Default key map
 
 | Action | Binding |
 |---|---|
-| Toggle dictation | Mod+D |
-| Open settings | Mod+, |
-| Model selector | Mod+K |
+| Toggle dictation | Alt+D |
+| Open settings | Alt+, |
+| Model selector | Alt+K |
 | Cycle thinking level | Shift+Tab |
-| Toggle sessions sidebar | Mod+B |
-| Toggle right panel | Mod+Shift+B |
-| Close right panel tab | Mod+W (while focused in a right-panel tab) |
-| Search sessions | Mod+Shift+F |
+| Toggle sessions sidebar | Alt+B |
+| Toggle right panel | Alt+Shift+B |
+| Close right panel tab | Alt+W (while focused in a right-panel tab) |
+| Search sessions | Alt+Shift+F |
 | Focus the panel to the left / right | Alt+Left / Alt+Right |
 | Scroll up / down while held | Unbound |
 | Scroll up / down half a page | Unbound |
-| Graph view | Mod+G |
-| New session | Mod+N |
+| Graph view | Alt+G |
+| New session | Alt+N |
 | Rename current session | F2 |
-| Toggle all your thinking in the session | Mod+T |
-| Toggle all Why explanations and Recall/Explain Answer disclosures in the session | Mod+Y |
+| Toggle all your thinking in the session | Alt+T |
+| Toggle all Why explanations and Recall/Explain Answer disclosures in the session | Alt+Y |
 | Toggle all agent thinking in the session | Unbound |
 | Open Session Structure | Unbound |
-| Find in session / search graph or chains view | Mod+F |
+| Find in session / search graph or chains view | Alt+F |
 | Shortcut cheat sheet | ? |
 
 Surface-specific actions require their surface to be mounted. Any action can
@@ -52,7 +53,7 @@ does this too, except while typing in a field. With the action unbound, click
 the button or close the dialog.
 
 Whatever is focused goes first. A side question keeps its own keys, including
-dictation, and an editor that uses **Shift+Tab** keeps it. Shortcuts without Mod
+dictation, and an editor that uses **Shift+Tab** keeps it. Shortcuts without Alt
 or Alt, such as **?** and **F2**, do not fire while typing. Space stays with a
 focused button or checkbox, and arrows, Home, End, Page Up and Page Down stay
 with a focused slider. After a shortcut handles a press, holding the key does
@@ -64,13 +65,13 @@ shortcut on the same key, while focus is inside that view (or on nothing while
 the view covers the page). Settings says which action it takes priority over.
 Outside the view the app shortcut runs.
 
-In an active lesson, **Mod+J** opens the side-question editor. Reopening remembers
+In an active lesson, **Alt+J** opens the side-question editor. Reopening remembers
 your last Pin or Unpin choice in browser storage. The desktop app may forget this
 choice after a restart. When floating, the editor opens above the composer or the
 question or practice dock that replaces it, overlapping the dock if space is tight.
 
-In an active chat, **Mod+Y** also toggles Why from the composer. **Mod+Shift+Z**
-redoes a composer edit. Rebinding Why frees **Mod+Y** for composer redo.
+In an active chat, **Alt+Y** also toggles Why from the composer. **⌘/Ctrl+Shift+Z**
+redoes a composer edit.
 
 **Settings → Keyboard** displays the registry and offers Rebind, per-action
 Reset, and Reset all controls. Only the shortcuts you changed are saved, on this
@@ -116,24 +117,26 @@ continuous pair scrolls steadily while the key is held; the half-page pair jumps
 at once and repeats. Scrolling up stops the transcript following a reply, as the
 mouse wheel does; scrolling back to the bottom resumes it.
 
-macOS may not report that a key was released while ⌘ is held. A continuous
-scroll bound with ⌘ therefore also stops when the key stops repeating: with key
-repeat turned off it scrolls for under a second.
+macOS may not report that a key was released while Alt (Option) is held. A
+continuous scroll bound with Alt therefore also stops when the key stops
+repeating: with key repeat turned off it scrolls for under a second.
 
-Ctrl and ⌘ are the same modifier here, so **Ctrl+D** and **Ctrl+U** are **Mod+D**
-and **Mod+U**; Mod+D toggles dictation unless you rebind it.
+Ctrl produces no binding here, so **Ctrl+D** does nothing in the app;
+**Alt+D** (⌘+D on macOS) toggles dictation unless you rebind it.
 
 ## Right panel shortcuts
 
-**Mod+Shift+B** uses the right panel's Hide/Show controls. It keeps open tabs
+**Alt+Shift+B** uses the right panel's Hide/Show controls. It keeps open tabs
 and their drafts and does nothing if there are no tabs.
 
-**Mod+W** closes the active right-panel tab, just like its X, when keyboard
+**Alt+W** closes the active right-panel tab, just like its X, when keyboard
 focus is in the tab strip or the active tab's content (including an editor or
 side-question composer). A new press elsewhere leaves the existing window
 shortcut alone.
-Chrome reserves **Mod+W** for closing the browser tab; use the right-panel tab's
-X or rebind the action to an available chord in **Settings → Keyboard**.
+Ctrl+W closes the browser tab and never reaches the app; Alt+W is free, so
+the binding works in a browser tab as well as in the desktop app. If a
+browser reserves Alt+W, use the right-panel tab's X or rebind the action to
+an available chord in **Settings → Keyboard**.
 
 Bind **Open Session Structure** in **Settings → Keyboard** to open the tab and
 focus its first control from a teaching session, including from another right-panel tab.
@@ -144,14 +147,14 @@ the focused control. Tab keeps its existing behavior.
 ## Keyboard layouts
 
 Shortcut matching and Settings rebinding use the same normalization. With
-**Ctrl, ⌘, or Alt/Option** held, a single non-ASCII character falls back to its
+**Alt** (or ⌘ on macOS) held, a single non-ASCII character falls back to its
 physical **A–Z or comma** key position when the event supplies that code. For
-example, Russian Ctrl+`л` at `KeyK` matches **Mod+K**, and ⌘+`б` at `Comma`
-matches **Mod+,**. This also covers non-ASCII characters produced by Alt/Option,
+example, Russian Alt+`л` at `KeyK` matches **Alt+K**, and ⌘+`б` at `Comma`
+matches **Alt+,**. This also covers non-ASCII characters produced by Alt/Option,
 such as Option+K reporting `˚` at `KeyK` and normalizing to `alt+k`.
 
 ASCII characters still follow the reported character, not the physical position:
-an AZERTY event reporting `q` at `KeyA` stays `mod+q`. Bare typing is unchanged.
+an AZERTY event reporting `q` at `KeyA` stays `alt+q`. Bare typing is unchanged.
 Other physical codes and named keys (including dead keys) keep their existing
 handling; this is not a guarantee for every OS/IME or layout-specific key.
 
@@ -174,7 +177,7 @@ handling; this is not a guarantee for every OS/IME or layout-specific key.
   question/problem or abort a running turn. Confirmed turn abort signals the
   server, including for background turns; it also detaches any local stream.
 
-To keep dictated text, stop dictation with **Mod+D** / Stop rather than the
+To keep dictated text, stop dictation with **Alt+D** / Stop rather than the
 fallback Esc cancellation. If the recorder cannot confirm it received the end
 of the audio, it keeps any transcript it recovered in the draft and pauses the
 pending action so you can review the text before continuing.
@@ -205,7 +208,7 @@ precedence; focused fields and the right panel retain their own bindings.
 
 - In the **chat composer**, **question answer/thinking fields**, and **practice
   thinking field**, **Enter submits**; **Shift+Enter** inserts a newline;
-  **Mod+Enter** also submits. Select questions still need a valid selection,
+  **⌘/Ctrl+Enter** also submits. Select questions still need a valid selection,
   Other answer or I don't know, as applicable. Chat and opening messages,
   text answers and native practice thinking can submit text, pasted images, or both.
   Submission is disabled during compaction.
@@ -243,8 +246,8 @@ was focused.
   and then to the second if present. **←** returns toward the summary. **↑/↓**
   scroll within the focused box. Enter in a payload box reached this way does
   not submit or reveal a pending question.
-- In **Thinking while reading**, Enter / Mod+Enter opens the waiting check;
-  otherwise Enter makes a newline and Mod+Enter leaves the field.
+- In **Thinking while reading**, Enter / ⌘/Ctrl+Enter opens the waiting check;
+  otherwise Enter makes a newline and ⌘/Ctrl+Enter leaves the field.
 - Interactive demos are embedded documents: keys pressed inside one, Enter
   included, do not reach the app. Click outside it first.
 
@@ -273,7 +276,7 @@ submission conventions above.
 
 In the learner composer (Home, New session and an ongoing session) and in
 native question and practice editors, paste PNG, JPEG, WebP or GIF clipboard
-images with **Mod+V**. Remove an attachment with its thumbnail's X. A select
+images with **⌘/Ctrl+V**. Remove an attachment with its thumbnail's X. A select
 question's images accompany its thinking, not its selection. Accepted
 submissions clear their captured attachments; unaccepted submissions keep
 them for retry. Images require an image-capable model. Opening attachments
@@ -286,7 +289,7 @@ File-path attachment chips and drag-and-drop keep their existing behavior.
 
 ## Chains view
 
-- **Mod+F** focuses the chains search while the view is open, rather than the
+- **Alt+F** focuses the chains search while the view is open, rather than the
   graph search underneath it. **↓** from that field enters the first result;
   the other arrows retain their text-editing meaning there.
 - **↑/↓** move between siblings in the current layer, skipping expanded
@@ -307,7 +310,7 @@ File-path attachment chips and drag-and-drop keep their existing behavior.
 
 ## Search and menus
 
-- **Sessions search (Mod+Shift+F):** opens the sidebar if needed and focuses its
+- **Sessions search (Alt+Shift+F):** opens the sidebar if needed and focuses its
   search field. **↑/↓** walk the filtered sessions with wrap; **Enter** opens the
   walked row, or the first match if none was walked, then leaves the field.
   **Esc** leaves the field without clearing the query.
@@ -318,7 +321,7 @@ File-path attachment chips and drag-and-drop keep their existing behavior.
   **↓** focuses that button, **Enter** activates it, and **↑** or activation
   returns focus to search. Menus without a search field instead move button focus
   with wrapping **↑/↓**, support **Home/End**, and use native **Enter** activation.
-- **Find (Mod+F):** in the graph, focuses node search; with the chains view
+- **Find (Alt+F):** in the graph, focuses node search; with the chains view
   open, focuses that view's search instead. In a session, opens a
   literal, case-insensitive search of displayed session text, including offscreen
   scroll content but excluding hidden/collapsed content, draft fields, and embedded

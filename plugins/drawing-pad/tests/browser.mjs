@@ -120,7 +120,7 @@ try {
       .find(button => (button.getAttribute("aria-label") ?? button.textContent) === name);
     return [button.disabled, getComputedStyle(button).opacity];
   }));
-  const chord = async (key, shift = false, modifier = "Meta", commands) => {
+  const chord = async (key, shift = false, modifier = "Alt", commands) => {
     await page.keyboard.down(modifier); if (shift) await page.keyboard.down("Shift");
     await page.keyboard.press(key, commands ? { commands } : {}); if (shift) await page.keyboard.up("Shift"); await page.keyboard.up(modifier);
   };
@@ -843,13 +843,15 @@ try {
   await call("navigate", "shortcut-proof", "teaching", question);
   await chord("d", true); await waitForSheet(); await stroke(); const shortcutInk = await ink();
   await chord("d", true); await page.waitForFunction(() => !document.querySelector("#pad"));
-  await chord("d", true, "Control"); await waitForSheet(); assert.equal(await ink(), shortcutInk);
-  group("real host action registry/dispatcher opens and toggles Draw with Cmd/Ctrl+Shift+D while retaining ink");
+  await chord("d", true, "Control"); assert.equal(await run(() => !!document.querySelector("#pad")), false, "Ctrl+Shift+D no longer fires — Alt is the primary modifier");
+  await chord("d", true); await waitForSheet(); assert.equal(await ink(), shortcutInk);
+  group("real host action registry/dispatcher opens and toggles Draw with Alt+Shift+D while retaining ink");
 
   assert.equal(await selectedTool(), "Pen"); await chord("e", true); assert.equal(await selectedTool(), "Eraser");
-  assert.equal(await ink(), shortcutInk); await chord("e", true, "Control"); assert.equal(await selectedTool(), "Pen");
+  assert.equal(await ink(), shortcutInk); await chord("e", true, "Control"); assert.equal(await selectedTool(), "Eraser", "Ctrl+Shift+E no longer fires");
+  await chord("e", true); assert.equal(await selectedTool(), "Pen");
   await button("Hand"); await chord("e", true); assert.equal(await selectedTool(), "Pen"); assert.equal(await ink(), shortcutInk);
-  group("Cmd/Ctrl+Shift+E toggles Pen/Eraser, switches Hand to Pen, and never changes drawing content");
+  group("Alt+Shift+E toggles Pen/Eraser, switches Hand to Pen, and never changes drawing content");
 
   await chord("h", true); assert.equal(await selectedTool(), "Hand");
   await chord("h", true, "Control"); assert.equal(await selectedTool(), "Hand"); assert.equal(await ink(), shortcutInk);
@@ -857,7 +859,7 @@ try {
   await chord("e", true); assert.equal(await selectedTool(), "Eraser");
   await chord("h", true); assert.equal(await selectedTool(), "Hand");
   await chord("e", true); assert.equal(await selectedTool(), "Pen"); assert.equal(await ink(), shortcutInk);
-  group("Cmd/Ctrl+Shift+H selects Hand without toggling off or changing ink; Pen/Eraser binding remains unchanged");
+  group("Alt+Shift+H selects Hand without toggling off or changing ink; Pen/Eraser binding remains unchanged");
 
   await call("showKeyboard");
   for (const [id, name] of [["draw", "Draw"], ["undo", "Undo drawing"], ["toggle-pen-eraser", "Toggle pen/eraser"], ["hand", "Hand"],
@@ -907,7 +909,7 @@ try {
   await page.focus(".drawing-pad-viewport"); await chord("z"); assert.equal(await ink(), 0);
   group("Cmd+Z leaves real input/textarea/contenteditable Undo intact and undoes ink only with drawing focus");
 
-  await stroke(); await call("rebind", "undo", "mod+shift+u"); await chord("z"); assert.ok(await ink() > 0);
+  await stroke(); await call("rebind", "undo", "alt+shift+u"); await chord("z"); assert.ok(await ink() > 0);
   await chord("u", true); assert.equal(await ink(), 0);
   await stroke(); await call("rebind", "undo", ""); await chord("z"); assert.ok(await ink() > 0);
   await call("resetBindings"); await chord("z", false, "Control"); assert.equal(await ink(), 0);
@@ -1432,7 +1434,7 @@ try {
   }
   await call("rebind", "zoom-in", "]"); await page.focus(".drawing-pad-viewport"); await page.keyboard.press("0");
   await press("]", "110%"); await press("]", "125%", "a rebound key repeats"); await page.keyboard.up("]");
-  await call("rebind", "zoom-in", "mod+shift+k"); await page.focus(".drawing-pad-viewport"); await page.keyboard.press("0");
+  await call("rebind", "zoom-in", "alt+shift+k"); await page.focus(".drawing-pad-viewport"); await page.keyboard.press("0");
   await page.keyboard.down("Meta"); await page.keyboard.down("Shift");
   await press("k", "110%"); await press("k", "125%", "a Cmd combination repeats");
   await page.keyboard.up("k"); await page.keyboard.up("Shift"); await page.keyboard.up("Meta");

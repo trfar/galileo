@@ -15,9 +15,13 @@
  *   The desktop app also keeps them in a device file (saved-shortcuts.ts).
  *
  * Binding strings are normalized, cross-platform:
- *   "mod+d"    — mod = ⌘ on macOS, Ctrl elsewhere (both are accepted live)
- *   "shift+tab", "alt+arrowdown", "mod+shift+f", "?", "f2", "escape"
- * Order is fixed: mod, alt, shift, then the key.
+ *   "alt+d"    — alt = Alt/Option on every platform (left or right);
+ *              ⌘ is accepted as an alias on macOS only. Ctrl never
+ *              produces a binding: it belongs to the browser, the OS,
+ *              and text editing (Ctrl+Z, Ctrl+Enter).
+ *   "shift+tab", "alt+arrowdown", "alt+shift+f", "?", "f2", "escape"
+ * Order is fixed: alt, shift, then the key. Legacy "mod+" bindings
+ * (pre-Alt-primary) are migrated to "alt+" on read.
  */
 
 export type KeyAction =
@@ -70,14 +74,14 @@ export interface KeyActionDef {
 }
 
 export const KEYBOARD_ACTIONS: readonly KeyActionDef[] = [
-	{ id: "toggle-dictation", label: "Toggle dictation", scope: "global", binding: "mod+d" },
-	{ id: "open-settings", label: "Open settings", scope: "global", binding: "mod+," },
-	{ id: "open-model-picker", label: "Model selector", scope: "chat", binding: "mod+k" },
+	{ id: "toggle-dictation", label: "Toggle dictation", scope: "global", 	binding: "alt+d" },
+	{ id: "open-settings", label: "Open settings", scope: "global", 	binding: "alt+," },
+	{ id: "open-model-picker", label: "Model selector", scope: "chat", 	binding: "alt+k" },
 	{ id: "cycle-thinking", label: "Cycle thinking level", scope: "chat", binding: "shift+tab" },
-	{ id: "toggle-sidebar", label: "Toggle sessions sidebar", scope: "global", binding: "mod+b" },
-	{ id: "toggle-right-panel", label: "Toggle right panel", scope: "global", binding: "mod+shift+b" },
-	{ id: "close-right-panel-tab", label: "Close right panel tab", scope: "right-panel", binding: "mod+w" },
-	{ id: "sessions-search", label: "Search sessions", scope: "global", binding: "mod+shift+f" },
+	{ id: "toggle-sidebar", label: "Toggle sessions sidebar", scope: "global", 	binding: "alt+b" },
+	{ id: "toggle-right-panel", label: "Toggle right panel", scope: "global", 	binding: "alt+shift+b" },
+	{ id: "close-right-panel-tab", label: "Close right panel tab", scope: "right-panel", 	binding: "alt+w" },
+	{ id: "sessions-search", label: "Search sessions", scope: "global", 	binding: "alt+shift+f" },
 	{ id: "focus-panel-left", label: "Focus the panel to the left", scope: "global", binding: "alt+arrowleft" },
 	{ id: "focus-panel-right", label: "Focus the panel to the right", scope: "global", binding: "alt+arrowright" },
 	{ id: "scroll-up", label: "Scroll up", scope: "global", binding: "" },
@@ -88,17 +92,17 @@ export const KEYBOARD_ACTIONS: readonly KeyActionDef[] = [
 	// used, felt laggy. Session navigation lives IN the search now — ↑/↓
 	// walk the filtered list, Enter opens (first match when nothing
 	// walked) — see sidebar.tsx's search input.)
-	{ id: "jump-graph", label: "Graph view", scope: "global", binding: "mod+g" },
-	{ id: "new-session", label: "New session", scope: "global", binding: "mod+n" },
+	{ id: "jump-graph", label: "Graph view", scope: "global", 	binding: "alt+g" },
+	{ id: "new-session", label: "New session", scope: "global", 	binding: "alt+n" },
 	{ id: "rename-session", label: "Rename session", scope: "chat", binding: "f2" },
-	{ id: "toggle-user-thinking", label: "Toggle all your thinking", scope: "chat", binding: "mod+t" },
-	{ id: "toggle-why", label: "Toggle all Why", scope: "chat", binding: "mod+y" },
+	{ id: "toggle-user-thinking", label: "Toggle all your thinking", scope: "chat", 	binding: "alt+t" },
+	{ id: "toggle-why", label: "Toggle all Why", scope: "chat", 	binding: "alt+y" },
 	{ id: "toggle-agent-thinking", label: "Toggle all agent thinking", scope: "chat", binding: "" },
 	{ id: "open-session-structure", label: "Open Session Structure", scope: "chat", binding: "" },
-	{ id: "toggle-question-thread", label: "Question · ask for a nudge (side thread)", scope: "chat", binding: "mod+j" },
+	{ id: "toggle-question-thread", label: "Question · ask for a nudge (side thread)", scope: "chat", 	binding: "alt+j" },
 	// Mod+F is surface-scoped: graph node search and session text Find share
 	// one action/binding. Only the currently mounted surface listens.
-	{ id: "find", label: "Find", scope: "global", binding: "mod+f" },
+	{ id: "find", label: "Find", scope: "global", 	binding: "alt+f" },
 	{ id: "cheat-sheet", label: "Shortcut cheat sheet", scope: "global", binding: "?" },
 	// The question dock's row machine (wave B) — displayOnly: the dock owns
 	// the keys while a question is expanded; the registry never dispatches
@@ -120,16 +124,27 @@ export type KeymapOverrides = Partial<Record<KeymapAction, string>>;
 export const KEYMAP_CHANGED_EVENT = "galileo:keymap-changed";
 const STORAGE_KEY = "galileo:keymap";
 
+/** Legacy "mod+" bindings (pre-Alt-primary) read as "alt+". */
+export function normalizeBinding(binding: string): string {
+	return binding.startsWith("mod+") ? "alt+" + binding.slice(4) : binding;
+}
+
 /** localStorage overrides ({actionId: binding}), read on every call; the
  *  settings editor writes this key. Guarded: SSR and a corrupt/absent store
- *  both fall back to defaults. */
+ *  both fall back to defaults. Legacy "mod+" spellings are migrated. */
 export function loadOverrides(): KeymapOverrides {
 	if (typeof window === "undefined") return {};
 	try {
 		const raw = window.localStorage.getItem(STORAGE_KEY);
 		if (!raw) return {};
 		const parsed = JSON.parse(raw) as KeymapOverrides;
-		if (parsed && typeof parsed === "object") return parsed;
+		if (parsed && typeof parsed === "object") {
+			const migrated: KeymapOverrides = {};
+			for (const [id, binding] of Object.entries(parsed)) {
+				if (typeof binding === "string") migrated[id as KeymapAction] = normalizeBinding(binding);
+			}
+			return migrated;
+		}
 	} catch {
 		/* corrupt store = defaults */
 	}
@@ -180,22 +195,25 @@ export function bindingForAction(id: KeyAction): string {
 
 /**
  * Normalize a KeyboardEvent to a canonical binding string. Rules:
- * - mod matches BOTH meta (⌘) and ctrl — Ctrl+K works on a Mac keyboard too.
+ * - the primary modifier is Alt (left or right); ⌘ is an alias on macOS
+ *   only. Ctrl and non-mac ⌘ produce no binding (""), so browser and
+ *   text-editing chords never reach the registry.
  * - a printable key ("?") bakes its shift in: "shift+/?" collapses to "?".
- * - with mod or alt held, a single non-ASCII character falls back to its
- *   physical A–Z/comma position (Russian Ctrl+"л" → mod+k). ASCII characters
- *   keep following `key`, including AZERTY/Dvorak mappings.
+ * - with the primary modifier held, a single non-ASCII character falls
+ *   back to its physical A–Z/comma position (Russian Alt+"л" → alt+k,
+ *   Option+K reporting "˚" at KeyK → alt+k). ASCII characters keep
+ *   following `key`, including AZERTY/Dvorak mappings.
  */
 export function eventBinding(e: KeyboardEvent): string {
-	const mod = e.metaKey || e.ctrlKey;
+	if (e.ctrlKey || (e.metaKey && !IS_MAC)) return "";
+	const primary = e.altKey || e.metaKey;
 	// A bare printable key bakes its shift into the character ("?" not
-	// "shift+/"), so it returns alone. With a real modifier riding along,
-	// shift is explicit (⌘⇧F = "mod+shift+f"); non-printable keys (Tab,
-	// arrows) always keep their shift (Shift+Tab = "shift+tab").
-	if (e.key.length === 1 && !mod && !e.altKey) return e.key.toLowerCase();
+	// "shift+/"), so it returns alone. With the primary modifier riding
+	// along, shift is explicit (⌥⇧F = "alt+shift+f"); non-printable keys
+	// (Tab, arrows) always keep their shift (Shift+Tab = "shift+tab").
+	if (e.key.length === 1 && !primary) return e.key.toLowerCase();
 	const mods: string[] = [];
-	if (mod) mods.push("mod");
-	if (e.altKey) mods.push("alt");
+	if (primary) mods.push("alt");
 	if (e.shiftKey) mods.push("shift");
 	return [...mods, modifiedKey(e)].join("+");
 }
@@ -206,7 +224,7 @@ export function eventBinding(e: KeyboardEvent): string {
 function modifiedKey(e: KeyboardEvent): string {
 	const key = e.key.toLowerCase();
 	// Inspect the reported character: lowercasing can expand it (İ → i̇).
-	if (e.key.length !== 1 || e.key <= "\x7f" || !(e.metaKey || e.ctrlKey || e.altKey)) return key;
+	if (e.key.length !== 1 || e.key <= "\x7f" || !(e.altKey || (IS_MAC && e.metaKey))) return key;
 	if (e.code === "Comma") return ",";
 	const letter = /^Key([A-Z])$/.exec(e.code);
 	return letter?.[1] ? letter[1].toLowerCase() : key;
@@ -250,7 +268,7 @@ export function isTypingSurface(e: KeyboardEvent): boolean {
 	return !!target && isTextField(target);
 }
 
-/** Whatever is focused goes first. A press without Mod or Alt belongs to a
+/** Whatever is focused goes first. A press with no modifier belongs to a
  *  text field; Space belongs to the button or checkbox it would activate,
  *  and arrows and paging keys to a slider. Controls that handle other keys
  *  claim them with preventDefault. */
@@ -267,7 +285,6 @@ export function focusKeepsKey(e: KeyboardEvent): boolean {
 export const IS_MAC =
 	typeof navigator !== "undefined" && /mac/i.test(navigator.platform || navigator.userAgent);
 
-const MOD_GLYPH = IS_MAC ? "⌘" : "Ctrl+";
 const ALT_GLYPH = IS_MAC ? "⌥" : "Alt+";
 const SHIFT_GLYPH = IS_MAC ? "⇧" : "Shift+";
 
@@ -283,16 +300,14 @@ const KEY_GLYPH: Record<string, string> = {
 	" ": "Space",
 };
 
-/** Format a binding for display: "mod+shift+f" → "⌘⇧F". */
+/** Format a binding for display: "alt+shift+f" → "⌥⇧F". Legacy "mod+"
+ *  spellings (un-migrated plugin defaults) display the same as "alt+". */
 export function formatBinding(binding: string): string {
 	if (!binding) return "";
 	const glyphs: string[] = [];
 	let rest = binding;
 	while (true) {
-		if (rest.startsWith("mod+") && rest.length > 4) {
-			glyphs.push(MOD_GLYPH);
-			rest = rest.slice(4);
-		} else if (rest.startsWith("alt+") && rest.length > 4) {
+		if ((rest.startsWith("alt+") || rest.startsWith("mod+")) && rest.length > 4) {
 			glyphs.push(ALT_GLYPH);
 			rest = rest.slice(4);
 		} else if (rest.startsWith("shift+") && rest.length > 6) {

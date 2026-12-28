@@ -1,4 +1,5 @@
 /** Declarative action shortcuts and deterministic, browser-safe resolution. */
+import { normalizeBinding } from "./keyboard.ts";
 import type { PluginSessionShape } from "./plugins.ts";
 import { isPluginSessionShape } from "./session-kinds.ts";
 
@@ -9,7 +10,8 @@ export interface PluginShortcutViewScope {
 }
 export interface PluginActionShortcut {
 	readonly scope: "app" | PluginShortcutViewScope;
-	/** Canonical host spelling, e.g. mod+shift+d or a single key such as z.
+	/** Canonical host spelling, e.g. alt+shift+d or a single key such as z.
+	 * Legacy "mod+" spellings are normalized to "alt+" on resolve.
 	 * Escape, Tab and Enter are reserved. Omit for initially unbound. */
 	readonly defaultBinding?: string;
 	/** Also run the action while the key is held, at the keyboard's repeat
@@ -82,7 +84,8 @@ export function pluginShortcutMatches(candidate: PluginShortcutCandidate, contex
 export function resolvePluginShortcuts(candidates: readonly PluginShortcutCandidate[], overrides: Readonly<Record<string, unknown>>, core: ReadonlyMap<string, string>): ResolvedPluginShortcut[] {
 	const rows = candidates.map((candidate): ResolvedPluginShortcut => {
 		const user = Object.prototype.hasOwnProperty.call(overrides, candidate.id);
-		const binding = user ? overrides[candidate.id] : candidate.shortcut.defaultBinding ?? "";
+		const raw = user ? overrides[candidate.id] : candidate.shortcut.defaultBinding ?? "";
+		const binding = typeof raw === "string" ? normalizeBinding(raw) : "";
 		const base = { ...candidate, binding: typeof binding === "string" ? binding : "", source: user ? "user" as const : "default" as const };
 		if (binding === "") return { ...base, status: "unbound" };
 		if (!isPluginShortcutBinding(binding)) return { ...base, status: "invalid", reason: "Not an allowed plugin action shortcut" };
