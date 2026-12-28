@@ -17,6 +17,7 @@ import { CoverageMenuBlock } from "@/components/extraction-coverage";
 import { GalileoMark } from "@/components/galileo-mark";
 import { BrailleSpinner } from "@/components/braille-spinner";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
+import { EdgeSwipe } from "@/components/edge-swipe";
 import { keepShortcutsAcrossLaunches } from "@/components/saved-shortcuts";
 import { SettingsDialogProvider, useSettingsDialog } from "@/components/settings/settings-dialog.tsx";
 import { Hint } from "@/components/ui/hint";
@@ -118,11 +119,12 @@ declare global {
 	}
 }
 
-const SidebarContext = createContext<{ open: boolean; overlay: boolean; requestedOpen: boolean; toggle: () => void }>({
+const SidebarContext = createContext<{ open: boolean; overlay: boolean; requestedOpen: boolean; toggle: () => void; close: () => void }>({
 	open: false,
 	overlay: false,
 	requestedOpen: false,
 	toggle: () => {},
+	close: () => {},
 });
 
 export function useSidebar() {
@@ -195,6 +197,13 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 		});
 	}, [overlay, open]);
 
+	const close = useCallback(() => {
+		setOpen((prev) => {
+			if (prev) localStorage.setItem(STORAGE_KEY, "0");
+			return false;
+		});
+	}, []);
+
 	// ⌘B: the global shortcut dispatches kbdEventForAction("toggle-sidebar")
 	// and the context answers on exactly that name — the shared spelling
 	// is the fix for the interlude bug (the listener sat on the pre-
@@ -209,7 +218,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 	}, [toggle]);
 
 	return (
-		<SidebarContext.Provider value={{ open, overlay, requestedOpen: open, toggle }}>
+		<SidebarContext.Provider value={{ open, overlay, requestedOpen: open, toggle, close }}>
 			{/* transitions gated on mount: no slide-in flash on page load */}
 			<div className={cn("flex h-dvh", mounted && "[&_.sidebar-motion]:transition-[width,margin,opacity,transform]")}>{children}</div>
 		</SidebarContext.Provider>
@@ -448,7 +457,7 @@ const KIND_FILTER_KEY = "galileo:session-kind-filter";
 function SessionsSidebar() {
 	const { appearance: { compactSessionList } } = useAppearance();
 	const interactions = useInteractionLayers();
-	const { open, overlay, toggle } = useSidebar();
+	const { open, overlay, toggle, close } = useSidebar();
 	const [chats, setChats] = useState<ChatListItem[] | null>(null);
 	const [query, setQuery] = useState("");
 	const [storedFilter, setKindFilter] = useState<SessionKindFilter>("all");
@@ -467,6 +476,11 @@ function SessionsSidebar() {
 	}, []);
 	const pathname = usePathname();
 	const router = useRouter();
+	// Overlay mode: any navigation (session row, kind door, logo, search
+	// Enter) closes the drawer so the new page is not covered.
+	useEffect(() => {
+		if (overlay) close();
+	}, [pathname, overlay, close]);
 	const { open: openSettings } = useSettingsDialog();
 	const { user, logout } = useAuth();
 
@@ -1291,6 +1305,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 				    after the content in the tree, but it's window-level so order only
 				    matters for the events it dispatches, never for DOM priority. */}
 				<KeyboardShortcuts />
+				<EdgeSwipe />
 				<RecordingSign />
 				<PluginWidgets />
 				<StartupMessage />
