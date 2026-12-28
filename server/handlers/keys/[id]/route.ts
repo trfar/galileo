@@ -15,7 +15,7 @@
  * MODEL-PROVIDER env vars (provider-keys interlude); anything else is 404
  * — unknown file vars are preserved, not editable.
  *
- * An unreadable or corrupt auth.json fails both methods with a 500 and
+ * An unreadable or corrupt key store fails both methods with a 500 and
  * leaves the file untouched (issue #523): no write starts from {}.
  */
 import { AuthStorageError, isWritableAuthKey, deleteKey, saveKey } from "@/src/server";

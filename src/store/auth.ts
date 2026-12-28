@@ -1,174 +1,111 @@
 /**
- * The AuthStore adapter (auth-keys wave, 2026-09-19): the flat {VAR: value}
- * auth.json map at config.AUTH_FILE — the SAME file the Electron app has
- * always hand-edited (owner decision: option A — same file, env-located,
- * zero migration). 0600, atomic writes, hand-edits keep working (the file
- * is re-read from disk on every access). Reserved endpoint-bound metadata
- * is kept in the same record but excluded from ordinary env-key projection.
+ * The per-user key store: rows in the `user_keys` table, keyed by the
+ * session user (AsyncLocalStorage via currentUserId(), the same seam as
+ * settings/chats). Ordinary provider/search/STT keys are plain rows
+ * named by env var; the reserved endpoint-bound credentials ride as
+ * rows too — the custom-endpoint binding (JSON), the custom-endpoint
+ * key, and the custom-STT credential (JSON) — so no secret lives in a
+ * file any more. Env-provided values are never stored here; the server
+ * layer consults process.env as a hidden shared fallback at read time.
  *
- * The server applies shape validation before ordinary key writes and env
- * precedence on top of authVars(). Endpoint-bound custom credentials use
- * their dedicated atomic writers below. Ordinary reads never throw
- * (absent/corrupt file = {} =
- * "no keys yet"); every write reads strictly (only an absent file is {})
- * so an unreadable or corrupt record is never overwritten as {}.
- * All writes preserve unrelated JSON values, including entries not yet
- * understood by this version. Only the ordinary read projection filters
- * out non-string values.
+ * Reads never throw for a missing user ({} = "no keys yet"); writes
+ * are single statements or one transaction, never a read-modify-write
+ * of a shared file. Deleting a user cascades their keys.
  */
 
-import fs from "node:fs";
-import path from "node:path";
-import { AUTH_FILE } from "../../config.ts";
-import type { AuthStore } from "../core/ports.ts";
 import { CUSTOM_PROVIDER } from "../core/auth-keys.ts";
 import { CUSTOM_AUTH_BINDING, parseCustomAuthBinding, type CustomAuthBinding } from "../core/custom-provider-auth.ts";
-import { writeFileAtomicSync } from "./atomic-write.ts";
+import type { AuthStore } from "../core/ports.ts";
+import { currentUserId } from "../server/request-context.ts";
+import { getDb } from "./db.ts";
 
 /** Custom transcription credentials are private to their one API base URL.
- * Never project the record into the ordinary key inventory or environment. */
+ * Never project the record into the ordinary key inventory. */
 const CUSTOM_STT_AUTH = "GALILEO_CUSTOM_STT_AUTH";
 export interface CustomSttAuth { baseUrl: string; key: string }
 
-/** Storage failures happen before the atomic replacement commits. The
- * HTTP adapter may report that no changes were saved without disclosing
- * file contents, locations or filesystem errors. */
+/** Kept for handler compatibility; the DB store has no file-failure mode
+ * to report, but a storage error still surfaces as a 500 through it. */
 export class AuthStorageError extends Error {
 	constructor(readonly code?: string) { super("Authorization storage unavailable"); }
 }
 
-/** ENOENT can also mean a dangling symlink in the file or its ancestors.
- * Confirm that the nearest existing parent is a usable directory, as for
- * the strict settings reader. */
-function authFileIsAbsent(): boolean {
-	let candidate = AUTH_FILE;
-	for (;;) {
-		try { fs.lstatSync(/* turbopackIgnore: true */ candidate); }
-		catch (error) {
-			if ((error as NodeJS.ErrnoException).code !== "ENOENT") return false;
-			const parent = path.dirname(candidate);
-			if (parent === candidate) return false;
-			candidate = parent;
-			continue;
-		}
-		if (candidate === AUTH_FILE) return false;
-		try {
-			if (!fs.statSync(/* turbopackIgnore: true */ candidate).isDirectory()) return false;
-			fs.accessSync(/* turbopackIgnore: true */ candidate, fs.constants.R_OK | fs.constants.X_OK);
-			return true;
-		} catch { return false; }
-	}
+function userKeys(userId: string): Record<string, string> {
+	const rows = getDb().prepare("SELECT name, value FROM user_keys WHERE user_id = ?").all(userId) as { name: string; value: string }[];
+	return Object.fromEntries(rows.map((row) => [row.name, row.value]));
 }
 
-/** The strict read behind every write: only an absent file is {}. An
- * unreadable, corrupt or non-object file throws, so a hand-edit typo is
- * never rewritten as a one-key file (issue #523). */
-function readStoredMap(): Record<string, unknown> {
-	let text: string;
-	try {
-		text = fs.readFileSync(AUTH_FILE, "utf8");
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === "ENOENT" && authFileIsAbsent()) return {};
-		throw new AuthStorageError();
-	}
-	let raw: unknown;
-	try { raw = JSON.parse(text); } catch { throw new AuthStorageError(); }
-	if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new AuthStorageError();
-	return raw as Record<string, unknown>;
+function setUserKey(userId: string, name: string, value: string): void {
+	getDb().prepare(
+		"INSERT INTO user_keys (user_id, name, value, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+	).run(userId, name, value, new Date().toISOString());
 }
 
-/** The ordinary string projection: non-string values drop. */
-function stringVars(raw: Record<string, unknown>): Record<string, string> {
-	return Object.fromEntries(
-		Object.entries(raw).filter(([name, v]) => name !== CUSTOM_STT_AUTH && typeof v === "string") as [string, string][],
-	);
-}
-
-/** The flat string→string map, or {} for absent/corrupt/non-object. */
-function readMap(): Record<string, string> {
-	try {
-		return stringVars(readStoredMap());
-	} catch {
-		return {}; // absent or corrupt — the documented state is "no keys yet"
-	}
-}
-
-/** Write the map atomically at mode 0600: a partial write must never
- *  leave a 0644 file (secrets) or a truncated JSON (looks like "no keys").
- *  atomic-write.ts sets the mode on the temp file before the rename, so
- *  the mode never exists relaxed on the final path. */
-function writeMap(map: Record<string, unknown>): void {
-	try {
-		fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true });
-		writeFileAtomicSync(AUTH_FILE, `${JSON.stringify(map, null, "\t")}\n`, { mode: 0o600 });
-	} catch (error) {
-		throw new AuthStorageError((error as NodeJS.ErrnoException).code);
-	}
+function deleteUserKey(userId: string, name: string): void {
+	getDb().prepare("DELETE FROM user_keys WHERE user_id = ? AND name = ?").run(userId, name);
 }
 
 export const authStore: AuthStore = {
-	authVars() {
-		return readMap();
+	authVars(userId: string = currentUserId()) {
+		return userKeys(userId);
 	},
-	setAuthVar(name, value) {
+	setAuthVar(name: string, value: string, userId: string = currentUserId()) {
 		assertOrdinaryVar(name);
-		const map = readStoredMap();
-		Object.defineProperty(map, name, { value, enumerable: true, configurable: true, writable: true });
-		writeMap(map);
+		setUserKey(userId, name, value);
 	},
-	deleteAuthVar(name) {
+	deleteAuthVar(name: string, userId: string = currentUserId()) {
 		assertOrdinaryVar(name);
-		const map = readStoredMap();
-		if (!Object.hasOwn(map, name)) return; // absent = silent success, idempotent
-		delete map[name];
-		writeMap(map);
+		deleteUserKey(userId, name);
 	},
 };
 
-/** Custom reads/writes additionally validate the reserved credential pair. */
-function readCustomMap(): Record<string, unknown> {
-	const map = readStoredMap();
-	if (Object.hasOwn(map, CUSTOM_AUTH_BINDING) && !parseCustomAuthBinding(map[CUSTOM_AUTH_BINDING])) throw new Error("Invalid custom authorization record");
-	if (Object.hasOwn(map, CUSTOM_PROVIDER.envVar) && typeof map[CUSTOM_PROVIDER.envVar] !== "string") throw new Error("Invalid custom credential record");
-	return map;
-}
 function assertOrdinaryVar(name: string): void {
 	if (name === CUSTOM_AUTH_BINDING || name === CUSTOM_PROVIDER.envVar || name === CUSTOM_STT_AUTH) throw new Error("Use the custom endpoint editor");
 }
-/** One immutable file snapshot. Keyless callers never invoke fileKey(). */
-export function readCustomAuth() {
-	const map = readCustomMap();
-	return { binding: parseCustomAuthBinding(map[CUSTOM_AUTH_BINDING]), fileKey: () => map[CUSTOM_PROVIDER.envVar] as string | undefined };
-}
-/** Replace just the custom pair in ONE existing atomic record write. */
-export function writeCustomAuth(binding: CustomAuthBinding | undefined, fileKey: string | undefined): void {
-	const map = readCustomMap();
-	if (binding && !parseCustomAuthBinding(JSON.stringify(binding))) throw new Error("Invalid custom authorization record");
-	if (fileKey === undefined) delete map[CUSTOM_PROVIDER.envVar];
-	else Object.defineProperty(map, CUSTOM_PROVIDER.envVar, { value: fileKey, enumerable: true, configurable: true, writable: true });
-	if (binding === undefined) delete map[CUSTOM_AUTH_BINDING];
-	else Object.defineProperty(map, CUSTOM_AUTH_BINDING, { value: JSON.stringify(binding), enumerable: true, configurable: true, writable: true });
-	writeMap(map);
+
+/** Custom reads validate the reserved credential pair. */
+function readCustomRows(userId: string): { binding: CustomAuthBinding | undefined; fileKey: string | undefined } {
+	const map = userKeys(userId);
+	const rawBinding = map[CUSTOM_AUTH_BINDING];
+	if (rawBinding !== undefined && !parseCustomAuthBinding(rawBinding)) throw new Error("Invalid custom authorization record");
+	return { binding: parseCustomAuthBinding(rawBinding), fileKey: map[CUSTOM_PROVIDER.envVar] };
 }
 
-/** Read the bound credential from one snapshot; malformed/absent records are
- * unusable. Strict writes preserve unrelated entries in the auth file. */
-export function readCustomSttAuth(): CustomSttAuth | undefined {
+export function readCustomAuth(userId: string = currentUserId()) {
+	const { binding, fileKey } = readCustomRows(userId);
+	return { binding, fileKey: () => fileKey };
+}
+
+/** Replace just the custom pair in ONE transaction. */
+export function writeCustomAuth(binding: CustomAuthBinding | undefined, fileKey: string | undefined, userId: string = currentUserId()): void {
+	if (binding && !parseCustomAuthBinding(JSON.stringify(binding))) throw new Error("Invalid custom authorization record");
+	const db = getDb();
+	db.exec("BEGIN IMMEDIATE");
 	try {
-		const raw = readStoredMap()[CUSTOM_STT_AUTH];
-		if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
-		const { baseUrl, key } = raw as Record<string, unknown>;
+		if (binding === undefined) db.prepare("DELETE FROM user_keys WHERE user_id = ? AND name = ?").run(userId, CUSTOM_AUTH_BINDING);
+		else setUserKey(userId, CUSTOM_AUTH_BINDING, JSON.stringify(binding));
+		if (fileKey === undefined) db.prepare("DELETE FROM user_keys WHERE user_id = ? AND name = ?").run(userId, CUSTOM_PROVIDER.envVar);
+		else setUserKey(userId, CUSTOM_PROVIDER.envVar, fileKey);
+		db.exec("COMMIT");
+	} catch (error) {
+		try { db.exec("ROLLBACK"); } catch { /* already rolled back */ }
+		throw error;
+	}
+}
+
+/** Read the bound credential; malformed/absent records are unusable. */
+export function readCustomSttAuth(userId: string = currentUserId()): CustomSttAuth | undefined {
+	try {
+		const raw = userKeys(userId)[CUSTOM_STT_AUTH];
+		if (!raw) return undefined;
+		const parsed = JSON.parse(raw) as Record<string, unknown>;
+		const { baseUrl, key } = parsed;
 		if (typeof baseUrl !== "string" || typeof key !== "string" || !/^[!-~]{1,8192}$/.test(key)) return undefined;
 		return { baseUrl, key };
 	} catch { return undefined; }
 }
 
-export function writeCustomSttAuth(credential: CustomSttAuth | undefined): void {
-	const map = readStoredMap();
-	if (credential) map[CUSTOM_STT_AUTH] = credential;
-	else {
-		if (!Object.hasOwn(map, CUSTOM_STT_AUTH)) return;
-		delete map[CUSTOM_STT_AUTH];
-	}
-	writeMap(map);
+export function writeCustomSttAuth(credential: CustomSttAuth | undefined, userId: string = currentUserId()): void {
+	if (credential) setUserKey(userId, CUSTOM_STT_AUTH, JSON.stringify(credential));
+	else deleteUserKey(userId, CUSTOM_STT_AUTH);
 }

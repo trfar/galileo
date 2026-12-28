@@ -19,6 +19,13 @@ export function currentUserId(): string {
 	return storage.getStore()?.userId ?? DEFAULT_USER_ID;
 }
 
+/** The ALS user, or undefined when no request/turn context is active.
+ * Key resolution uses this to fall back to env only — never to another
+ * user's rows — for background paths without a session. */
+export function currentRequestUserId(): string | undefined {
+	return storage.getStore()?.userId;
+}
+
 export function currentIp(): string {
 	return storage.getStore()?.ip ?? "unknown";
 }

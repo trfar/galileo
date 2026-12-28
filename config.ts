@@ -110,8 +110,8 @@ export const GRAPH_FORMAT_FILE = path.join(/* turbopackIgnore: true */ PATHS.gra
  * field) needs no migration — old records simply lack the new keys. The
  * version field is a PRIVATE schema counter for breaking shape changes
  * only (field renamed/meaning changed), unrelated to the app release
- * version. Secrets (API keys, login tokens) NEVER live here — auth.json /
- * .env.local keep that role. (The `chat` default-settings section died
+ * version. Secrets (API keys, login tokens) NEVER live here — the
+ * per-user `user_keys` table keeps that role. (The `chat` default-settings section died
  * with per-session models, owner 2026-09-28 — sessions own their model
  * from birth, stamped from the strong slot.)
  */
@@ -144,18 +144,12 @@ export const THEMES_DIR = path.join(/* turbopackIgnore: true */ DATA_ROOT, "them
 export const DICTATION_MODELS_DIR = path.join(/* turbopackIgnore: true */ DATA_ROOT, "dictation", "models");
 
 /**
- * THE AUTH/KEY STORE (auth-keys wave, 2026-09-19): BYOK provider keys in a
- * flat {VAR: value} JSON map — the SAME file the Electron app has always
- * hand-edited (owner decision: option A, zero migration). Desktop main.cjs
- * passes GALILEO_AUTH_FILE pointing at userData/auth.json (mode 0600); in dev
- * (no Electron) the default is the repo-root auth.json (gitignored, same
- * pattern as .env.local — a worktree may symlink it to the master copy).
- * The SERVER reads/writes this file directly at call time (no restart to
- * change a key); it reflects the values into process.env at boot with
- * FILL-GAP precedence — real environment variables (incl. .env.local in
- * dev) always win (src/server/keys.ts). Hand-edits still work: the file is
- * re-read from disk on every API access. Secrets NEVER go in settings.json
- * — this file keeps that role, alongside .env.local.
+ * The legacy auth.json path — no longer a key store. Per-user provider
+ * keys live in the `user_keys` table (src/store/db.ts); a pre-existing
+ * auth.json is migrated once into the first admin's rows and then left
+ * alone. This constant survives only as the directory anchor for
+ * subscription credential files (beside the path) and the sensitive-path
+ * guard. GALILEO_AUTH_FILE still relocates that anchor.
  */
 export const AUTH_FILE = process.env.GALILEO_AUTH_FILE
 	? path.resolve(/* turbopackIgnore: true */ process.env.GALILEO_AUTH_FILE)

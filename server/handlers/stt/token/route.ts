@@ -55,7 +55,7 @@ export async function GET() {
 	const key = keyValue("DEEPGRAM_API_KEY");
 	if (!key) {
 		return Response.json(
-			{ message: "No DEEPGRAM_API_KEY — add it to auth.json (desktop) or .env.local (dev)." },
+			{ message: "No DEEPGRAM_API_KEY — add it under Settings → Providers → Keys." },
 			{ status: 503 },
 		);
 	}

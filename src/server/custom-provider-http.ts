@@ -7,7 +7,7 @@ import { readCustomAuth } from "../store/auth.ts";
 import { customAuthState, customKeyAuthorized, persistCustomAuth } from "./custom-provider-auth.ts";
 import type { CustomAuthBinding } from "../core/custom-provider-auth.ts";
 import { subscriptionRequestOrigin } from "./web-subscription-http.ts";
-import { discoverModels, mergeManualModels, syncCustomProvider } from "./custom-provider.ts";
+import { discoverModels, mergeManualModels } from "./custom-provider.ts";
 import { parseCustomModelOverridesBody } from "./settings-body.ts";
 import { CustomBodyLimitError, readBoundedJson } from "./custom-provider-body.ts";
 
@@ -75,7 +75,6 @@ function commit(cp: CustomProviderSettings | undefined, binding?: CustomAuthBind
 		}
 		throw new Error("Unable to save custom configuration. Reload configuration and retry.");
 	}
-	syncCustomProvider();
 }
 
 export async function customProviderMutation(request: Request): Promise<Response> {

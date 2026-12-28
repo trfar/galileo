@@ -290,23 +290,23 @@ export interface PromptOverrideStore {
 	deleteOverride(segmentPath: string): void;
 }
 
-// ─── AuthStore — BYOK provider keys (auth-keys wave, 2026-09-19) ────────────
+// ─── AuthStore — BYOK provider keys, per user (user_keys table) ─────────────
 
 /**
- * The long-standing flat {VAR: value} auth.json map (config.AUTH_FILE) —
- * the same file the Electron app has always hand-edited, now first-class
- * server-managed. Values are opaque strings: shape validation is a
- * server-band concern (core/auth-keys.ts validateKeyShape — the store
- * persists what it is given); env precedence is a server-band concern
- * too (src/server/keys.ts). Unknown vars ride along verbatim.
+ * Per-user key rows (src/store/db.ts `user_keys`), keyed by env-var name —
+ * the same name consumers read (OPENAI_API_KEY, …), so the catalog id IS
+ * the row name everywhere. Values are opaque strings: shape validation is
+ * a server-band concern (core/auth-keys.ts validateKeyShape — the store
+ * persists what it is given); env fallback is a server-band concern too
+ * (src/server/keys.ts). Reserved endpoint-bound rows use dedicated
+ * writers in the adapter, never the ordinary methods below.
  */
 export interface AuthStore {
-	/** The whole map — absent or corrupt file = {} ("no keys yet", the
-	 *  documented first-boot state). Never throws. */
-	authVars(): Record<string, string>;
-	/** Set one VAR (atomic write, mode 0600 always, other vars preserved). */
-	setAuthVar(name: string, value: string): void;
+	/** The user's whole key map — no rows = {} ("no keys yet"). Never throws. */
+	authVars(userId?: string): Record<string, string>;
+	/** Set one VAR for the user. */
+	setAuthVar(name: string, value: string, userId?: string): void;
 	/** Remove one VAR if present (absent = no-op, still a silent success). */
-	deleteAuthVar(name: string): void;
+	deleteAuthVar(name: string, userId?: string): void;
 }
 

@@ -6,10 +6,10 @@
  * a revoked key looks fine until a real call fails; that trade was chosen
  * over phoning providers).
  *
- * The store itself is the long-standing flat {VAR: value} auth.json map
- * (see config.AUTH_FILE): keys are identified BY their environment-variable
- * name — the same name consumers read today (OPENROUTER_API_KEY, …), so the
- * catalog id IS the file key and the env var, one name everywhere.
+ * The store itself is the per-user `user_keys` table (see
+ * src/store/db.ts): keys are identified BY their environment-variable
+ * name — the same name consumers read today (OPENROUTER_API_KEY, …), so
+ * the catalog id IS the row name and the env var, one name everywhere.
  *
  * Unknown vars found in the file (outside the catalog) are PRESERVED
  * verbatim and surfaced as generic entries — forward-compat for future

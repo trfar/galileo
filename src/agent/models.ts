@@ -6,7 +6,6 @@ import {
 	type CacheRetention,
 	type Model,
 	type Models,
-	type MutableModels,
 	type Provider,
 	type SimpleStreamOptions,
 	type StreamFunction,
@@ -15,6 +14,7 @@ import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 import { lazyApi, lazyStream } from "@earendil-works/pi-ai/api/lazy";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { type ModelRole } from "../../config.ts";
+import { CUSTOM_PROVIDER } from "../core/auth-keys.ts";
 import { DEFAULT_THINKING_ORDER } from "../core/settings.ts";
 import packageMetadata from "../../package.json" with { type: "json" };
 import { capturePreparedBackgroundPayload } from "./background-capture.ts";
@@ -87,32 +87,36 @@ function withCatalogOverlay(provider: Provider): Provider {
 }
 
 let collection: ReturnType<typeof createModels> | undefined;
-interface ProviderSource {
-	sync(models: MutableModels): void;
-	isCustom(id: string): boolean;
+/** Per-request API-key resolution, injected by the server (the agent layer
+ * never imports stores). Returns the requesting user's key for a plain-key
+ * provider (saved, else the server's env fallback), or undefined for
+ * providers that take no plain key — native auth resolves itself. */
+export type KeyResolver = (provider: string) => string | undefined;
+let keyResolver: KeyResolver | undefined;
+export function configureKeyResolver(resolver: KeyResolver): void {
+	keyResolver = resolver;
 }
-let providerSource: ProviderSource | undefined;
 
-/** Configuration IO is injected by the server; the agent never imports stores. */
-export function configureProviderSource(source: ProviderSource): void {
-	// Server module re-evaluation can replace the source while this collection
-	// survives. Retire only the previous source's routes, not built-ins.
-	if (collection && providerSource) {
-		for (const provider of collection.getProviders()) {
-			if (providerSource.isCustom(provider.id)) collection.deleteProvider(provider.id);
-		}
-	}
-	providerSource = source;
+/** Per-dispatch custom-endpoint resolution, injected by the server: the
+ * requesting user's provider + one of its models, built fresh from their
+ * settings and credential — or null when not usable. Nothing custom is
+ * registered in the shared collection, so users never see each other's
+ * endpoints. */
+export type CustomProviderResolver = (modelId: string) => { provider: Provider<Api>; model: Model<Api> } | null;
+let customProviderResolver: CustomProviderResolver | undefined;
+export function configureCustomProviderResolver(resolver: CustomProviderResolver): void {
+	customProviderResolver = resolver;
 }
 
 /** The process-wide pi-ai Models collection — EVERY builtin provider's
  *  catalog (model slots wave, 2026-09-20): engines and the picker resolve
  *  against all of pi-ai's per-provider catalogs, so a settings slot can pin
  *  any native model id. Auth is resolved per request by pi-ai itself from
- *  the environment (the keys seam reflects file-saved keys into env), and
- *  a provider with no key simply fails its stream with "not configured" —
- *  honest, late, and unreachable through the picker, which gates on
- *  keyPresent. */
+ *  keyPresent. Plain-key providers get their key injected per request
+ *  through the injected key resolver (per user, never via the shared
+ *  environment); a provider with no key simply fails its stream with
+ *  "not configured" — honest, late, and unreachable through the picker,
+ *  which gates on keyPresent. */
 export function piModels() {
 	if (!collection) {
 		collection = createModels({ identity: APP_IDENTITY });
@@ -125,14 +129,10 @@ export function piModels() {
 				: provider));
 		}
 	}
-	providerSource?.sync(collection);
 	return collection;
 }
 
-/** OpenRouter API key (BYOK); tests never read this — they inject engines. */
-export function openRouterApiKey(): string | undefined {
-	return process.env.OPENROUTER_API_KEY || undefined;
-}
+
 
 /** A fully-resolved model pin — the shape every engine now comes from:
  *  the settings-resolution chain's output (role override → slot, or the
@@ -230,8 +230,9 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 	} satisfies ChatGPTDispatchLifecycle : lifecycle;
 	const models: Models = piModels();
 	const nativeId = nativeSubscriptionId(spec.provider);
-	const registeredModel = spec.provider === "chatgpt" ? chatGPTModel(spec.id) : nativeId ? nativeSubscriptionModel(spec.provider, spec.id) : models.getModel(spec.provider, spec.id);
-	const custom = providerSource?.isCustom(spec.provider) ?? false;
+	const custom = spec.provider === CUSTOM_PROVIDER.id;
+	const customRuntime = custom ? customProviderResolver?.(spec.id) : undefined;
+	const registeredModel = custom ? customRuntime?.model : spec.provider === "chatgpt" ? chatGPTModel(spec.id) : nativeId ? nativeSubscriptionModel(spec.provider, spec.id) : models.getModel(spec.provider, spec.id);
 	// Custom endpoint owners authorize image attempts independently of sparse
 	// discovery metadata. Never promote the registered/catalog capabilities.
 	const permitImages = (value: Model<Api>): Model<Api> => ({ ...value, input: ["text", "image"] });
@@ -264,6 +265,13 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 				...(retention !== undefined ? { cacheRetention: retention } : {}),
 				reasoning: level === "off" ? undefined : level,
 			};
+			// Plain-key providers: inject the requesting user's key per
+			// request (explicit apiKey wins over provider auth resolution).
+			// Subscription transports resolve their own credentials.
+			if (!custom && !nativeId && spec.provider !== "chatgpt") {
+				const apiKey = keyResolver?.(spec.provider);
+				if (apiKey) requestOptions.apiKey = apiKey;
+			}
 			if (assertDispatch && spec.provider !== "chatgpt" && !nativeId) {
 				if (requestModel.api === "bedrock-converse-stream") {
 					// Bedrock uses Smithy, not fetch. Its HTTP handlers check the
@@ -289,17 +297,18 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 			}
 			if (custom) {
 				// Revalidate before EVERY upstream model operation, including later
-				// tool-loop steps. Resolve thinking from the ORIGINAL preference (or
-				// existing default order), not a previous metadata snapshot's clamp.
-				// Pi retains the setup of an operation already in flight.
-				const current = piModels();
-				const currentModel = current.getModel(spec.provider, spec.id);
-				if (!currentModel) return lazyStream(requestModel, async () => { throw new Error("The selected custom model is unavailable."); });
+				// tool-loop steps: rebuild from the requesting user's current
+				// settings + credential, and resolve thinking from the ORIGINAL
+				// preference (or existing default order), not a previous
+				// metadata snapshot's clamp. Pi retains the setup of an
+				// operation already in flight.
+				const current = customProviderResolver?.(spec.id);
+				if (!current) return lazyStream(requestModel, async () => { throw new Error("The selected custom model is unavailable."); });
 				const currentLevel = thinkingPreference
-					? clampThinkingLevel(currentModel, thinkingPreference)
-					: defaultThinkingLevel(currentModel);
-				const customModel = permitImages(currentModel);
-				return current.streamSimple(
+					? clampThinkingLevel(current.model, thinkingPreference)
+					: defaultThinkingLevel(current.model);
+				const customModel = permitImages(current.model);
+				return current.provider.streamSimple(
 					customModel,
 					context,
 					{ ...requestOptions, reasoning: currentLevel === "off" ? undefined : currentLevel },

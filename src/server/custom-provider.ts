@@ -7,7 +7,6 @@
 
 import { createProvider, type Api, type Model, type Provider } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
-import { configureProviderSource, piModels } from "../agent/models.ts";
 import { readSettings } from "../store/settings.ts";
 import { CustomBodyLimitError, readBoundedJson } from "./custom-provider-body.ts";
 import { CUSTOM_PROVIDER } from "../core/auth-keys.ts";
@@ -30,31 +29,28 @@ const KEYLESS_PLACEHOLDER = "not-needed";
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Install the sole custom source: donor settings + explicit authentication.
- * Publication captures a consistent snapshot; an already-started operation
- * cannot acquire a later endpoint's key. No file configuration source exists. */
-export function installCustomProviderSource(readAuth = customAuthState): void {
-	let fingerprint: string | undefined;
-	configureProviderSource({
-		isCustom: (id) => id === CUSTOM_PROVIDER.id,
-		sync(models) {
-			const cp = readSettings()?.customProvider;
-			// Validate the durable nonce/URL/mode before resolving ANY credential.
-			// Keyless reads only the nonsecret marker, never a file/env key.
-			const auth = readAuth(cp?.authMode === "apiKey", cp);
-			const key = auth.key;
-			const ready = customProviderUsable(cp) && auth.readable && customBindingMatches(cp, auth.binding) && (cp.authMode === "keyless" || customKeyAuthorized(cp, auth));
-			const next = JSON.stringify([cp, auth]); // Private in-memory fingerprint, never a public revision.
-			if (next === fingerprint) return;
-			if (ready) models.setProvider(buildOpenAiCompatibleProvider({ ...cp, baseUrl: cp.baseUrl, models: cp.models ?? [], apiKey: key }));
-			else models.deleteProvider(CUSTOM_PROVIDER.id);
-			fingerprint = next;
-		},
-	});
+/** Build the requesting user's custom provider from their settings + key,
+ *  or null when it is not usable right now. Per-user and per-call: nothing
+ *  is registered globally, so two users can run different endpoints
+ *  concurrently. The credential is captured in the provider's auth
+ *  resolver, so a later edit never leaks into an in-flight operation. */
+export function customProviderRuntime(): Provider<Api> | null {
+	const cp = readSettings()?.customProvider;
+	if (!cp) return null;
+	// Validate the durable nonce/URL/mode before resolving ANY credential.
+	// Keyless reads only the nonsecret marker, never a file/env key.
+	const auth = customAuthState(cp.authMode === "apiKey", cp);
+	const ready = customProviderUsable(cp) && auth.readable && customBindingMatches(cp, auth.binding) && (cp.authMode === "keyless" || customKeyAuthorized(cp, auth));
+	if (!ready) return null;
+	return buildOpenAiCompatibleProvider({ ...cp, baseUrl: cp.baseUrl, models: cp.models ?? [], apiKey: auth.key });
 }
 
-export function customProviderAvailable(): boolean {
-	return piModels().getProvider(CUSTOM_PROVIDER.id) !== undefined;
+/** The dispatch resolver: the requesting user's provider + one model. */
+export function resolveCustomProvider(modelId: string): { provider: Provider<Api>; model: Model<Api> } | null {
+	const provider = customProviderRuntime();
+	if (!provider) return null;
+	const model = provider.getModels().find((m) => m.id === modelId);
+	return model ? { provider, model } : null;
 }
 
 /** Map a discovered model to a pi-ai entry: image→input, reasoning→thinking
@@ -110,11 +106,6 @@ export function buildOpenAiCompatibleProvider(input: {
 	});
 }
 
-/** Re-sync the provider into piModels() (idempotent): usable → rebuild;
- *  not usable → remove. Never throws. */
-export function syncCustomProvider(): void {
-	piModels();
-}
 
 /** Outcome of a model-discovery probe. `status` is the endpoint's HTTP status
  *  when it answered at all, so callers can tell a rejected key from a missing

@@ -92,7 +92,7 @@ export PORT
 echo "── fresh-user instance ─────────────────────────────────"
 echo "  URL      : http://localhost:$PORT"
 echo "  data dir : $DATA_DIR ($( [ "$KEEP" = "true" ] && echo 'kept across runs' || echo 'wiped next launch unless --keep' ))"
-echo "  keys     : env keys hidden (GALILEO_IGNORE_ENV_KEYS=1), auth.json empty"
+echo "  keys     : env keys hidden (GALILEO_IGNORE_ENV_KEYS=1), no saved keys"
 echo "─────────────────────────────────────────────────────────"
 
 cd "$ROOT"

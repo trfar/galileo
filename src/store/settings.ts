@@ -1,7 +1,8 @@
 /**
  * Settings persistence — the SQLite adapter (one row per user in the
  * `settings` table, `data` = the sanitized delta record as JSON).
- * Non-secret product preferences only; secrets stay in auth.json / .env.
+ * Non-secret product preferences only; secrets stay in the per-user
+ * `user_keys` table (and the hidden env fallback).
  *
  * Sanitization discipline is unchanged from the file adapter: everything
  * read is sanitized (core/settings.ts) before it reaches a caller, and

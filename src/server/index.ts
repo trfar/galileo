@@ -37,10 +37,9 @@ export { isValidSegmentPath } from "../core/prompt-segments.ts";
 // routes — server→agent is the lawful direction (chat-handler precedent).
 export { effectivePromptSegments, allSegmentPaths, readPromptOverride } from "../agent/prompt-segments.ts";
 
-// The auth/keys composition (auth-keys wave, 2026-09-19): the curated
-// key catalog + the env-reflecting store behind GET/PUT/DELETE /api/keys.
-// Importing this module runs the idempotent boot fill-gap — every consumer
-// keeps its plain process.env reads (that seam is the point).
+// The per-user key manager behind GET/PUT/DELETE /api/keys: saved keys
+// live in the user_keys table; importing this module wires the per-request
+// key/custom-provider resolvers into the agent layer.
 export * from "./keys.ts";
 export * from "./search.ts";
 export { authStore, AuthStorageError } from "../store/auth.ts";
@@ -71,7 +70,6 @@ export { chatDeletionReserved, deletionPendingResponse } from "./chat-deletion-r
 export { FolderDeletionPendingError } from "./folder-deletion-scope.ts";
 export { pluginProblemAvailabilityOf, type ProblemTypeResolver } from "./plugin-problems.ts";
 export { pluginQuestionAvailabilityOf, reconcilePluginQuestionCompatibility, preparePluginQuestionDismissal, type QuestionTypeResolver } from "./plugin-questions.ts";
-// The custom endpoint module (registers into piModels() + probes for models).
-// No import side effects; the boot sync lives in stores.ts.
+// The custom endpoint module (per-user runtime provider + model discovery).
 export * from "./custom-provider.ts";
 export { customProviderGet, customProviderMutation } from "./custom-provider-http.ts";

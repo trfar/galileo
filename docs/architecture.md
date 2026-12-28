@@ -197,7 +197,7 @@ Extraction is the construction writer, not the only mutation: source/session/nod
 | Community plugin code and writable records | `plugins/<id>/{dist,data}/` |
 | Pending community plugin update (host-owned) | `plugin-updates/<id>.pending` |
 | Terminal community plugin update result (host-owned) | `plugin-updates/<id>.failed` |
-| Keys and custom-endpoint binding | Separate `auth.json`, selected by `GALILEO_AUTH_FILE` |
+| Keys and custom-endpoint binding | Per-user `user_keys` table in the SQLite DB (legacy `auth.json` migrated once to the first admin, then retired) |
 
 Adapters use synchronous filesystem operations. JSONL reads skip corrupt/invalid lines; graph derivation merges repeated assertions. Some replacements use temp-file rename, but ordinary whole-file writes are not database transactions. Same-event-loop serialization is not cross-process locking or crash atomicity. Use **one server owner per data/auth profile**.
 
@@ -211,7 +211,7 @@ Packaged Electron launches a private standalone Next child on loopback, sets dat
 
 [`models.ts`](../src/agent/models.ts) composes Pi providers and app bridges. Strong/Cheap/Vision slots have no factory model pins. Sessions retain explicit choices; background roles resolve independently. Missing configuration/readiness refuses rather than silently choosing another provider.
 
-API environment values override saved keys. Packaged subscription refresh credentials stay in Electron main; web/dev uses server-owned connection files. Subscription routes do not fall back to API billing. ChatGPT replays stateless history; its request adapter keeps at most 30 MiB of base64 image data, newest images first, replacing an over-budget image and older images with omission notes for that request only. Text, tool pairs and saved history remain intact. This is an image-data budget, not a total HTTP request limit. The PDF reader caps its render canvas long side at the model's resize envelope (2000 px by default, at most 2048 px) before applying the existing image processing limits. [Custom endpoints](custom-providers.md) bind authorization to URL/mode and resolve settings per operation, with no inferred zero-dollar pricing. [Accounting](compaction-accounting.md) owns context/cache/cost semantics.
+Provider keys are per-user: each account's saved keys live in the server's `user_keys` table and are resolved per request, so users never see or use each other's keys. A value in the server's own environment is a hidden shared fallback — used only when the requesting user has no saved key for that name, and never shown in Settings. `GALILEO_IGNORE_ENV_KEYS=1` disables the fallback. Packaged subscription refresh credentials stay in Electron main; web/dev uses server-owned connection files. Subscription routes do not fall back to API billing. ChatGPT replays stateless history; its request adapter keeps at most 30 MiB of base64 image data, newest images first, replacing an over-budget image and older images with omission notes for that request only. Text, tool pairs and saved history remain intact. This is an image-data budget, not a total HTTP request limit. The PDF reader caps its render canvas long side at the model's resize envelope (2000 px by default, at most 2048 px) before applying the existing image processing limits. [Custom endpoints](custom-providers.md) bind authorization to URL/mode and resolve settings per operation, with no inferred zero-dollar pricing. [Accounting](compaction-accounting.md) owns context/cache/cost semantics.
 
 ### File access and external services
 

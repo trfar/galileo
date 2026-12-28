@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
-import { getDb } from "../store/db.ts";
+import { getDb, importLegacyAuthKeysOnce } from "../store/db.ts";
 
 export const SESSION_COOKIE = "galileo_session";
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -79,6 +79,7 @@ export function createFirstAdmin(username: string, password: string): UserRecord
 		if (row.n > 0) throw new Error("Setup is already complete");
 		const user = insertUser(clean, password, "admin");
 		db.exec("COMMIT");
+		try { importLegacyAuthKeysOnce(); } catch { /* retried on next boot */ }
 		return user;
 	} catch (error) {
 		db.exec("ROLLBACK");
