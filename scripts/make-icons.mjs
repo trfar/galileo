@@ -4,6 +4,9 @@
 //
 //   build/icon.ico  — Windows (.ico with 16/24/32/48/64/128/256 PNG entries)
 //   build/icon.png  — Linux (512×512; AppImage/deb/desktop entry)
+//   public/apple-touch-icon.png — iOS home-screen icon (180×180; opaque
+//     full-bleed square, no baked rounding: iOS applies its own squircle
+//     mask, and opaque corners are what keep white slivers out)
 //
 // macOS does NOT come from here: build/icon.icon (the Icon Composer
 // document) is the mac source of truth, compiled by actool at package
@@ -53,3 +56,8 @@ console.log(`build/icon.ico  ${ICO_SIZES.join("/")} — ${(ico.length / 1024).to
 const png512 = render(512);
 writeFileSync(path.join(root, "build", "icon.png"), png512);
 console.log(`build/icon.png  512×512 — ${(png512.length / 1024).toFixed(1)} KB`);
+
+// ---- public/apple-touch-icon.png: the iOS home-screen icon --------------
+const appleTouch = render(180);
+writeFileSync(path.join(root, "public", "apple-touch-icon.png"), appleTouch);
+console.log(`public/apple-touch-icon.png  180×180 — ${(appleTouch.length / 1024).toFixed(1)} KB`);
