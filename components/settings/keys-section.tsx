@@ -259,7 +259,7 @@ function KeyTableRow({
 	if (expanded && !envOwned) {
 		return (
 			<div data-testid={testid}>
-				<div className="flex items-center gap-2 rounded-sm px-1 py-1.5" data-testid={`${testid}-editor`}>
+				<div className="flex flex-wrap items-center gap-2 rounded-sm px-1 py-3 md:py-1.5" data-testid={`${testid}-editor`}>
 					<span className="shrink-0 font-ui text-xs text-foreground">{label}</span>
 					<input
 						type="text"
@@ -273,7 +273,7 @@ function KeyTableRow({
 						data-testid={`${testid}-input`}
 						disabled={busy}
 						autoFocus
-						className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+						className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
 					/>
 					<button
 						type="button"
@@ -322,7 +322,7 @@ function KeyTableRow({
 				aria-expanded={expanded}
 				data-testid={`${testid}-row`}
 				onClick={() => !envOwned && onToggle()}
-				className={`flex w-full items-center justify-between gap-3 rounded-sm px-1 py-1.5 text-left ${
+				className={`flex w-full items-center justify-between gap-3 rounded-sm px-1 py-3 md:py-1.5 text-left ${
 					envOwned ? "cursor-default" : "cursor-pointer transition-colors hover:bg-accent/50"
 				}`}
 			>
@@ -386,7 +386,7 @@ function AddProviderRow({
 				aria-expanded={open}
 				data-testid="add-provider"
 				onClick={() => setOpen((v) => !v)}
-				className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-1.5 text-left font-ui text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+				className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-3 md:py-1.5 text-left font-ui text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
 			>
 				<span>+ Add a provider</span>
 				{addable.length > 0 && <span className="font-mono text-[11px]">{addable.length}</span>}
@@ -736,13 +736,13 @@ export function KeysSection({
 				{addingEditors.map(provider => (
 					<div key={provider.id} hidden={adding?.id !== provider.id} inert={adding?.id !== provider.id}
 						style={{ display: adding?.id === provider.id ? undefined : "none" }}
-						className="flex items-center gap-2 rounded-sm px-1 py-1.5" data-testid={`key-${provider.id}-editor`}>
+						className="flex items-center gap-2 rounded-sm px-1 py-3 md:py-1.5" data-testid={`key-${provider.id}-editor`}>
 						<span className="shrink-0 font-ui text-xs text-foreground">{provider.label}</span>
 						<AddProviderEditor provider={provider} active={adding?.id === provider.id} onSave={(v) => void saveNewProvider(provider, v)} onCancel={() => discardProviderEditor(provider.id)} error={addError} />
 					</div>
 				))}
 				{unknownRows.length > 0 && <div data-testid="group-unknown-keys">
-					{unknownRows.map((status) => <div key={status.id} data-testid={`unknown-${status.id}`} className="flex items-center justify-between gap-3 px-1 py-1.5 opacity-40">
+					{unknownRows.map((status) => <div key={status.id} data-testid={`unknown-${status.id}`} className="flex items-center justify-between gap-3 px-1 py-3 md:py-1.5 opacity-40">
 						<span className="font-mono text-xs text-foreground">{status.id}</span>
 						<span className="font-mono text-[11px] text-muted-foreground">{status.masked}</span>
 					</div>)}
@@ -773,7 +773,7 @@ export function KeysSection({
 			</SettingsGroup>
 			<SettingsGroup label="Search" testid="group-search">
 				{searchDisplayOrder.length === 0 && (
-					<p className="px-1 py-1.5 text-[11px] leading-relaxed text-muted-foreground/70">
+					<p className="px-1 py-3 md:py-1.5 text-[11px] leading-relaxed text-muted-foreground/70">
 						No search engine configured — web_search is unavailable. web_fetch and
 						code_execution still work for known URLs.
 					</p>
@@ -889,13 +889,13 @@ function SearchEngineRow({
 					data-testid={`search-engine-${id}-btn`}
 					aria-expanded={expanded}
 					onClick={onToggle}
-					className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-sm px-1 py-1.5 text-left transition-colors hover:bg-accent/50"
+					className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 gap-x-3 rounded-sm px-1 py-3 text-left transition-colors hover:bg-accent/50 md:py-1.5"
 				>
 					<span className="flex items-center gap-2">
 						<span className="font-ui text-xs text-foreground">{entry.label}</span>
 						{role && <span className="rounded-sm bg-muted px-1 py-px font-ui text-[10px] text-muted-foreground">{role}</span>}
 					</span>
-					<span className="max-w-[55%] truncate font-mono text-[11px] text-muted-foreground">{statusLine}</span>
+					<span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground sm:max-w-[55%] sm:flex-none">{statusLine}</span>
 				</button>
 				<button type="button" aria-label={`Move ${entry.label} up`} data-testid={`search-engine-${id}-up`}
 					disabled={!canMoveUp} onClick={() => onMove(-1)}
@@ -905,7 +905,7 @@ function SearchEngineRow({
 					className="shrink-0 rounded-sm px-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30">↓</button>
 			</div>
 			{expanded && (
-				<div className="flex flex-col gap-2 rounded-sm px-1 py-1.5">
+				<div className="flex flex-col gap-2 rounded-sm px-1 py-3 md:py-1.5">
 					{id === "exa" && (
 						<>
 							<p className="text-[11px] leading-relaxed text-muted-foreground/70">
@@ -915,7 +915,7 @@ function SearchEngineRow({
 							<div className="flex items-center gap-2">
 								<input type="password" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)}
 									placeholder="EXA_API_KEY (optional)" aria-label="Exa API key" data-testid="search-exa-key-input"
-									className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50" />
+									className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7" />
 								<button type="button" disabled={!keyDraft.trim() || envOwned} data-testid="search-exa-key-save"
 									onClick={() => void onSaveKey(keyDraft.trim()).then((err) => { setLocalError(err); if (!err) setKeyDraft(""); })}
 									className="shrink-0 text-xs text-foreground underline-offset-2 hover:underline disabled:text-muted-foreground/40 disabled:no-underline">Save key</button>
@@ -932,7 +932,7 @@ function SearchEngineRow({
 							<div className="flex items-center gap-2">
 								<input type="text" value={baseDraft} onChange={(e) => setBaseDraft(e.target.value)}
 									placeholder="Base URL, e.g. http://localhost:8888" aria-label="SearXNG base URL" data-testid="search-searxng-url-input"
-									className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50" />
+									className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7" />
 								<button type="button" disabled={!baseDraft.trim()} data-testid="search-searxng-save"
 									onClick={() => {
 										let ok = false;
@@ -956,7 +956,7 @@ function SearchEngineRow({
 							<div className="flex items-center gap-2">
 								<input type="password" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)}
 									placeholder="Paste key…" aria-label={`${entry.label} key`} data-testid={`search-${id}-key-input`} disabled={envOwned}
-									className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 disabled:opacity-40" />
+									className="h-11 sm:h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 disabled:opacity-40" />
 								<button type="button" disabled={!keyDraft.trim() || envOwned} data-testid={`search-${id}-key-save`}
 									onClick={() => void onSaveKey(keyDraft.trim()).then((err) => { setLocalError(err); if (!err) setKeyDraft(""); })}
 									className="shrink-0 text-xs text-foreground underline-offset-2 hover:underline disabled:text-muted-foreground/40 disabled:no-underline">Save</button>
@@ -1002,7 +1002,7 @@ function AddSearchProviderRow({ addable, onPick }: {
 		<div ref={anchorRef} className="relative">
 			<button type="button" aria-expanded={open} data-testid="add-search-provider"
 				onClick={() => setOpen((v) => !v)}
-				className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-1.5 text-left font-ui text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground">
+				className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-3 md:py-1.5 text-left font-ui text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground">
 				<span>+ Add a search provider</span>
 				<span className="font-mono text-[11px]">{addable.length}</span>
 			</button>
@@ -1013,7 +1013,7 @@ function AddSearchProviderRow({ addable, onPick }: {
 					{addable.map((entry) => (
 						<button key={entry.id} type="button" data-testid={`add-search-option-${entry.id}`}
 							onClick={() => { setOpen(false); onPick(entry.id); }}
-							className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted">
+							className="flex w-full items-center justify-between rounded-lg px-2 py-3 md:py-1.5 text-left transition-colors hover:bg-muted">
 							<span>{entry.label}</span>
 							<span className="text-muted-foreground">
 								{entry.kind === "keyless" ? "keyless" : entry.kind === "baseUrl" ? "base URL" : "API key"}
@@ -1040,10 +1040,10 @@ function SearchAddEditor({ id, onCancel, onActivateExa, onSaveBaseUrl, onSaveKey
 	const [value, setValue] = useState("");
 	const [localError, setLocalError] = useState<string | null>(null);
 	const shownError = localError ?? error;
-	const inputClass = "h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50";
+	const inputClass = "h-11 sm:h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50";
 	if (id === "exa") {
 		return (
-			<div data-testid="search-exa-activate" className="flex flex-col gap-2 rounded-sm px-1 py-1.5">
+			<div data-testid="search-exa-activate" className="flex flex-col gap-2 rounded-sm px-1 py-3 md:py-1.5">
 				<p className="text-[11px] leading-relaxed text-muted-foreground/70">
 					Exa runs keyless through its hosted MCP server. The free tier is
 					rate-limited per IP (about 50 searches/day, 2 per second) and every
@@ -1062,7 +1062,7 @@ function SearchAddEditor({ id, onCancel, onActivateExa, onSaveBaseUrl, onSaveKey
 	}
 	if (id === "searxng") {
 		return (
-			<div data-testid="search-searxng-add" className="flex flex-col gap-2 rounded-sm px-1 py-1.5">
+			<div data-testid="search-searxng-add" className="flex flex-col gap-2 rounded-sm px-1 py-3 md:py-1.5">
 				<div className="flex items-center gap-2">
 					<input type="text" value={value} onChange={(e) => setValue(e.target.value)}
 						placeholder="Base URL, e.g. http://localhost:8888" aria-label="SearXNG base URL" data-testid="search-searxng-add-input" className={inputClass} />
@@ -1087,7 +1087,7 @@ function SearchAddEditor({ id, onCancel, onActivateExa, onSaveBaseUrl, onSaveKey
 		);
 	}
 	return (
-		<div data-testid={`search-${id}-add`} className="flex items-center gap-2 rounded-sm px-1 py-1.5">
+		<div data-testid={`search-${id}-add`} className="flex items-center gap-2 rounded-sm px-1 py-3 md:py-1.5">
 			<span className="shrink-0 font-ui text-xs text-foreground">{entry.label}</span>
 			<input type="password" value={value} onChange={(e) => setValue(e.target.value)}
 				placeholder="Paste key…" aria-label={`${entry.label} key`} data-testid={`search-${id}-add-input`} className={inputClass} />
@@ -1136,7 +1136,7 @@ function AddProviderEditor({
 				aria-label={`${provider.label} key`}
 				data-testid={`key-${provider.id}-input`}
 				autoFocus={active}
-				className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+				className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
 			/>
 			<button
 				type="button"
@@ -1197,10 +1197,10 @@ function CustomEndpointRow({
 				data-testid="custom-endpoint-row-btn"
 				aria-expanded={expanded}
 				onClick={onToggle}
-				className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-1.5 text-left cursor-pointer transition-colors hover:bg-accent/50"
+				className="flex w-full flex-wrap items-center justify-between gap-2 gap-x-3 rounded-sm px-1 py-3 text-left cursor-pointer transition-colors hover:bg-accent/50 md:py-1.5"
 			>
 				<span className="font-ui text-xs text-foreground">Custom endpoint</span>
-				<span data-testid="custom-endpoint-status" className="max-w-[60%] truncate font-mono text-[11px] text-muted-foreground">
+				<span data-testid="custom-endpoint-status" className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground sm:max-w-[60%] sm:flex-none">
 					{line}
 				</span>
 			</button>
@@ -1377,7 +1377,7 @@ function CustomEndpointEditor({
 	}
 
 	return (
-		<div data-testid="custom-endpoint-editor" className="flex flex-col gap-2 rounded-sm px-1 py-1.5">
+		<div data-testid="custom-endpoint-editor" className="flex flex-col gap-2 rounded-sm px-1 py-3 md:py-1.5">
 			<div className="flex items-center gap-2">
 				<span className="shrink-0 font-ui text-xs text-foreground">Custom endpoint</span>
 				<input
@@ -1390,7 +1390,7 @@ function CustomEndpointEditor({
 					data-testid="custom-baseurl-input"
 					disabled={busy}
 					autoFocus={active}
-					className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+					className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
 				/>
 			</div>
 			<input
@@ -1401,7 +1401,7 @@ function CustomEndpointEditor({
 				aria-label="Custom endpoint model IDs"
 				data-testid="custom-models-input"
 				disabled={busy}
-				className="h-7 min-w-0 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+				className="h-11 sm:h-7 min-w-0 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 			/>
 			<div className="flex items-center gap-2 text-xs">Authentication
 				<ThinSelect ariaLabel="Custom endpoint authentication" testid="custom-auth-mode" value={authMode} disabled={busy || pinsBusy}
@@ -1422,7 +1422,7 @@ function CustomEndpointEditor({
 					aria-label="Custom endpoint API key"
 					data-testid="custom-key-input"
 					disabled={busy || pinsBusy || keySource === "env"}
-					className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+					className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
 				/>}
 				<button
 					type="button"
@@ -1477,7 +1477,7 @@ function CustomEndpointEditor({
 										aria-label={`${m.id} context window in tokens`}
 										data-testid={pinTestid("custom-pin-context", m.id)}
 										disabled={pinsBusy}
-										className="h-7 w-20 shrink-0 rounded-sm border border-border bg-background px-1.5 text-right font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+										className="h-11 sm:h-7 w-20 shrink-0 rounded-sm border border-border bg-background px-1.5 text-right font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 									/>
 									<input
 										type="text"
@@ -1488,7 +1488,7 @@ function CustomEndpointEditor({
 										aria-label={`${m.id} max output tokens`}
 										data-testid={pinTestid("custom-pin-maxtokens", m.id)}
 										disabled={pinsBusy}
-										className="h-7 w-20 shrink-0 rounded-sm border border-border bg-background px-1.5 text-right font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+										className="h-11 sm:h-7 w-20 shrink-0 rounded-sm border border-border bg-background px-1.5 text-right font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 									/>
 									<ThinSelect value={d.reasoning} onChange={reasoning => setDraft(m, { reasoning })}
 										ariaLabel={`${m.id} reasoning effort support`} testid={pinTestid("custom-pin-reasoning", m.id)} disabled={pinsBusy}

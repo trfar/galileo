@@ -227,7 +227,7 @@ function ColorOverrideRow({
 	const empty = `Empty = ${themeColor}`;
 	return (
 		<SettingsRow label={label} hint={note ? `${note} · ${empty}` : empty} testid={`row-color-${colorKey}`}>
-			<span className="flex items-center gap-2">
+			<span className="flex min-w-0 flex-1 items-center gap-2">
 				<span
 					aria-hidden
 					data-testid={`swatch-${colorKey}`}
@@ -354,7 +354,7 @@ export function AppearanceSection({
 				}}
 			/>
 			<div data-testid="group-colors" className="mt-5 flex flex-col gap-2">
-				<div className="flex items-end justify-between gap-4">
+				<div className="flex flex-wrap items-end justify-between gap-3">
 					<p className="text-xs uppercase tracking-widest text-muted-foreground">
 						Colors{" "}
 						<span className="normal-case tracking-normal text-muted-foreground/70">
@@ -365,12 +365,12 @@ export function AppearanceSection({
 						type="button"
 						data-testid="colors-reset"
 						onClick={() => onSectionChange(clearColorOverrides(appearance))}
-						className="h-6 shrink-0 rounded-sm px-2 font-ui text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+						className="h-11 shrink-0 rounded-sm px-3 font-ui text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:h-6 md:px-2"
 					>
 						Reset all
 					</button>
 				</div>
-				<div className="grid grid-cols-2 gap-x-10 gap-y-2">
+				<div className="grid grid-cols-1 gap-y-2 sm:grid-cols-2 sm:gap-x-10">
 					{THEME_COLOR_KEYS.map((key) => (
 						<ColorOverrideRow
 							key={key}

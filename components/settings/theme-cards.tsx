@@ -125,7 +125,7 @@ export function ThemeCards({
 
 	return (
 		<div data-testid="row-theme" className="flex flex-col gap-3 py-1">
-			<div className="flex items-end justify-between gap-4">
+			<div className="flex flex-wrap items-end justify-between gap-3">
 				<span className="min-w-0">
 					<span className="block font-prose text-(length:--galileo-prose-size)">Theme</span>
 					<span data-testid="theme-hint" className="block text-xs text-muted-foreground/70">
@@ -138,7 +138,7 @@ export function ThemeCards({
 						data-testid="theme-import"
 						disabled={busy}
 						onClick={() => fileRef.current?.click()}
-						className="flex h-7 shrink-0 items-center gap-2 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 disabled:opacity-50"
+						className="flex h-11 shrink-0 items-center gap-2 rounded-sm border border-border bg-background px-3 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 disabled:opacity-50 md:h-7 md:px-2"
 					>
 						<UploadIcon className="size-3.5" />
 						Import JSON
@@ -147,7 +147,7 @@ export function ThemeCards({
 						type="button"
 						data-testid="theme-export"
 						onClick={() => downloadJson(`${active.id}.json`, exportThemeFile(active, appearance))}
-						className="flex h-7 shrink-0 items-center gap-2 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50"
+						className="flex h-11 shrink-0 items-center gap-2 rounded-sm border border-border bg-background px-3 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 md:h-7 md:px-2"
 					>
 						<DownloadIcon className="size-3.5" />
 						Export JSON
@@ -157,7 +157,7 @@ export function ThemeCards({
 			{importError && (
 				<span data-testid="theme-import-error" className="block text-xs text-error">{importError}</span>
 			)}
-			<div className="grid grid-cols-3 gap-3">
+			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{themes.map((theme) => {
 					const selected = theme.id === active.id;
 					return (
@@ -189,7 +189,7 @@ export function ThemeCards({
 									aria-label={`Remove ${theme.name}`}
 									data-testid={`theme-remove-${theme.id}`}
 									onClick={() => void remove(theme)}
-									className="absolute right-3 bottom-3 flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-error"
+									className="absolute right-3 bottom-3 flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-error md:size-5"
 								>
 									<Trash2Icon className="size-3.5" />
 								</button>

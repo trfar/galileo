@@ -247,6 +247,7 @@ export function SettingsDialogBody({
 		};
 	}, []);
 	const [active, setActive] = useState<SectionId>(initialSection);
+	const navButtonRefs = useRef(new Map<string, HTMLButtonElement>());
 	// A deep-link fired while the dialog is ALREADY open (first exercised by
 	// the wave-6 embedding picker's "Add a provider key first…" link — the
 	// picker itself died with wave 7, the mechanism is general) changes
@@ -269,6 +270,12 @@ export function SettingsDialogBody({
 		if (missingPlugin) setActive(management);
 	}, [missingPlugin, management]);
 	const selected = missingPlugin ? management : active;
+	// Mobile: keep the active tab visible in the horizontal strip. Desktop
+	// uses the vertical nav, where this is a no-op.
+	useEffect(() => {
+		if (!window.matchMedia("(max-width: 767px)").matches) return;
+		navButtonRefs.current.get(selected)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+	}, [selected]);
 	const navSections: ({ id: SectionId; label: string } & ({ icon: LucideIcon } | { plugin: PluginInfo }))[] = [
 		...SECTIONS,
 		...(isAdmin ? [{ id: "users" as const, label: "Users", icon: UsersIcon }] : []),
@@ -415,11 +422,11 @@ export function SettingsDialogBody({
 			aria-modal="true"
 			aria-label="Settings"
 			data-testid="settings-dialog"
-			className="settings-dialog-pop flex h-[620px] max-h-[85vh] w-[920px] max-w-[90vw] flex-col overflow-hidden rounded-md border border-border bg-card shadow-xl"
+			className="settings-dialog-pop mx-3 my-3 flex h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-md border border-border bg-card shadow-xl md:mx-0 md:my-0 md:h-[620px] md:max-h-[85vh] md:w-[920px] md:max-w-[90vw]"
 			onClick={(e) => e.stopPropagation()}
 		>
 			{/* Header — the app's quiet CMU title language. */}
-			<header className="flex h-15 shrink-0 items-center gap-3 border-b border-border px-5">
+			<header className="flex h-15 shrink-0 items-center gap-3 border-b border-border px-4 md:px-5">
 				<h2 className="font-title text-2xl tracking-tight">Settings</h2>
 				<Hint
 						// Esc closes through the shared interaction owner.
@@ -431,12 +438,12 @@ export function SettingsDialogBody({
 					type="button"
 					aria-label="Close settings"
 					data-testid="settings-close"
-					className="ml-auto size-7 rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+					className="ml-auto size-11 rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:size-7"
 					onClick={onClose}
 				>
 					<svg
 						viewBox="0 0 16 16"
-						className="mx-auto size-3.5"
+						className="mx-auto size-4 md:size-3.5"
 						fill="none"
 						stroke="currentColor"
 						strokeWidth="1.5"
@@ -447,33 +454,34 @@ export function SettingsDialogBody({
 					</Hint>
 			</header>
 
-			<div className="flex min-h-0 flex-1">
+			<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 				{/* Left nav — mono labels and theme-inherited decorative icons,
 					    active = bg-accent. */}
 				<nav
 					aria-label="Settings sections"
 					data-testid="settings-nav"
-					className="flex min-h-0 w-48 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border p-2"
+					className="flex min-h-0 shrink-0 flex-row items-stretch gap-1 overflow-x-auto overflow-y-hidden border-b border-border p-2 md:w-48 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:border-r md:border-b-0"
 				>
 					{navSections.map((s, index) => (
-						<div key={s.id} className="shrink-0">
-							{index === SECTIONS.length && <hr className="my-2 border-border" />}
+						<div key={s.id} className="shrink-0 md:w-full">
+							{index === SECTIONS.length && <hr className="my-2 hidden border-border md:block" />}
 							<button
 								type="button"
+								ref={(el) => { if (el) navButtonRefs.current.set(s.id, el); else navButtonRefs.current.delete(s.id); }}
 								data-testid={`settings-nav-${s.id}`}
 								aria-current={selected === s.id}
-								className={`flex w-full items-center gap-2 break-words rounded-sm px-3 py-1.5 text-left font-ui text-sm transition-colors ${
+								className={`flex min-h-11 w-auto shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2.5 text-left font-ui text-sm transition-colors md:min-h-0 md:w-full md:whitespace-normal md:py-1.5 ${
 									selected === s.id
 										? "bg-accent text-foreground"
 										: "text-muted-foreground hover:bg-accent hover:text-foreground"
 								}`}
 								onClick={() => setActive(s.id)}
 							>
-								{"icon" in s ? <s.icon aria-hidden="true" focusable="false" className="size-3.5 shrink-0" />
-									: <PluginIdentityIcon info={s.plugin} className="size-3.5 shrink-0" />}
-								<span className="min-w-0">{s.label}</span>
+								{"icon" in s ? <s.icon aria-hidden="true" focusable="false" className="size-4 shrink-0 md:size-3.5" />
+									: <PluginIdentityIcon info={s.plugin} className="size-4 shrink-0 md:size-3.5" />}
+								<span className="min-w-0 break-words">{s.label}</span>
 							</button>
-							{s.id === "plugins" && <hr className="my-2 border-border" />}
+							{s.id === "plugins" && <hr className="my-2 hidden border-border md:block" />}
 						</div>
 					))}
 				</nav>
@@ -486,7 +494,7 @@ export function SettingsDialogBody({
 				    nothing may shift when the lock engages. */}
 				<div
 					ref={contentRef}
-					className="min-w-0 flex-1 overflow-y-auto"
+					className="min-w-0 flex-1 overflow-y-auto overscroll-contain"
 					data-testid="settings-content"
 				>
 					{error && !activePluginId && selected !== "plugins" && selected !== "core-plugins" && (
@@ -501,13 +509,13 @@ export function SettingsDialogBody({
 					{selected === "plugins" || selected === "core-plugins" ? <PluginsSection origin={selected === "core-plugins" ? "core" : "community"} onOpenSettings={pluginId => setActive(`plugin:${pluginId}`)} />
 						: activePlugin ? <PluginSettingsPage key={`${activePlugin.info.id}/${activePlugin.info.revision}`} plugin={activePlugin}
 							records={record ? record.records ?? {} : undefined} onRecordsChange={(next) => write("records", next)} />
-							: activePluginId !== null ? <p role="status" className="px-6 py-5 text-xs text-muted-foreground">Loading plugins…</p>
+							: activePluginId !== null ? <p role="status" className="px-4 py-5 text-xs text-muted-foreground md:px-6">Loading plugins…</p>
 								: record === undefined ? (
-						<p className="px-6 py-5 text-xs text-muted-foreground/70">
+							<p className="px-4 py-5 text-xs text-muted-foreground/70 md:px-6">
 							Loading settings…
 						</p>
 					) : record === null ? (
-						<p className="px-6 py-5 text-xs text-muted-foreground/70">
+						<p className="px-4 py-5 text-xs text-muted-foreground/70 md:px-6">
 							Settings could not be loaded — refresh to retry.
 						</p>
 					) : (

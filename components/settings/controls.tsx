@@ -29,7 +29,7 @@ export function SettingsSection({
 	testid?: string;
 }) {
 	return (
-		<section data-testid={testid} className="px-6 py-5">
+		<section data-testid={testid} className="px-4 py-4 md:px-6 md:py-5">
 			<h2 className="text-sm uppercase tracking-widest text-foreground">{title}</h2>
 			{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
 			<div className="mt-4 flex flex-col gap-3">{children}</div>
@@ -74,12 +74,12 @@ export function SettingsRow({
 	dimmed?: boolean;
 }) {
 	return (
-		<div data-testid={testid} className={cn("flex items-center justify-between gap-4 py-1", dimmed && "opacity-40")}>
-			<span className="min-w-0">
+		<div data-testid={testid} className={cn("flex flex-col items-stretch gap-2 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4", dimmed && "opacity-40")}>
+			<span className="min-w-0 w-full sm:w-auto">
 				<span className="block font-prose text-(length:--galileo-prose-size)">{label}</span>
 				{hint && <span className="block text-xs text-muted-foreground/70">{hint}</span>}
 			</span>
-			{children}
+			<div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">{children}</div>
 		</div>
 	);
 }
@@ -98,7 +98,7 @@ export function SettingsMenuTrigger({
 		{...props}
 		disabled={disabled}
 		className={cn(
-			"flex h-7 items-center gap-1 rounded-sm border border-border bg-background px-1.5 font-ui text-xs text-foreground transition-colors",
+			"flex h-11 w-full items-center gap-1 rounded-sm border border-border bg-background px-1.5 font-ui text-xs text-foreground transition-colors sm:h-7 sm:w-auto",
 			disabled || unavailable ? "cursor-not-allowed" : "hover:border-muted-foreground/50",
 			className,
 		)}
@@ -116,11 +116,11 @@ export function SettingsSegmentedControl<T extends string>({ label, options, val
 	testidPrefix?: string;
 	onChange: (value: T) => void;
 }) {
-	return <div role="radiogroup" aria-label={label} className="flex rounded-lg border border-border/60 bg-muted/30 p-0.5">
+	return <div role="radiogroup" aria-label={label} className="flex w-full flex-wrap rounded-lg border border-border/60 bg-muted/30 p-0.5 sm:w-auto">
 		{options.map(option => <button key={option.value} type="button" role="radio" aria-checked={option.value === value}
 			data-testid={testidPrefix ? `${testidPrefix}-${option.value}` : undefined} data-option-value={option.value}
 			disabled={disabled || option.disabled} onClick={() => onChange(option.value)}
-			className={cn("h-8 rounded-md px-3 text-sm font-medium transition-colors",
+			className={cn("h-10 min-h-10 flex-1 rounded-md px-3 text-sm font-medium transition-colors sm:h-8 sm:min-h-0 sm:flex-none md:h-8",
 				option.value === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
 			{option.label}
 		</button>)}
@@ -159,14 +159,14 @@ export function Toggle({
 			data-testid={`toggle-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
 			onClick={() => onChange(!checked)}
 			className={cn(
-				"relative h-4.5 w-8 shrink-0 rounded-full border border-border transition-colors",
-				// Owner (2026-09-20): on is a gray track with a WHITE disc (a full-white
-				// track was too loud); off stays the muted track. Theme wave: the on
-				// track is the theme accent.
-				checked ? "bg-(--galileo-accent)" : "bg-muted",
-				disabled && "cursor-not-allowed",
+				"relative flex h-11 w-11 shrink-0 items-center justify-center md:h-4.5 md:w-8",
 			)}
 		>
+			<span className={cn(
+				"relative h-4.5 w-8 shrink-0 rounded-full border border-border transition-colors",
+				checked ? "bg-(--galileo-accent)" : "bg-muted",
+				disabled && "cursor-not-allowed",
+			)}>
 			{discIcon ? (
 				// The icon IS the disc: same size, same slide, same state colors —
 				// only the knob's face changes (the invert affordance).
@@ -188,6 +188,7 @@ export function Toggle({
 					)}
 				/>
 			)}
+			</span>
 		</button>
 	);
 }
@@ -257,7 +258,7 @@ export function ThinSelect<T extends string>({ value, options, onChange, ariaLab
 			onTab={closeForTab}
 			onClose={reason => { setOpen(false); if (reason === "escape") triggerRef.current?.focus(); return "closed"; }}>
 			{options.map(option => <button type="button" key={option.value} value={option.value} role="menuitemradio" aria-checked={option === current} disabled={option.disabled}
-				className={cn("flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-card-foreground disabled:cursor-not-allowed disabled:opacity-40", option === current && "bg-muted/60")}
+				className={cn("flex w-full items-center justify-between gap-2 rounded-lg px-2 py-3 text-left text-card-foreground disabled:cursor-not-allowed disabled:opacity-40 md:py-1.5", option === current && "bg-muted/60")}
 				onClick={event => {
 					if (option.disabled || !controller?.isElementEligible(event.currentTarget)) return;
 					setOpen(false); triggerRef.current?.focus();
@@ -287,7 +288,7 @@ export function SettingsSlider({ label, min, max, step, value, display, onChange
 			{showLabel && label}<span className="tabular-nums">{display ?? value}</span>
 		</span>
 		<input type="range" aria-label={label} min={min} max={max} step={step} value={value} disabled={disabled}
-			onChange={(e) => onChange(Number(e.target.value))} className="h-1.5 w-full accent-primary" />
+			onChange={(e) => onChange(Number(e.target.value))} className="h-10 w-full accent-primary md:h-1.5" />
 	</label>;
 }
 
@@ -389,7 +390,7 @@ export function CommitInput({
 					e.currentTarget.blur();
 				}
 			}}
-			className="h-7 w-40 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground outline-none placeholder:text-muted-foreground/60"
+			className="h-11 w-full min-w-0 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground outline-none placeholder:text-muted-foreground/60 sm:h-7 sm:w-40"
 		/>
 	);
 }

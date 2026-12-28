@@ -39,12 +39,12 @@ function DictationChoiceMenu({ label, selected, choices, placeholder, testid, di
 	return <>
 		<SettingsMenuTrigger ref={triggerRef} value={choices.find(choice => choice.id === selected)?.label ?? placeholder}
 			aria-label={label} aria-expanded={open && !disabled} data-testid={testid} disabled={disabled}
-			className="min-w-20 max-w-[65%]" onClick={() => setOpen(value => !value)} />
+			className="min-w-20 sm:max-w-[65%]" onClick={() => setOpen(value => !value)} />
 		{open && !disabled && <MenuShell anchorRef={triggerRef} testid={`${testid}-menu`} preferredSide="down"
 			menuClass="flex w-64 max-w-[calc(100vw-1rem)] flex-col gap-0.5 rounded-xl border border-border bg-card p-2 text-xs shadow-xl"
 			onClose={reason => { setOpen(false); if (reason === "escape") triggerRef.current?.focus(); return "closed"; }}>
 			{choices.map(choice => <button type="button" key={choice.id} data-testid={`${testid}-${choice.id}`}
-				className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-card-foreground ${selected === choice.id ? "bg-muted/60" : ""}`}
+				className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-3 text-left text-card-foreground md:py-1.5 ${selected === choice.id ? "bg-muted/60" : ""}`}
 				onClick={() => { setOpen(false); triggerRef.current?.focus(); onPick(choice.id); }}>
 				<span>{choice.label}</span>{selected === choice.id && <span aria-hidden>✓</span>}
 			</button>)}
@@ -81,8 +81,8 @@ export function GroqDictationModelSetting() {
 	</SettingsRow>;
 }
 
-const actionClass = "shrink-0 rounded-sm border border-border px-2 py-1 text-xs hover:border-muted-foreground disabled:opacity-40";
-const inputClass = "min-w-0 w-48 max-w-[65%] rounded-sm border border-border bg-background px-2 py-1 text-xs";
+const actionClass = "shrink-0 rounded-sm border border-border px-3 py-2.5 text-xs hover:border-muted-foreground disabled:opacity-40 sm:px-2 sm:py-1";
+const inputClass = "min-w-0 w-full rounded-sm border border-border bg-background px-2 py-2.5 text-xs sm:w-48 sm:max-w-[65%] sm:py-1";
 function mb(bytes: number) { return `${Math.round(bytes / 1_000_000)} MB`; }
 
 export function ParakeetDictationSettings() {
@@ -228,9 +228,9 @@ export function CustomDictationSettings({ shown, expanded, onToggle, onFold }: {
 	if (!shown) return null;
 	return <div>
 		<button ref={triggerRef} type="button" data-testid="dictation-custom-editor-toggle" aria-expanded={editing} onClick={onToggle}
-			className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-1.5 text-left text-xs transition-colors hover:bg-accent/50">
+			className="flex w-full flex-wrap items-center justify-between gap-2 gap-x-3 rounded-sm px-1 py-3 text-left text-xs transition-colors hover:bg-accent/50 md:py-1.5">
 			<span className="font-ui text-foreground">Transcription server</span>
-			<span className="max-w-[60%] truncate font-mono text-[11px] text-muted-foreground">{savedUrl || "Not configured"}</span>
+			<span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground sm:max-w-[60%] sm:flex-none">{savedUrl || "Not configured"}</span>
 		</button>
 		{editing && <div data-testid="dictation-custom-editor" className="flex flex-col gap-2">
 			<SettingsRow label="Base URL" hint="OpenAI-compatible API base, including /v1 if required">
