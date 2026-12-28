@@ -1604,10 +1604,7 @@ export function GraphView({
 			    Coverage renders even when the graph is EMPTY — an empty
 			    graph with unextracted sessions is exactly when it matters
 			    (extract → the graph gains nodes).
-			    galileo-no-drag (2026-09-17): home.tsx's floating drag strip
-			    underlays this row — Electron's drag mask ignores z-index,
-			    so without an explicit carve-out the controls were
-			    unclickable in the desktop app (owner report). The old
+			    The row sits above the home spacing strip. The old
 			    flex-wrap (narrow-window wave, 2026-09-17) folded the row
 			    onto two lines below the sidebar threshold — owner rejected
 			    it (2026-09-20): one row always, the search shrinks (see

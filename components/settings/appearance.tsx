@@ -232,13 +232,6 @@ export function AppearanceProvider({
 		appliedExpandRef.current = expandByDefault;
 	}, [expandByDefault]);
 
-	// The desktop shell's native chrome (window background, Windows/Linux
-	// control overlay) follows the theme — absent in a browser.
-	const background = colors.background;
-	useEffect(() => {
-		window.galileo?.setAppearance?.({ mode, background });
-	}, [mode, background]);
-
 	const refreshThemes = useCallback(async () => {
 		try {
 			const res = await fetch("/api/themes");

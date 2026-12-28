@@ -82,6 +82,7 @@ export function ModelMenuList({
 	return (
 		<>
 			<SearchMenuList
+				noSearch
 				items={visionItems}
 				itemKey={(m) => `${m.provider}/${m.id}`}
 				searchTerms={(m) => [m.provider, m.id, m.name]}
@@ -94,7 +95,7 @@ export function ModelMenuList({
 				optionTestid={(m) => `model-option-${m.id.replace(/[^a-z0-9-]/gi, "_")}`}
 				placeholder="Search models…"
 				loading="Loading models…"
-				empty="No models match."
+				empty="No models."
 				emptyAction={(buttonRef, focusSearch) => <div className="mt-2 flex flex-col items-center gap-1">
 					<button ref={buttonRef} type="button" data-testid="model-catalog-refresh" aria-label="Refresh model catalog" title="Refresh model catalog" aria-busy={pending} disabled={pending}
 						onClick={() => { focusSearch(); void refresh(); }}
@@ -253,7 +254,7 @@ export function ProviderMenuList({
 							}`}
 						>
 							<span className="truncate text-card-foreground">{p.label}</span>
-							<span className="shrink-0 font-mono text-[11px] text-muted-foreground">{p.envVar}</span>
+							<span className="shrink-0 font-mono text-xs text-muted-foreground">{p.envVar}</span>
 						</button>
 					</li>
 				))}

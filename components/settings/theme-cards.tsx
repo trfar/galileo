@@ -41,7 +41,7 @@ function Preview({ theme }: { theme: Theme }) {
 			className="flex h-11 items-center justify-between rounded-md border px-3"
 			style={{ background: c.background, borderColor: c.border }}
 		>
-			<span className="font-prose text-xl font-semibold" style={{ color: c.text }}>
+			<span className="font-prose text-lg font-semibold md:text-xl" style={{ color: c.text }}>
 				Aa <i className="font-normal" style={{ color: c.accent }}>ai</i>
 			</span>
 			<span className="flex gap-1.5">
@@ -54,7 +54,7 @@ function Preview({ theme }: { theme: Theme }) {
 	);
 }
 
-/** Save a JSON file through a transient object URL (browser + Electron). */
+/** Save a JSON file through a transient object URL. */
 function downloadJson(filename: string, data: unknown) {
 	const url = URL.createObjectURL(new Blob([`${JSON.stringify(data, null, "\t")}\n`], { type: "application/json" }));
 	const a = document.createElement("a");
@@ -127,7 +127,7 @@ export function ThemeCards({
 		<div data-testid="row-theme" className="flex flex-col gap-3 py-1">
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<span className="min-w-0">
-					<span className="block font-prose text-(length:--galileo-prose-size)">Theme</span>
+					<span className="block font-prose text-(length:--galileo-settings-label)">Theme</span>
 					<span data-testid="theme-hint" className="block text-xs text-muted-foreground/70">
 						{active.name} · {active.mode} · sets every color below
 					</span>

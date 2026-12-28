@@ -425,14 +425,11 @@ Tabs truncate without scrolling; More lists overflow entries and selecting one m
 tab visible. The active tab is always visible. The host adds no automatic content padding.
 The host hide control keeps every entry mounted, including its draft and content signals;
 show restores the active entry, and the main chrome exposes show only while hidden entries
-exist. Explicit Hide/Show use the sidebar's 200ms transition, not X, desktop suppression,
-initial opens or resizing. Explicit new opens select and request visible presentation. Desktop frames too narrow
-for the panel minimum and a 320 CSS-pixel main column temporarily suppress the pane,
-using the same hide eligibility and focus rules without changing the explicit open/hidden
-choice. It automatically returns when there is sufficient room if requested visible;
-a reveal click while suppressed requests a wider desktop window (allowing for native
-frame insets and rounding drift), and only actual room restores it. If the work area
-cannot fit the minimum, entries remain mounted and the reveal remains available.
+exist. Explicit Hide/Show use the sidebar's 200ms transition, not X, initial opens or
+resizing. Explicit new opens select and request visible presentation. A viewport too
+narrow for the panel minimum and a 320 CSS-pixel main column keeps entries mounted
+and the reveal available; the pane returns when there is sufficient room if requested
+visible.
 The reveal keeps its own native-gutter-safe slot when the main session's
 chrome overflows; the remaining controls can scroll horizontally. Plain browser tabs
 remain freely openable at narrow sizes. Switching tabs retains mounted content but hides
@@ -462,7 +459,7 @@ opening identities (plugin owner/panel ID, not title), stable tab order, active/
 selection, explicit Hide/Show intent and preferred width. It does not store callbacks,
 DOM, tokens, panel contents, learner drafts or plugin state. Plugins reload their own
 state through their ordinary APIs. This private host layout preference can survive
-same-origin browser reloads or desktop app restarts on the same device profile when its
+same-origin browser reloads on the same device profile when its
 storage is available. It is not a plugin storage API. Existing ad hoc opens remain transient.
 
 Restoration resolves only actual, successfully activated registrations, and does not
@@ -486,10 +483,7 @@ conversation history. Floating Side Questions are not restored by this layout pr
 Width belongs to the learner, shared by tabs in a particular view. An actual resize
 remembers that view's preferred width; an unused view falls back to the previous global
 browser width if valid, otherwise 22rem. The host temporarily clamps to available frame
-width; a narrower viewport/sidebar does not overwrite that preference. Native window
-controls can temporarily raise the minimum width so panel chrome remains reachable
-beside the real overlay gutter (14rem usable header plus the actual overlay, or the
-ordinary 240 CSS-pixel minimum, whichever is larger, determines desktop suppression).
+width; a narrower viewport/sidebar does not overwrite that preference. The ordinary 240 CSS-pixel minimum determines whether the pane can present.
 The bare header minimum takes precedence over proportional browser clamping when it
 physically fits; impossibly small frames cannot expose every hit target. No plugin width
 option, arbitrary tab-order manipulation or global live panel lifetime is provided.

@@ -23,7 +23,7 @@ const state = globalThis as typeof globalThis & { __galileoSessionSqlBusy?: bool
 
 function workerEnv(): NodeJS.ProcessEnv {
 	const env: Record<string, string | undefined> = {};
-	for (const name of ["ELECTRON_RUN_AS_NODE", "SystemRoot", "SYSTEMROOT"]) {
+	for (const name of ["SystemRoot", "SYSTEMROOT"]) {
 		if (process.env[name] !== undefined) env[name] = process.env[name];
 	}
 	return env as NodeJS.ProcessEnv;

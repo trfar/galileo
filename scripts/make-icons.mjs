@@ -3,7 +3,7 @@
 // with baked transparency, owner ruling 2026-10-13).
 //
 //   build/icon.ico  — Windows (.ico with 16/24/32/48/64/128/256 PNG entries)
-//   build/icon.png  — Linux (512×512; AppImage/deb/desktop entry)
+//   build/icon.png  — Linux (512×512)
 //   public/apple-touch-icon.png — iOS home-screen icon (180×180; opaque
 //     full-bleed square, no baked rounding: iOS applies its own squircle
 //     mask, and opaque corners are what keep white slivers out)

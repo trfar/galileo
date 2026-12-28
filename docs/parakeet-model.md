@@ -11,6 +11,6 @@ The model is not bundled with Galileo. An explicit download from dictation setti
 - The [sherpa-onnx runtime](https://github.com/k2-fsa/sherpa-onnx) is licensed under [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0); Galileo uses the npm `sherpa-onnx-node` package version `2.0.1` and its corresponding platform package.
 - Those packages include Microsoft's [ONNX Runtime](https://github.com/microsoft/onnxruntime), version 1.28.2, under the MIT License. The license and third-party notices are copied from the [ONNX Runtime binaries used by sherpa-onnx 2.0.1](https://github.com/csukuangfj/onnxruntime-libs/releases/tag/v1.28.2).
 
-The runtime licenses and notices (`sherpa-onnx.txt`, `onnxruntime.txt`, and `onnxruntime-third-party.txt`) are in `docs/licenses/` in the source and the `licenses/` resources directory in the packaged desktop app.
+The runtime licenses and notices (`sherpa-onnx.txt`, `onnxruntime.txt`, and `onnxruntime-third-party.txt`) are in `docs/licenses/` in the source.
 
 The model's license is separate from Galileo's own license.

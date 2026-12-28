@@ -76,10 +76,7 @@ function createRightPanelState(region: HTMLElement, interaction: InteractionLaye
 	let pageLifetime: AbortSignal | undefined;
 	let detachPageLifetime: (() => void) | undefined;
 	let revealButton: HTMLButtonElement | null = null;
-	// The page's open intent is independent of temporary desktop suppression.
 	let wantsVisible = false;
-	let narrow = false;
-	let expandWindow: (() => void) | undefined;
 	const focus = (element: HTMLElement | null) => {
 		if (interaction.getTopLayerFor(region) || !interaction.isElementEligible(element)) return false;
 		element!.focus({ preventScroll: true });
@@ -109,9 +106,9 @@ function createRightPanelState(region: HTMLElement, interaction: InteractionLaye
 	};
 	const publish = (entries: readonly RightPanelEntry[], active: string | null, visible = snapshot.visible, animate = false) => {
 		entries = [...entries].sort((a, b) => order.indexOf(entryKey(a)) - order.indexOf(entryKey(b)));
-		visible &&= entries.length > 0 && !narrow;
+		visible &&= entries.length > 0;
 		if (visible !== snapshot.visible) {
-			if (animate && entries.length && !narrow) beginMotion(); else finishMotion();
+			if (animate && entries.length) beginMotion(); else finishMotion();
 		} else if (!entries.length) finishMotion();
 		for (const entry of entries) {
 			const hidden = entry.id !== active;
@@ -219,7 +216,7 @@ function createRightPanelState(region: HTMLElement, interaction: InteractionLaye
 		check();
 	};
 	const currentPage = () => !pageLifetime?.aborted;
-	const canPresentPin = (signal: AbortSignal) => pageLifetime === signal && !signal.aborted && region.isConnected && !narrow;
+	const canPresentPin = (signal: AbortSignal) => pageLifetime === signal && !signal.aborted && region.isConnected;
 	const savedMutation = (mutate: (previous: PanelLayout) => PanelLayout) => {
 		if (!layoutKey || !layoutStore || !currentPage()) return;
 		updatingLayout = true;
@@ -303,7 +300,7 @@ function createRightPanelState(region: HTMLElement, interaction: InteractionLaye
 		wantsVisible = true;
 		saveSelection(entry);
 		recent = touch(recent, entryKey(entry));
-		if (snapshot.active === id && (snapshot.visible || narrow)) return;
+		if (snapshot.active === id && snapshot.visible) return;
 		const retirement = captureRetirement(snapshot.entries.find(item => item.id === snapshot.active), { includeReveal: !snapshot.visible, includeHeader: true, chromeChanges: snapshot.active !== id, retireTabsExcept: id });
 		publish(snapshot.entries, id, true, animate);
 		retire(retirement, null, true, focusTab ? id : undefined);
@@ -503,7 +500,6 @@ function createRightPanelState(region: HTMLElement, interaction: InteractionLaye
 		/** Explicit Open from a page widget can reveal its already-open tab. */
 		revealEntry(id: string) {
 			select(id);
-			if (narrow) expandWindow?.();
 		},
 		finishMotion,
 		completeTabFocus() { completeTabFocus?.(); },
@@ -511,23 +507,6 @@ function createRightPanelState(region: HTMLElement, interaction: InteractionLaye
 		retireHeaderFocus() {
 			const retirement = captureRetirement(undefined, { chromeChanges: true, includeHeader: true, retireTabsExcept: null });
 			retire(retirement, null, true);
-		},
-		/** Desktop geometry may suppress presentation, without closing entries
-		 * or overwriting the page-local explicit open/hidden intent. */
-		setNarrow(next: boolean, expand?: () => void) {
-			expandWindow = expand;
-			if (narrow === next) return;
-			narrow = next;
-			finishMotion();
-			const visible = wantsVisible && !narrow && snapshot.entries.length > 0;
-			if (visible === snapshot.visible) {
-				// The pane can remain closed while the owning cover's Pin becomes available.
-				for (const listener of listeners) listener();
-				return;
-			}
-			const retirement = captureRetirement(snapshot.entries.find(entry => entry.id === snapshot.active), { wholeRegion: !visible, includeReveal: visible });
-			publish(snapshot.entries, snapshot.active, visible);
-			retire(retirement);
 		},
 		hide() {
 			flushWidth(); wantsVisible = false; saveVisibility(false);
@@ -543,12 +522,11 @@ function createRightPanelState(region: HTMLElement, interaction: InteractionLaye
 			// into saved active/MRU or discarding its page-local use authority.
 			wantsVisible = true;
 			saveVisibility(true);
-			if (!snapshot.visible && !narrow) {
+			if (!snapshot.visible) {
 				const retirement = captureRetirement(entry, { includeReveal: true, includeHeader: true });
 				publish(snapshot.entries, entry.id, true, true);
 				retire(retirement);
 			}
-			if (narrow) expandWindow?.();
 		},
 		cycleTab(backwards: boolean) {
 			const current = region.ownerDocument.activeElement;
@@ -647,19 +625,6 @@ export function fitRightPanelTabs(ids: readonly string[], active: string | null,
 
 export function panelMinimumFrame(chromeMinimum: number): number {
 	return 320 + Math.max(240, chromeMinimum);
-}
-
-/** Widening is a request, not a relaxation of the actual minimum. Native
- * WCO/viewport lengths reround on resize (one native DIP is up to 1.34 CSS
- * px at the supported .75 zoom); client/frame integer measurement can also
- * differ by a CSS pixel. Reserve four CSS px so a one-shot reveal clears
- * these errors. The desktop still caps the request at the actual work area. */
-export function panelExpansionTarget(minimumFrame: number, outsideFrame: number, sidebarRequested: boolean, sidebarWidth: number, sidebarThreshold: number): number {
-	const margin = 4;
-	let target = Math.ceil(minimumFrame + outsideFrame + margin);
-	// Native ceil may add up to two CSS pixels before the sidebar threshold.
-	if (sidebarRequested && target + 2 >= sidebarThreshold) target = Math.ceil(minimumFrame + Math.max(outsideFrame, sidebarWidth) + margin);
-	return target;
 }
 
 export function panelWidth(desired: number, total: number, chromeMinimum = 0): number {

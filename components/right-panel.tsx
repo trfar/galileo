@@ -10,8 +10,8 @@ import { FloatingPinButton } from "./floating-window";
 import { useInteractionLayers } from "./interaction-layers";
 import { findCurrentSurfaceBoundary, findSurfaceBoundary } from "./plugin-surface-targets";
 import { rootRem } from "./question-layout";
-import { SIDEBAR_AUTOCLOSE, useSidebar } from "./sidebar";
-import { NATIVE_SIDE_PANEL, NATIVE_SIDE_PANEL_IDENTITY, panelChromeMinimum, panelExpansionTarget, panelMinimumFrame, panelWidth, rightPanelState, type RightPanelState } from "./right-panel-state";
+import { useSidebar } from "./sidebar";
+import { NATIVE_SIDE_PANEL, NATIVE_SIDE_PANEL_IDENTITY, panelChromeMinimum, panelWidth, rightPanelState, type RightPanelState } from "./right-panel-state";
 import { rightPanelLayouts, type PanelIntent } from "./right-panel-layout";
 const INITIAL = { entries: [], active: null, visible: false } as const;
 const NativePanelChrome = createContext(false);
@@ -45,7 +45,7 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 	onNativeClose?: () => void; onNativeFloat?: () => void;
 }) {
 	const interaction = useInteractionLayers();
-	const { requestedOpen: sidebarRequested, overlay } = useSidebar();
+	const { overlay } = useSidebar();
 	const id = useId();
 	const nativeRoot = useRef<HTMLDivElement>(null);
 	const overlayProbe = useRef<HTMLDivElement>(null);
@@ -66,7 +66,6 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 		const element = region.current;
 		const body = element?.parentElement;
 		if (!element || !body || !state) return;
-		const desktop = navigator.userAgent.includes("Electron");
 		let previousTotal = 0, previousChrome = 0;
 		const measure = () => {
 			const total = body.clientWidth;
@@ -76,23 +75,15 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 			if (previousTotal && (previousTotal !== total || previousChrome !== chromeMinimum)) state.finishMotion();
 			previousTotal = total; previousChrome = chromeMinimum;
 			const width = panelWidth(desiredWidth(element, state), total, chromeMinimum);
-			const minimumFrame = panelMinimumFrame(chromeMinimum);
-			state.setNarrow(desktop && total < minimumFrame, () => {
-				const outside = Math.max(0, window.innerWidth - body.clientWidth);
-				window.galileo?.expandWindow(panelExpansionTarget(minimumFrame, outside, sidebarRequested, 18 * rem, SIDEBAR_AUTOCLOSE));
-			});
 			setGeometry(old => old.total === total && old.width === width && old.chromeMinimum === chromeMinimum ? old : { total, width, chromeMinimum });
 		};
 		measure();
 		const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
 		observer?.observe(body);
 		if (overlayProbe.current) observer?.observe(overlayProbe.current);
-		// The probe tracks the renderer's env(titlebar-area-*) value even
-		// when only the native overlay rectangle (not the frame) changes.
 		window.addEventListener("resize", measure);
-		const offZoom = window.galileo?.onZoom?.(measure);
-		return () => { observer?.disconnect(); offZoom?.(); window.removeEventListener("resize", measure); };
-	}, [state, sidebarRequested, snapshot.preferredWidth]);
+		return () => { observer?.disconnect(); window.removeEventListener("resize", measure); };
+	}, [state, snapshot.preferredWidth]);
 	useLayoutEffect(() => {
 		if (!state || !hasNative || !nativeRoot.current) return;
 		const { nativeThread, nativeRestored } = nativeLayout.current;

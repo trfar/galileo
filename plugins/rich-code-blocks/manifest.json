@@ -4,7 +4,7 @@
   "name": "Rich code blocks",
   "icon": "square-code",
   "version": "0.1.0",
-  "minAppVersion": "0.4.1",
+  "minAppVersion": "0.1.0",
   "description": "Static chemical structures, musical notation and technical diagrams from SMILES, ABC and TikZ code blocks.",
   "main": "main.js",
   "backend": "backend.cjs",

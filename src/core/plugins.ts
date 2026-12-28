@@ -540,7 +540,7 @@ export interface PluginSidePanelRegistration {
 	/** Unregister, abort mounts and forget this panel's saved openings. */
 	dispose(): void;
 }
-/** Register a page-owned window factory, not a separate desktop window. */
+/** Register a page-owned window factory. */
 export interface PluginRegisteredPageWindow {
 	/** Stable, plugin-local ID. Never encode drafts or content. */
 	id: string;

@@ -14,7 +14,7 @@
  *   inherit the row's color, without a separate palette.
  * - The dialog is surface-agnostic by construction: the sections talk to
  *   /api/settings* and localStorage only, so this shell can be re-mounted
- *   as a true OS window in the Electron round with near-zero churn.
+ *   as a separate window with near-zero churn.
  *
  * The record + the single `write` seam moved here from the thin page:
  * one record instance for the whole dialog, sections write through it,
@@ -40,6 +40,8 @@ import { useInteractionLayers, type CloseOutcome } from "@/components/interactio
 import {
 	CURRENT_SETTINGS_VERSION,
 	resolveExpandByDefault,
+	swipeShouldClaim,
+	swipeShouldCommit,
 	type AppearanceSettings,
 	type CompactionSettings,
 	type DisclosureKind,
@@ -129,7 +131,6 @@ export function SettingsDialogProvider({
 		setShow(true);
 	}, [interactions, layerId]);
 	const close = useCallback((): CloseOutcome => { setShow(false); return "closed"; }, []);
-	useEffect(() => window.galileo?.onOpenSettings?.((section) => open(section)), [open]);
 	useEffect(() => {
 		const onPluginSettings = (event: Event) => {
 			const pluginId: unknown = (event as CustomEvent<unknown>).detail;
@@ -248,6 +249,60 @@ export function SettingsDialogBody({
 	}, []);
 	const [active, setActive] = useState<SectionId>(initialSection);
 	const navButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+	// Mobile swipe-left dismiss: a horizontal-dominant touch drag on the
+	// frame follows the finger; release past the commit threshold closes,
+	// otherwise the frame snaps back. Interactive controls and
+	// horizontally scrolling regions keep their own drags.
+	const frameRef = useRef<HTMLDivElement | null>(null);
+	const swipeRef = useRef<{ pointerId: number; startX: number; startY: number; claimed: boolean; samples: { t: number; dx: number }[]; raf: number | null } | null>(null);
+	const onSwipeDown = (e: React.PointerEvent<HTMLDivElement>) => {
+		if (e.pointerType !== "touch" || window.innerWidth >= 928 || swipeRef.current) return;
+		const target = e.target as Element | null;
+		if (!target || target.closest("button, a[href], input, textarea, select, [contenteditable], [role='button'], [role='menuitem'], summary")) return;
+		for (let node: Element | null = target; node && node !== frameRef.current; node = node.parentElement) {
+			const overflowX = getComputedStyle(node).overflowX;
+			if ((overflowX === "auto" || overflowX === "scroll") && node.scrollWidth > node.clientWidth + 1) return;
+		}
+		const gesture: { pointerId: number; startX: number; startY: number; claimed: boolean; samples: { t: number; dx: number }[]; raf: number | null } = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, claimed: false, samples: [{ t: e.timeStamp, dx: 0 }], raf: null };
+		swipeRef.current = gesture;
+		const frame = frameRef.current;
+		const end = (commit: boolean) => {
+			if (swipeRef.current !== gesture) return;
+			swipeRef.current = null;
+			window.removeEventListener("pointermove", onMove);
+			window.removeEventListener("pointerup", onUp);
+			window.removeEventListener("pointercancel", onCancel);
+			if (gesture.raf !== null) cancelAnimationFrame(gesture.raf);
+			if (frame) frame.style.transform = "";
+			if (commit && gesture.claimed) {
+				const first = gesture.samples[0];
+				const last = gesture.samples[gesture.samples.length - 1];
+				const velocity = first && last && last.t > first.t ? (last.dx - first.dx) / (last.t - first.t) : 0;
+				if (swipeShouldCommit(last?.dx ?? 0, velocity, "close")) onClose();
+			}
+		};
+		const onMove = (event: PointerEvent) => {
+			if (event.pointerId !== gesture.pointerId || swipeRef.current !== gesture) return;
+			const dx = event.clientX - gesture.startX;
+			gesture.samples.push({ t: event.timeStamp, dx });
+			if (gesture.samples.length > 5) gesture.samples.shift();
+			if (!gesture.claimed) {
+				if (!swipeShouldClaim(dx, event.clientY - gesture.startY)) return;
+				gesture.claimed = true;
+			}
+			if (gesture.raf !== null) return;
+			gesture.raf = requestAnimationFrame(() => {
+				gesture.raf = null;
+				if (swipeRef.current !== gesture || !frame) return;
+				frame.style.transform = `translateX(${Math.min(0, gesture.samples[gesture.samples.length - 1]?.dx ?? 0)}px)`;
+			});
+		};
+		const onUp = (event: PointerEvent) => { if (event.pointerId === gesture.pointerId) end(true); };
+		const onCancel = (event: PointerEvent) => { if (event.pointerId === gesture.pointerId) end(false); };
+		window.addEventListener("pointermove", onMove);
+		window.addEventListener("pointerup", onUp);
+		window.addEventListener("pointercancel", onCancel);
+	};
 	// A deep-link fired while the dialog is ALREADY open (first exercised by
 	// the wave-6 embedding picker's "Add a provider key first…" link — the
 	// picker itself died with wave 7, the mechanism is general) changes
@@ -270,7 +325,7 @@ export function SettingsDialogBody({
 		if (missingPlugin) setActive(management);
 	}, [missingPlugin, management]);
 	const selected = missingPlugin ? management : active;
-	// Mobile: keep the active tab visible in the horizontal strip. Desktop
+	// Mobile: keep the active tab visible in the horizontal strip. Wider
 	// uses the vertical nav, where this is a no-op.
 	useEffect(() => {
 		if (!window.matchMedia("(max-width: 767px)").matches) return;
@@ -417,17 +472,20 @@ export function SettingsDialogBody({
 
 	const frame = (
 		<div
+			ref={frameRef}
 			tabIndex={-1}
 			role="dialog"
 			aria-modal="true"
 			aria-label="Settings"
 			data-testid="settings-dialog"
+			style={{ touchAction: "pan-y" }}
+			onPointerDown={onSwipeDown}
 			className="settings-dialog-pop mx-3 my-3 flex h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-md border border-border bg-card shadow-xl md:mx-0 md:my-0 md:h-[620px] md:max-h-[85vh] md:w-[920px] md:max-w-[90vw]"
 			onClick={(e) => e.stopPropagation()}
 		>
 			{/* Header — the app's quiet CMU title language. */}
 			<header className="flex h-15 shrink-0 items-center gap-3 border-b border-border px-4 md:px-5">
-				<h2 className="font-title text-2xl tracking-tight">Settings</h2>
+				<h2 className="font-title text-xl tracking-tight md:text-2xl">Settings</h2>
 				<Hint
 						// Esc closes through the shared interaction owner.
 						label="Close"
@@ -525,12 +583,7 @@ export function SettingsDialogBody({
 									title="General"
 									testid="section-general"
 								>
-									<UpdateSettings
-										autoUpdate={record.general?.autoUpdate ?? true}
-										onAutoUpdateChange={(on) =>
-											void write("general", { ...record.general, autoUpdate: on })
-										}
-									/>
+									<UpdateSettings />
 								</SettingsSection>
 							)}
 							{active === "keys" && (

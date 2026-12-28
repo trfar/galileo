@@ -21,7 +21,7 @@
 @custom-variant focus-visible (&:focus-visible:not([data-galileo-mouse-focus]));
 
 /* Standalone web-app safe areas (T0): env() insets are 0 outside a notched
-   standalone shell, so these are no-ops on desktop and in a browser tab. */
+   standalone shell, so these are no-ops in a browser tab. */
 .galileo-safe-top {
 	padding-top: env(safe-area-inset-top, 0px);
 	padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
@@ -31,6 +31,13 @@
 	padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px), var(--galileo-vv-inset, 0px));
 	padding-left: max(0.375rem, env(safe-area-inset-left, 0px));
 	padding-right: max(0.375rem, env(safe-area-inset-right, 0px));
+}
+/* Dock clearance: the bottom inset (safe area + iOS keyboard lift) is
+   reserved OUTSIDE the composer shell, never inside it — inside, it read
+   as dead space below the text on notched phones. --galileo-dock-bottom
+   is the surface's usual bottom padding (pb-5, or pb-4 on the draft). */
+.galileo-dock-safe-bottom {
+	padding-bottom: max(var(--galileo-dock-bottom, 1.25rem), env(safe-area-inset-bottom, 0px), var(--galileo-vv-inset, 0px));
 }
 
 /* Touch targets (T3): coarse pointers get a 44px floor on interactive
@@ -417,6 +424,35 @@ body {
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
+}
+
+/* Mobile Home (viewport < 928px, owner 2026-12-28): the options row
+   sits above the input as one nowrap row — switch left, Model +
+   Thinking right, all content-sized. The Model label truncates first;
+   Thinking never truncates. The dock wrapper reorders StatsBar above
+   the composer shell; the mic lives inside the composer row. */
+@media (max-width: 927.98px) {
+	.galileo-home-dock-mobile { display: flex; flex-direction: column; }
+	.galileo-home-dock-mobile > .galileo-composer-fit { order: 2; }
+	.galileo-home-dock-mobile > [data-attachment-composer] { order: 3; }
+
+	.galileo-composer-mobile-row { flex-wrap: nowrap; gap: 0.5rem; padding-inline: 0.75rem; }
+	/* Model + Thinking left, the Teach/Practice slider right. */
+	.galileo-composer-mobile-row .galileo-composer-leading { flex: none; order: 2; }
+	.galileo-composer-mobile-row .galileo-composer-leading > div { width: auto; flex-wrap: nowrap; }
+	.galileo-composer-mobile-row .galileo-composer-actions { flex: 1 1 auto; gap: 0.5rem; align-items: center; order: 1; }
+	.galileo-composer-mobile-row .galileo-composer-model { flex: 1 1 auto; min-width: 0; flex-direction: row; }
+	.galileo-composer-mobile-row .galileo-composer-model > button:first-of-type { flex: 1 1 auto; min-width: 0; }
+	.galileo-composer-mobile-row .galileo-composer-model > button:first-of-type > span:first-child {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.galileo-composer-mobile-row .galileo-composer-model > [data-testid="stats-thinking"] { flex: none; }
+
+	/* Smaller input text on mobile docks so the placeholder fits on one
+	   line and matches the rest of the UI scale. */
+	.galileo-home-dock-mobile [data-testid="composer"] .galileo-input { font-size: 14px; }
 }
 
 /* The absolute corner is the browser with both panels open: a 50px
@@ -1036,6 +1072,30 @@ blockquote[data-streamdown="blockquote"] { padding-left: var(--galileo-md-quote-
 	animation: settings-pop 150ms ease-out;
 }
 
+/* Settings chrome type (mobile type wave): the reading size is a chat
+   preference, not chrome — row labels follow it only up to a cap, so a
+   24px reading setting never produces 24px labels in a 390px dialog.
+   Inputs stay at 16px on small screens: Safari auto-zooms focused
+   inputs below 16px. Scoped to the settings frames only; chat prose
+   keeps reading --galileo-prose-size untouched. */
+[data-testid="settings-dialog"],
+[data-testid="setup-dialog"],
+[data-testid="prompt-segment-dialog"],
+[data-testid="community-plugin-browser"] {
+	--galileo-settings-label: min(var(--galileo-prose-size), 16px);
+	--galileo-settings-input: 16px;
+}
+
+@media (min-width: 768px) {
+	[data-testid="settings-dialog"],
+	[data-testid="setup-dialog"],
+	[data-testid="prompt-segment-dialog"],
+	[data-testid="community-plugin-browser"] {
+		--galileo-settings-label: min(var(--galileo-prose-size), 19px);
+		--galileo-settings-input: 12px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.settings-dialog-pop {
 		animation: none;
@@ -1066,90 +1126,9 @@ blockquote[data-streamdown="blockquote"] { padding-left: var(--galileo-md-quote-
 	}
 }
 
-/* ─────────────────────────────────────────────────────────────────────────
-   Electron merged chrome (owner, 2026-09-17). The system title bar is
-   hidden (macOS hiddenInset; Windows/Linux hidden + native controls
-   overlay in electron/main.cjs); the app's 60px bands are the drag surface.
-   Everything here is inert in the plain browser — it keys off <html class="galileo-electron">, which
-   SidebarProvider sets after mount when it detects the Electron shell.
-
-   - .galileo-drag        window-drag region — on a dedicated mask div in
-                       home.tsx placed FIRST in the page DOM (the mask
-                       resolves by DOM order, not z-index: no-drag subtracts
-                       only regions added earlier in the tree)
-   - .galileo-no-drag     carve-out for interactive elements inside a drag band
-                       (native interactive elements carve out AUTOMATICALLY —
-                       see the auto carve-out rule below; manual use is for
-                       clickable non-natives only)
-   - .galileo-lights-gutter  the sidebar LH band's traffic-light gutter: lights
-                       end at x≈68, the wordmark starts at 80px (5rem)
-   - .galileo-closed-toggle  same gutter for the sidebar toggle when the sidebar
-                       is closed — the lights are static, the toggle moves
-   ───────────────────────────────────────────────────────────────────────── */
-.galileo-electron .galileo-drag {
-	-webkit-app-region: drag;
-}
-.galileo-electron .galileo-no-drag {
-	-webkit-app-region: no-drag;
-}
-/* THE AUTO CARVE-OUT (owner standardization ruling, 2026-09-29 night):
-   inside a drag band, every NATIVE interactive element is automatically
-   a no-drag island — "draggable anywhere that is not a clickable
-   element" becomes structural, not per-child discipline. TopBar
-   contents can differ arbitrarily; buttons/inputs/links always stay
-   clickable with zero opt-out bookkeeping. Manual .galileo-no-drag remains
-   only for clickable NON-native elements (spans/divs with onClick —
-   e.g. the graph chrome's control column). */
-.galileo-electron .galileo-drag :is(button, input, textarea, select, a, summary, [contenteditable]) {
-	-webkit-app-region: no-drag;
-}
-/* 92px = measured lights' right edge (~75pt) + the lights' own 16px
-   inset from the window edge — comfortable, symmetric air (owner).
-   PHYSICAL-CONSTANT under zoom (owner round 7, 2026-10-05): ⌘±/⌘0 scale
-   every CSS px by the zoomFactor while the native lights never move —
-   so these lengths DIVIDE by --galileo-zoom (published by the renderer from
-   the galileo:zoom IPC) to render at the same physical size at every zoom.
-   The graph button stays glued next to the lights zoomed in; nothing
-   slides under them zoomed out. Default 1 until the first push lands. */
-.galileo-electron {
-	--galileo-zoom: 1;
-}
-.galileo-electron[data-galileo-platform="darwin"] {
-	/* Shared with floating-panel clearance; physical dimensions, before zoom. */
-	--galileo-traffic-lights-width: 92px;
-	--galileo-traffic-lights-height: 60px;
-}
-.galileo-electron[data-galileo-platform="darwin"] .galileo-lights-gutter {
-	padding-left: calc(var(--galileo-traffic-lights-width) / var(--galileo-zoom));
-}
-.galileo-electron[data-galileo-platform="darwin"] .galileo-closed-toggle {
-	margin-left: calc(var(--galileo-traffic-lights-width) / var(--galileo-zoom));
-}
-/* Picker headers have no sidebar-reopen control. Clear only the portion of
-   the physical traffic-light gutter that actually overlaps their pane;
-   an open sidebar already moves the main pane beyond the native buttons. */
-.galileo-electron[data-galileo-platform="darwin"] .galileo-native-window-clearance {
-	padding-left: calc(0.75rem + max(0px, calc(92px / var(--galileo-zoom) - var(--galileo-header-left, 0px))));
-}
-
-/* Windows/Linux Window Controls Overlay: Chromium publishes the usable
-   titlebar rectangle in CSS coordinates (including resize/zoom changes).
-   Reserve the native buttons' actual right-side extent, no fixed width
-   and no second zoom division. The env fallbacks make fullscreen/absent
-   overlay a zero gutter. Keep this independent of .galileo-drag: rename mode
-   still needs to clear the native buttons when dragging is disabled. */
-.galileo-electron:is([data-galileo-platform="win32"], [data-galileo-platform="linux"]) {
-	--galileo-wco-right: max(0px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
-}
-.galileo-electron .galileo-wco-gutter {
-	/* Only the bar's actual overlap with the native controls, never more
-	   than the overlay's width. A transient overflow must not inflate the
-	   padding and feed back into the measured header width. */
-	padding-right: calc(0.75rem + min(var(--galileo-wco-right, 0px), max(0px, calc(var(--galileo-header-right, 100vw) - 100vw + var(--galileo-wco-right, 0px)))));
-}
 /* Panel intent/eligibility changes synchronously. Only explicit Hide/Show
    enables the 200ms width/opacity transition; X, initial
-   opens, resizing, view expiration and desktop suppression never animate.
+   opens, resizing, view expiration never animate.
    The inner pane stays at its real width, right-anchored and clipped only
    during motion, so text does not reflow and WCO chrome stays at the edge. */
 .galileo-right-panel {
@@ -1205,15 +1184,6 @@ blockquote[data-streamdown="blockquote"] { padding-left: var(--galileo-md-quote-
 	margin-left: auto;
 	margin-right: -0.5rem;
 }
-.galileo-electron [data-right-panel-header] > header {
-	padding-right: calc(0.75rem + var(--galileo-wco-right, 0px));
-}
-/* A visible main-column reveal means the companion is absent and the
-   header reaches the window edge. Reserve the full overlay immediately,
-   including the commit before the ResizeObserver updates a former split. */
-.galileo-electron header.galileo-wco-gutter:has(> [data-right-panel-reveal]:not([hidden])) {
-	padding-right: calc(0.75rem + var(--galileo-wco-right, 0px));
-}
 /* Keep a named plugin kind legible until the title reaches its minimum.
    The tag retains a full shrink factor so it can then release all remaining
    overflow without squeezing its icon or the More button. No other bar changes. */
@@ -1235,11 +1205,6 @@ header:has(> [data-right-panel-reveal]:not([hidden])) > [data-top-bar-flow] {
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
 	scrollbar-width: thin;
-}
-/* Scrollbar and nonbutton portions of the genuinely overflowing rail are
-   interactive in Electron too; the ordinary blank drag strip is unchanged. */
-.galileo-electron .galileo-drag:has(> [data-right-panel-reveal]:not([hidden])) > [data-top-bar-flow][data-top-bar-overflow] {
-	-webkit-app-region: no-drag;
 }
 /* A narrow column can leave a top bar shorter than what it holds, and the rest
    runs on under the next panel. The recording sign's Stop stays at the bar's
@@ -1263,12 +1228,6 @@ header.galileo-wco-gutter div:has(> [data-testid="recording-sign"]) {
    graph's deliberately non-wrapping row can overflow its cap at high zoom. */
 .galileo-wco-reveal {
 	margin-right: var(--galileo-wco-right, 0px);
-}
-
-/* A closed graph rail starts below the floating toggle/native lights band.
-   Like the existing light gutter, its physical clearance survives desktop zoom. */
-.galileo-electron[data-galileo-platform="darwin"] .galileo-plugin-graph-closed {
-	top: max(2.75rem, calc(44px / var(--galileo-zoom)));
 }
 
 /* The chrome-less Home keeps its existing graph/chain controls beside the

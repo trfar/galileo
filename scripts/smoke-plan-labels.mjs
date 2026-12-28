@@ -20,7 +20,7 @@
  * - Evidence (screenshots + results.json) stays in the out dir.
  *
  * Fonts the OS lacks fall back to another font; the check still runs on what
- * actually renders. Does not cover the Electron shell.
+ * actually renders. Browser only.
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";

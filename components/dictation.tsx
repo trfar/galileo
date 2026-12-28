@@ -352,8 +352,10 @@ export function useDictation({ append, destination = "primary", disabled = false
 	return { phase, destinationId, toggleFor, finishFor, error, setupRow, levelRef, active: phase !== "idle", toggle, stop, finish, cancel, clearError: () => { setError(null); setSetupRow(null); }, controlRef };
 }
 
-/** The meter is the only live recording feedback. */
-export function DictationBar({ dictation, disabled = false }: { dictation: Dictation; disabled?: boolean }) {
+/** The meter is the only live recording feedback. The "input" variant
+ *  lives inside the composer row (mobile Home): an icon-only mic beside
+ *  the field, replaced by Stop + meter while recording. */
+export function DictationBar({ dictation, disabled = false, variant = "bar" }: { dictation: Dictation; disabled?: boolean; variant?: "bar" | "input" }) {
 	const { phase, error, levelRef, toggle, active, clearError, blocked, setupRow, controlRef } = dictation;
 	const { open: openSettings } = useSettingsDialog();
 	const row = setupRow ?? (error === DICTATION_KEYLESS ? "dictation" : null);
@@ -376,6 +378,17 @@ export function DictationBar({ dictation, disabled = false }: { dictation: Dicta
 		return () => ro.disconnect();
 	}, [active]);
 	if (!active) {
+		if (variant === "input") {
+			return <Hint label={error ?? "Dictate"} action={error ? undefined : "toggle-dictation"} side="top">
+				<button type="button" onClick={() => {
+					if (row) { clearError(); openSettings("keys", row); } else toggle();
+				}} disabled={disabled || blocked} aria-label={error ? `Dictation failed: ${error}` : "Dictate"}
+					data-testid="dictation-toggle" data-dictation-error={error ? "" : undefined}
+					className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-border/50 bg-card/50 text-muted-foreground/70 shadow-lg backdrop-blur transition-colors hover:border-border hover:text-muted-foreground">
+					<MicIcon aria-hidden className={`size-5 shrink-0 ${error ? "text-destructive" : ""}`} />
+				</button>
+			</Hint>;
+		}
 		return <Hint label={error ?? "Dictate"} action={error ? undefined : "toggle-dictation"} side="top">
 			<button type="button" onClick={() => {
 				if (row) { clearError(); openSettings("keys", row); } else toggle();
@@ -389,6 +402,24 @@ export function DictationBar({ dictation, disabled = false }: { dictation: Dicta
 				</span>
 			</button>
 		</Hint>;
+	}
+	if (variant === "input") {
+		return <div className="flex min-w-0 flex-1 items-center gap-2" data-testid="dictation-bar">
+			<Hint label="Stop dictation (Esc)" side="top">
+				<button ref={controlRef} type="button" onClick={toggle} disabled={phase === "stopping"} aria-label="Stop dictation" data-testid="dictation-toggle"
+					className="galileo-dictation-stop flex h-10 shrink-0 items-center gap-1.5 rounded-[10px] bg-destructive/10 px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/20">
+					{phase === "stopping" ? <Loader2Icon aria-hidden className="size-4 animate-spin" /> : <>
+						<MicIcon aria-hidden className="galileo-dictation-stop-mic size-4" />
+						<SquareIcon aria-hidden className="galileo-dictation-stop-square hidden size-4" fill="currentColor" />
+					</>}
+					<span className="galileo-dictation-stop-label">Stop</span>
+				</button>
+			</Hint>
+			<span className="galileo-dictation-recording-dot size-1.5 shrink-0 animate-pulse rounded-full bg-destructive" aria-hidden />
+			<div ref={meterRef} className="flex h-4 min-w-0 flex-1 items-center gap-[2px]" data-testid="dictation-meter">
+				{levels.slice(-cellCount).map((v, i) => <span key={i} className="min-w-0 flex-1 rounded-full bg-foreground/40" style={{ height: `${2 + Math.round(v * 14)}px` }} />)}
+			</div>
+		</div>;
 	}
 	return <div className="flex w-full min-w-0 items-center gap-2" data-testid="dictation-bar">
 		<Hint label="Stop dictation (Esc)" side="top">

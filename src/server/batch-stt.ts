@@ -4,7 +4,7 @@ import {
 import { normalizeBaseUrl, type DictationSettings } from "../core/settings.ts";
 import { resolveSettings } from "../core/settings-resolution.ts";
 import { readSettings } from "../store/settings.ts";
-import { apiRequestRefusal } from "./desktop-access.ts";
+import { apiRequestRefusal } from "./browser-access.ts";
 import { customSttKey } from "./custom-stt-key.ts";
 import { keyValue } from "./keys.ts";
 import { transcribeParakeet } from "./local-stt/http.ts";

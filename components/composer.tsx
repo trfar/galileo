@@ -9,6 +9,7 @@ import { useOptionalInteractionLayers } from "./interaction-layers";
 import { isInteractionScopeEligible } from "./plugin-input-focus";
 import { useEnterSubmits } from "./enter-submits";
 import { LearnerImageStrip, useLearnerImageClipboard, type LearnerImageClipboard } from "./learner-image-clipboard";
+import { DictationBar, type Dictation } from "@/components/dictation";
 import type { CaptureClipboardSubmission } from "./plugin-submission-adapters";
 
 /**
@@ -131,6 +132,8 @@ export function Composer({
 	fileInsertion = true,
 	clipboard,
 	mainAction = true,
+	dictation,
+	dictationDisabled = false,
 }: {
 	busy: boolean;
 	value: string;
@@ -168,6 +171,10 @@ export function Composer({
 	clipboard?: LearnerImageClipboard | false;
 	/** Whether Enter from elsewhere on the page sends from this composer. */
 	mainAction?: boolean;
+	/** Mobile Home: the mic lives inside this row (idle) and replaces it
+	 *  while recording. Absent on every other surface. */
+	dictation?: Dictation;
+	dictationDisabled?: boolean;
 }) {
 	const controller = useOptionalInteractionLayers();
 	const local = useLearnerImageClipboard(clipboard === undefined && !starting);
@@ -195,13 +202,18 @@ export function Composer({
 			data-testid="composer"
 			aria-busy={starting || undefined}
 			inert={starting || undefined}
-			className="galileo-safe-bottom flex flex-col gap-1.5 p-1.5"
+			className="flex flex-col gap-1.5 p-1.5"
 			onSubmit={(e) => {
 				e.preventDefault();
 				act();
 			}}
 		>
 			{images && <LearnerImageStrip clipboard={images} />}
+			{dictation?.active ? (
+				<div className="flex items-center gap-1.5" onKeyDown={(e) => { if (e.key === "Escape" && onEscape) onEscape(); }}>
+					<DictationBar variant="input" dictation={dictation} disabled={dictationDisabled} />
+				</div>
+			) : (
 			<div className="flex items-end gap-1.5">
 			<PathInput
 				ref={editorRef}
@@ -235,7 +247,8 @@ export function Composer({
 				autoFocus={autoFocus}
 				className="field-sizing-content galileo-input max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground"
 			/>
-			<AttachFilesButton editorRef={editorRef} />
+			<AttachFilesButton onPickImages={images ? (files) => images.addFiles(files) : undefined} />
+			{dictation && <DictationBar variant="input" dictation={dictation} disabled={dictationDisabled} />}
 			{/* The button follows the text (owner report 2026-10-03): while
 				 a turn runs WITH text typed it stays the SEND affordance
 				 (click = steer — steering must be clickable, not Enter-only);
@@ -276,6 +289,7 @@ export function Composer({
 					</button>
 				)}
 			</div>
+			)}
 		</form>
 	);
 }

@@ -41,14 +41,14 @@ The fix is developed privately in a GitHub security advisory. We will keep you u
 
 ## Supported versions
 
-Only the latest release receives security fixes. The desktop app updates itself, so fixes reach users through a new release. If you run from source, update to the latest `main` or the latest release tag.
+Only the latest release receives security fixes. Update to the latest release (or, if you run from source, the latest `main` or release tag).
 
 ## Scope
 
 In scope:
 
-- the desktop app (Electron shell, window, and IPC);
-- the local API server, whether started by the desktop app or run from source;
+- the local API server;
+- the web UI;
 - the agent and its tools, including prompt injection from web pages, PDFs, or other content that leads to reading, changing, or sending your data;
 - rendered content such as demos, figures, and markdown;
 - the update and release pipeline;

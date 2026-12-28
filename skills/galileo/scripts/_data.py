@@ -32,28 +32,18 @@ class DataError(Exception):
 
 
 def data_root(override: str | None = None) -> Path:
-    """Resolve an explicit data directory or the normal desktop location.
+    """Resolve an explicit data directory, $GALILEO_DATA_DIR, or ./data.
 
-    Never create a missing directory or try a different installation. For a
-    development copy or an app launched with GALILEO_DATA_DIR, pass --data-dir.
+    Never create a missing directory. Pass --data-dir for another copy.
     """
     if override is not None:
         root = Path(override).expanduser()
-    elif sys.platform == "darwin":
-        root = Path.home() / "Library" / "Application Support" / "Galileo" / "data"
-    elif sys.platform == "win32":
-        roaming = os.environ.get("APPDATA")
-        if not roaming:
-            raise DataError("APPDATA is not set; specify the learning data folder with --data-dir.")
-        root = Path(roaming) / "Galileo" / "data"
-    elif sys.platform.startswith("linux"):
-        configured = os.environ.get("XDG_CONFIG_HOME")
-        base = Path(configured) if configured else Path.home() / ".config"
-        if configured and not base.is_absolute():
-            raise DataError("XDG_CONFIG_HOME is relative; specify an absolute --data-dir instead.")
-        root = base / "Galileo" / "data"
+    elif os.environ.get("GALILEO_DATA_DIR"):
+        root = Path(os.environ["GALILEO_DATA_DIR"]).expanduser()
+    elif Path("data").is_dir():
+        root = Path("data")
     else:
-        raise DataError("Unknown desktop data location on this OS; specify --data-dir.")
+        raise DataError("No data folder found. Set GALILEO_DATA_DIR or pass --data-dir.")
     try:
         root = root.resolve()
         if not root.is_dir():
@@ -130,7 +120,7 @@ def read_chat(root: Path, session_id: str) -> dict[str, Any]:
 
 def add_common_arguments(parser: argparse.ArgumentParser) -> None:
     """Common CLI options precede the subcommand, as shown in SKILL.md."""
-    parser.add_argument("--data-dir", metavar="PATH", help="Galileo data root (contains chats/ and/or graph/); default: normal desktop location")
+    parser.add_argument("--data-dir", metavar="PATH", help="Galileo data root (contains chats/ and/or graph/); default: $GALILEO_DATA_DIR or ./data")
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown", help="Output format (default: markdown)")
 
 

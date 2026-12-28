@@ -18,9 +18,8 @@
  *   not per-child discipline; manual galileo-no-drag is only for clickable
  *   non-natives (spans/divs with onClick).
  * - select-none — dragging never highlights the title.
- * - SidebarToggle FIRST — the sidebar reopen when closed, with its
- *   Electron traffic-light gutter (galileo-closed-toggle). Host knowledge
- *   pickers omit the action and reserve only the overlapping native gutter.
+ * - SidebarToggle FIRST — the sidebar reopen when closed. Host knowledge
+ *   pickers omit the action.
  * - border-b border-border px-3, gap-3 rhythm.
  *
  * The consumer brings the title (font-title text-3xl tracking-tight) and
@@ -92,9 +91,8 @@ export function TopBar({
 		if (rail) mutations?.observe(rail, { childList: true });
 		window.addEventListener("resize", measure);
 		window.addEventListener("scroll", measure, true);
-		const offZoom = window.galileo?.onZoom?.(measure);
 		return () => {
-			observer?.disconnect(); mutations?.disconnect(); offZoom?.();
+			observer?.disconnect(); mutations?.disconnect();
 			window.removeEventListener("resize", measure);
 			window.removeEventListener("scroll", measure, true);
 		};

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname, useRouter } from "@/lib/navigation";
 import { SurfaceRegion, usePageSurfaceBoundary, useSurfaceChromeStyle } from "./plugin-surfaces";
 import { RightPanelRegion, RightPanelRevealButton } from "./right-panel";
@@ -153,6 +153,16 @@ export function DraftShell({
 	// buffer — Enter must reach the finish-first send, not be gated out by
 	// an empty textarea. Nothing said → the send no-ops.
 	const canSend = text.trim().length > 0 || dictation.active;
+	// Mobile dock layout (viewport < SIDEBAR_AUTOCLOSE, 928px): same as
+	// Home — options above the input, mic inside the composer row.
+	const [mobile, setMobile] = useState(false);
+	useEffect(() => {
+		const mq = window.matchMedia("(max-width: 927.98px)");
+		const update = () => setMobile(mq.matches);
+		update();
+		mq.addEventListener("change", update);
+		return () => mq.removeEventListener("change", update);
+	}, []);
 	/* FINISH DICTATION FIRST (owner, 2026-10-01): stop the run, let the
 	 * last finals land through onChange, THEN call the parent's send —
 	 * which reads its REF mirror, so the post-await timing of React's
@@ -212,8 +222,8 @@ export function DraftShell({
 							</ConversationContent>
 						</Conversation>
 						<div className="h-24 bg-gradient-to-t from-background via-background/85 to-transparent" />
-						<div className="bg-background pb-4">
-							<div className={DOCK}>
+						<div className="galileo-dock-safe-bottom bg-background" style={{ "--galileo-dock-bottom": "1rem" } as CSSProperties}>
+							<div className={`${DOCK}${mobile ? " galileo-home-dock-mobile" : ""}`}>
 								<ComposerActions
 									picker={(picks.length > 0 || graphPicks) && (
 										<NodePickerControl count={picks.length} onOpen={onOpenPicker} onClear={onClearPicks} />
@@ -235,6 +245,8 @@ export function DraftShell({
 										onSend={handleSend}
 										onStop={() => {}}
 										canSend={canSend}
+										dictation={mobile ? dictation : undefined}
+										dictationDisabled={busy}
 										inputRef={composerInputRef}
 										autoFocus
 										onEscape={dictation.active ? dictation.cancel : undefined}
@@ -242,12 +254,13 @@ export function DraftShell({
 										// input (owner refinement round, 2026-09-24) — no lesson has
 										// started yet, so the composer must not read like one is in
 										// flight.
-										placeholder={mode === "free" ? "Ask anything…" : mode === "practice" ? "What do you want to practice?" : "What do you want to learn?"}
+										placeholder={mode === "free" ? "Ask anything…" : mode === "practice" ? (mobile ? "What to practice?" : "What do you want to practice?") : (mobile ? "What to learn?" : "What do you want to learn?")}
 									/>
 								</div>
 								)}
 								<StatsBar
-									dictationSlot={<DictationBar dictation={dictation} disabled={busy} />}
+									dictationSlot={mobile ? undefined : <DictationBar dictation={dictation} disabled={busy} />}
+									mobileRow={mobile}
 									turns={[]}
 								/>
 							</div>

@@ -7,8 +7,7 @@ the matching source/build's API v1.
 ## Boundaries and ownership
 
 Plugins are trusted local code. Backends execute cooperatively in the existing Node
-server; frontends execute in the application page, not an untrusted iframe. Electron
-renderer isolation and desktop HTTP credential boundaries remain in force, but the
+server; frontends execute in the application page, not an untrusted iframe. The
 plugin API is not a filesystem/network sandbox or resource-isolation guarantee.
 
 The host owns package identity/compatibility, enable state, lifetimes, native session
@@ -76,7 +75,7 @@ Code/data locations are explicit:
 
 `core-plugins.json` selects Flashcards, Coding Questions, Drawing Pad, Rich Code Blocks and Session Notes.
 `plugins:build-core` builds/stages those packages, assets and licenses before supported
-web/desktop dev and production builds. UI Showcase stays a developer example. Staging
+web dev and production builds. UI Showcase stays a developer example. Staging
 validates before replacing old generated output; failed builds preserve the previous
 staged tree. `build-server.mjs` requires the exact catalog, copies built core packages
 and removes the exact traced standalone-root `plugins/` authoring tree. It never removes
@@ -88,9 +87,8 @@ remain reserved when a package is missing/corrupt; community collisions are skip
 reported separately without changing files or blocking the legitimate core package.
 Shared corrupt enable metadata is refused rather than overwritten.
 
-Electron sets `GALILEO_DATA_DIR` to `<Electron userData>/data`; on macOS this is
-`~/Library/Application Support/Galileo/data/`. Ordinary development defaults to
-repository `data/`. Backend activation and disabled-package task recovery use the same
+The learning-data directory defaults to repository `data/`; set `GALILEO_DATA_DIR`
+to relocate it (the Docker image mounts it at `/data`). Backend activation and disabled-package task recovery use the same
 origin-aware writable path resolver; neither falls back to old community copies of core
 data. Recovery never executes plugin code or creates missing data directories.
 Catalog staging folders (`.catalog-stage-*`) are excluded from plugin discovery and
@@ -318,7 +316,7 @@ factory through the active frontend lifecycle and mounts fresh. Ad hoc `openSide
 entries are for one-off content that should disappear with the page. Bounded host layout
 preferences store per-view identities/order/selection/visibility/width and native dock
 references, not mounts, drafts or other content. The renderer uses browser localStorage
-on the web and trusted IPC to the stable desktop profile in Electron. The preference is
+in browser localStorage. The preference is
 neither a plugin prop nor a learning-data record. See the
 [authoring guide](plugin-authoring.md#right-panel) and
 [right-panel contract](plugin-session-extension-contract.md#9-public-right-panel-contract).
@@ -461,8 +459,8 @@ Maintain tests at each actual boundary:
 - Complete generated API-reference coverage and canonical official-source export fidelity.
 
 Run root tests/typecheck/lint and relevant plugin tests. Production checks additionally
-needs a clean-checkout build, curated standalone/privacy audit and isolated packaged
-runtime/browser checks; passing component fixtures is not packaged-app proof. Use
+needs a clean-checkout build, curated standalone/privacy audit and isolated
+runtime/browser checks; passing component fixtures is not production proof. Use
 throwaway learner/auth directories and loopback providers rather than live accounts or
 replacing the installed app. Relevant tools include `build-plugin-types.mjs`,
 `build-server.mjs` and `smoke-server.mjs` under `scripts/`.

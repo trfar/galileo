@@ -9,7 +9,7 @@ import { fuzzyScore } from "@/src/core";
 export function SearchMenuList<T>({
 	items, itemKey, searchTerms, compare, prioritize, isSelected, onPick, renderItem,
 	searchTestid, listTestid, optionTestid, placeholder, ariaLabel, loading, empty, emptyAction,
-	disabled = false,
+	disabled = false, noSearch = false,
 }: {
 	items: readonly T[] | undefined;
 	itemKey: (item: T) => string;
@@ -33,6 +33,8 @@ export function SearchMenuList<T>({
 	 *  caller can return focus to search without a native Tab traversal. */
 	emptyAction?: (buttonRef: RefObject<HTMLButtonElement | null>, focusSearch: () => void) => ReactNode;
 	disabled?: boolean;
+	/** Models only: no search field — the full list, scrolled through. */
+	noSearch?: boolean;
 }) {
 	const [query, setQuery] = useState("");
 	const [menuIdx, setMenuIdx] = useState<number | null>(null);
@@ -41,7 +43,7 @@ export function SearchMenuList<T>({
 	const listRef = useRef<HTMLUListElement>(null);
 	const focusSearch = () => searchRef.current?.focus();
 
-	useEffect(() => { searchRef.current?.focus(); }, []);
+	useEffect(() => { if (!noSearch) searchRef.current?.focus(); }, [noSearch]);
 	useEffect(() => {
 		if (menuIdx === null) return;
 		listRef.current?.querySelector(`[data-idx="${menuIdx}"]`)?.scrollIntoView({ block: "nearest" });
@@ -57,6 +59,27 @@ export function SearchMenuList<T>({
 				(compare?.(a.item, b.item) ?? 0),
 		)
 		.map(({ item }) => item);
+
+	if (noSearch) {
+		const all = [...(items ?? [])].sort(
+			(a, b) => (prioritize ? Number(prioritize(b)) - Number(prioritize(a)) : 0) || (compare?.(a, b) ?? 0),
+		);
+		return <>
+			{!items && loading && <div className="px-2 py-3 text-center text-muted-foreground">{loading}</div>}
+			{items && all.length === 0 && <div className="px-2 py-3 text-center text-muted-foreground">{empty}{!disabled && emptyAction?.(emptyActionRef, () => {})}</div>}
+			<ul data-testid={listTestid} className="flex max-h-72 flex-col overflow-y-auto px-1">
+				{all.map((item) => <li key={itemKey(item)}>
+					<button
+						type="button"
+						data-testid={optionTestid(item)}
+						disabled={disabled}
+						onClick={() => onPick(item)}
+						className={`flex w-full flex-col gap-0.5 rounded-lg px-2 py-3 text-left md:py-1.5 outline-none transition-colors hover:bg-muted${isSelected(item) ? " bg-muted/60" : ""}`}
+					>{renderItem(item)}</button>
+				</li>)}
+			</ul>
+		</>;
+	}
 
 	return <>
 		<input

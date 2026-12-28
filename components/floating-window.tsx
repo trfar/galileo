@@ -13,15 +13,7 @@ function windowControlsOverlay(win: Window) {
 
 export function floatingViewport(win: Window, avoidWindowControls: boolean): FloatingViewport {
 	const viewport: FloatingViewport = { width: win.innerWidth, height: win.innerHeight };
-	const root = win.document.documentElement;
-	if (root.classList.contains("galileo-electron") && root.dataset.galileoPlatform === "darwin") {
-		const css = win.getComputedStyle(root);
-		const zoom = Number.parseFloat(css.getPropertyValue("--galileo-zoom")) || 1;
-		const width = Number.parseFloat(css.getPropertyValue("--galileo-traffic-lights-width")) / zoom;
-		const height = Number.parseFloat(css.getPropertyValue("--galileo-traffic-lights-height")) / zoom;
-		if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) viewport.trafficLights = { width, height };
-	}
-	if (avoidWindowControls && root.classList.contains("galileo-electron")) {
+	if (avoidWindowControls) {
 		const overlay = windowControlsOverlay(win);
 		const area = overlay?.visible ? overlay.getTitlebarAreaRect() : undefined;
 		if (area && area.height > 0 && area.right < viewport.width) viewport.windowControls = { width: viewport.width - area.right, height: area.bottom };

@@ -76,7 +76,7 @@ export function SettingsRow({
 	return (
 		<div data-testid={testid} className={cn("flex flex-col items-stretch gap-2 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4", dimmed && "opacity-40")}>
 			<span className="min-w-0 w-full sm:w-auto">
-				<span className="block font-prose text-(length:--galileo-prose-size)">{label}</span>
+				<span className="block font-prose text-(length:--galileo-settings-label)">{label}</span>
 				{hint && <span className="block text-xs text-muted-foreground/70">{hint}</span>}
 			</span>
 			<div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">{children}</div>
@@ -284,7 +284,7 @@ export function SettingsSlider({ label, min, max, step, value, display, onChange
 	disabled?: boolean;
 }) {
 	return <label className={`flex flex-col gap-1${disabled ? " opacity-40" : ""}`}>
-		<span className="flex items-center justify-between text-[11px] text-muted-foreground">
+		<span className="flex items-center justify-between text-xs text-muted-foreground">
 			{showLabel && label}<span className="tabular-nums">{display ?? value}</span>
 		</span>
 		<input type="range" aria-label={label} min={min} max={max} step={step} value={value} disabled={disabled}
@@ -390,7 +390,7 @@ export function CommitInput({
 					e.currentTarget.blur();
 				}
 			}}
-			className="h-11 w-full min-w-0 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground outline-none placeholder:text-muted-foreground/60 sm:h-7 sm:w-40"
+			className="h-11 w-full min-w-0 rounded-sm border border-border bg-background px-2 font-ui text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 sm:h-7 sm:w-40"
 		/>
 	);
 }

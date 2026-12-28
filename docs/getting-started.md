@@ -1,6 +1,6 @@
 # Getting started
 
-Download Galileo from [galileo.ai](https://galileo.ai) or [GitHub Releases](https://github.com/trfar/galileo/releases). For running from source, see [Development](development.md).
+Run Galileo with Docker (see the [README](../README.md#run-it-with-docker)) or from source. For running from source, see [Development](development.md).
 
 ## Connect models
 
@@ -30,7 +30,7 @@ Choose **Practice** for problems rather than a lesson. Start from selected graph
 
 Sessions are saved locally, including earlier messages when context is compacted. The [keyboard guide](keyboard.md) covers submission, focus, question controls, and cancellation.
 
-To save a readable transcript, right-click a teaching or practice session in the sidebar and choose **Export as Markdown**. The export includes recorded learner answers, thinking (including reading notes and practice working), offered and selected question options (and any written Other answer), self-reported confidence when available, and the correct options, explanations, or reference answers revealed after submission. Session and message times use the server's local time zone (your machine in the desktop app), with a numeric UTC offset and seconds precision. It does not include model reasoning, image attachments, or separate side-question conversations. Option letters and chosen or correct markers stay inline with ordinary text. They appear above labels that begin with a blank line, a pipe (`|`), or a Markdown block such as a code block, a table, or a footnote definition. They also appear above a label if adding the markers inline would turn its text into a table. Older sessions may not have all these fields. Review the transcript for private information before sharing it.
+To save a readable transcript, right-click a teaching or practice session in the sidebar and choose **Export as Markdown**. The export includes recorded learner answers, thinking (including reading notes and practice working), offered and selected question options (and any written Other answer), self-reported confidence when available, and the correct options, explanations, or reference answers revealed after submission. Session and message times use the server's local time zone (the machine running Galileo), with a numeric UTC offset and seconds precision. It does not include model reasoning, image attachments, or separate side-question conversations. Option letters and chosen or correct markers stay inline with ordinary text. They appear above labels that begin with a blank line, a pipe (`|`), or a Markdown block such as a code block, a table, or a footnote definition. They also appear above a label if adding the markers inline would turn its text into a table. Older sessions may not have all these fields. Review the transcript for private information before sharing it.
 
 ## Dictation
 
@@ -48,7 +48,7 @@ Use the microphone or **Mod+D** to start and stop. Review the text before sendin
 
 ## Use local files in a session
 
-In the desktop app, use the paperclip's **Files** or **Folder** choice, or drag files/folders into the content area, to insert their local paths. Files supports any file type and multiple selections; Folder attaches one directory path, including an empty folder, without expanding or reading its contents. Newly picked or dropped known folders get a trailing directory separator so their Folder icon survives saved messages and reloads; files stay unchanged. Older unmarked paths are not retrospectively classified. The agent can then locate/read supported content on the machine running Galileo under the existing file-access guards; attaching a path does not grant permissions. This is **not an upload**: originals stay where they are. Ordinary browsers cannot expose these local paths through the picker or drag-and-drop; you can paste a full path instead.
+Paste a full local path into a message to attach a file or folder. The agent can then locate/read supported content on the machine running Galileo under the existing file-access guards; attaching a path does not grant permissions. This is **not an upload**: originals stay where they are. Browsers cannot expose these local paths through a picker or drag-and-drop, so pasting the path is the way in.
 
 When the teacher reads an image, open its **READ** trace to see a small preview once the result is saved. Click the preview to open the same full-size viewer used for pasted images. After clicking the READ trace, with its summary focused, use Down and Up to move between the summary and previews, then Enter or Space to open a focused preview. Close the viewer with **Esc** or its X. This works in older chats that already have stored image attachments, even if the original files have moved.
 
@@ -72,13 +72,7 @@ The graph stores propositions and reasoning chains with source provenance, **not
 
 ## Data, privacy, and usage
 
-Chats, graph records, settings, and credentials live on your machine. Packaged desktop data normally lives under:
-
-| OS | Learning-data folder |
-| --- | --- |
-| macOS | `~/Library/Application Support/Galileo/data` |
-| Windows | `%APPDATA%\Galileo\data` |
-| Linux | `$XDG_CONFIG_HOME/Galileo/data`, or `~/.config/Galileo/data` |
+Chats, graph records, settings, and credentials live on your machine. By default the learning-data folder is `data/` in the repository checkout; set `GALILEO_DATA_DIR` to relocate it (the Docker image mounts it at `/data`).
 
 API-key files sit beside `data`, not inside it. They are plaintext with restrictive file permissions, not an encrypted vault. Keep complete profiles private; do not share credential files or raw debug captures in bug reports.
 
@@ -86,4 +80,4 @@ API-key files sit beside `data`, not inside it. They are plaintext with restrict
 
 Click the context/cost row beneath the composer for Session stats. Dollar figures estimate known API costs; CLI and custom-endpoint usage are not treated as free. See [context, caching, and costs](compaction-accounting.md) for the details.
 
-Packaged apps support updates under **Settings → General**. Development builds do not run the updater. Report problems through [GitHub Issues](https://github.com/trfar/galileo/issues), with reproduction steps and the app/OS version rather than private learning records or keys.
+Report problems through [GitHub Issues](https://github.com/trfar/galileo/issues), with reproduction steps and the app/OS version rather than private learning records or keys.

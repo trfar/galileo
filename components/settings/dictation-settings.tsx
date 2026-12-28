@@ -82,7 +82,7 @@ export function GroqDictationModelSetting() {
 }
 
 const actionClass = "shrink-0 rounded-sm border border-border px-3 py-2.5 text-xs hover:border-muted-foreground disabled:opacity-40 sm:px-2 sm:py-1";
-const inputClass = "min-w-0 w-full rounded-sm border border-border bg-background px-2 py-2.5 text-xs sm:w-48 sm:max-w-[65%] sm:py-1";
+const inputClass = "min-w-0 w-full rounded-sm border border-border bg-background px-2 py-2.5 text-(length:--galileo-settings-input) sm:w-48 sm:max-w-[65%] sm:py-1";
 function mb(bytes: number) { return `${Math.round(bytes / 1_000_000)} MB`; }
 
 export function ParakeetDictationSettings() {
@@ -139,7 +139,7 @@ export function ParakeetDictationSettings() {
 		</SettingsRow>
 		{model?.state === "downloading" && <progress aria-label="Speech model download" className="h-1 w-full" max={model.totalBytes} value={model.receivedBytes} />}
 		<SettingsRow label="Dictation language" hint="25 European languages"><span className="text-xs text-muted-foreground">Automatic</span></SettingsRow>
-		<p className="text-[11px] text-muted-foreground/70">Audio is processed on the machine running Galileo, without a cloud transcription service.</p>
+		<p className="text-xs text-muted-foreground/70">Audio is processed on the machine running Galileo, without a cloud transcription service.</p>
 		{(error || (model?.state === "missing" && model.error)) && <p role="alert" className="text-xs text-destructive">{error || (model?.state === "missing" && model.error)}</p>}
 	</>;
 }
@@ -230,7 +230,7 @@ export function CustomDictationSettings({ shown, expanded, onToggle, onFold }: {
 		<button ref={triggerRef} type="button" data-testid="dictation-custom-editor-toggle" aria-expanded={editing} onClick={onToggle}
 			className="flex w-full flex-wrap items-center justify-between gap-2 gap-x-3 rounded-sm px-1 py-3 text-left text-xs transition-colors hover:bg-accent/50 md:py-1.5">
 			<span className="font-ui text-foreground">Transcription server</span>
-			<span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground sm:max-w-[60%] sm:flex-none">{savedUrl || "Not configured"}</span>
+			<span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground sm:max-w-[60%] sm:flex-none">{savedUrl || "Not configured"}</span>
 		</button>
 		{editing && <div data-testid="dictation-custom-editor" className="flex flex-col gap-2">
 			<SettingsRow label="Base URL" hint="OpenAI-compatible API base, including /v1 if required">
@@ -250,7 +250,7 @@ export function CustomDictationSettings({ shown, expanded, onToggle, onFold }: {
 				</div>
 			</>}
 			<div className="flex justify-end"><button type="button" className={actionClass} disabled={locked} onClick={cancel}>Cancel</button></div>
-			<p className="text-[11px] text-muted-foreground/70">Audio is sent to this server. Localhost refers to the machine running Galileo.</p>
+			<p className="text-xs text-muted-foreground/70">Audio is sent to this server. Localhost refers to the machine running Galileo.</p>
 			{error && <p role="alert" className="text-xs text-destructive">{error}</p>}
 		</div>}
 	</div>;

@@ -519,47 +519,23 @@ await runPackagedProof(async ({ page, api, base, fixture, evidence, screenshot }
   evidence.assertions.push("Actual model/thinking and contextual knowledge picker update plugin-local values; gallery-origin picker fills only main-pane view and leaves sidebar interactive. Two controlled select/deselect/Clear/reselect cycles retain overlay/search/checkbox DOM and the native 2-nodes/1-chain pill; Done/reopen/Escape retain selection, trigger Clear empties it. No automated source editing.");
 
   evidence.stage = 'knowledge origin scopes';
-  const nativeEnvironment = await page.evaluate(() => ({ className: document.documentElement.className, platform: document.documentElement.getAttribute('data-galileo-platform'), style: document.documentElement.getAttribute('style') }));
-  const sidebarOpen = () => page.$eval('aside', node => node.getBoundingClientRect().width > 1);
-  const setSidebar = async open => {
-    if ((await sidebarOpen()) !== open) await chord('b');
-    await page.waitForFunction(open => open ? document.querySelector('aside').getBoundingClientRect().width > 250 : document.querySelector('aside').getBoundingClientRect().width < 1, {}, open);
-    await page.waitForFunction(() => document.querySelector('aside').getAnimations().every(animation => animation.playState !== 'running'));
-    await settlePaint();
-  };
-  const setNativeEnvironment = ({ platform, zoom, right = 0 }) => page.evaluate(({ platform, zoom, right }) => {
-    const root = document.documentElement; root.classList.add('galileo-electron'); root.dataset.galileoPlatform = platform;
-    root.style.setProperty('--galileo-zoom', String(zoom));
-    if (right) root.style.setProperty('--galileo-wco-right', `${right}px`); else root.style.removeProperty('--galileo-wco-right');
-  }, { platform, zoom, right });
-  for (const simulation of [{ platform: 'darwin', zoom: 1 }, { platform: 'darwin', zoom: 1.5 }, { platform: 'win32', zoom: 1.5, right: 138 }, { platform: 'linux', zoom: 1.5, right: 138 }]) {
-    await setNativeEnvironment(simulation);
-    for (const open of [true, false]) {
-      await setSidebar(open);
-      const before = await page.$eval('aside', node => node.getBoundingClientRect().width);
-      await page.locator(`${example('knowledge-picker')} [data-testid="practice-props-chip"]`).click();
-      await page.waitForSelector(knowledge, { visible: true });
-      const geometry = await knowledgeGeometry('main', `simulated ${simulation.platform}/zoom ${simulation.zoom}/sidebar ${open ? 'open' : 'closed'}`);
-      if (simulation.platform === 'darwin' && !open) assert.ok(geometry.counts.x >= 92 / simulation.zoom - 1, 'Closed-sidebar picker counts clear simulated macOS traffic-light area at published zoom');
-      if (simulation.right) assert.ok(geometry.header.right - geometry.close.right >= simulation.right + 10, 'Right controls clear simulated native window-controls area without double zoom division');
-      assert.ok(Math.abs(geometry.sidebar.width - before) <= 1, 'Opening a picker must not change background sidebar state');
-      await closeKnowledge();
-    }
+  for (const open of [true, false]) {
+    await setSidebar(open);
+    const before = await page.$eval('aside', node => node.getBoundingClientRect().width);
+    await page.locator(`${example('knowledge-picker')} [data-testid="practice-props-chip"]`).click();
+    await page.waitForSelector(knowledge, { visible: true });
+    const geometry = await knowledgeGeometry('main', `sidebar ${open ? 'open' : 'closed'}`);
+    assert.ok(Math.abs(geometry.sidebar.width - before) <= 1, 'Opening a picker must not change background sidebar state');
+    await closeKnowledge();
   }
-  evidence.windowControlCss = await page.evaluate(() => {
-    const found = []; const visit = rules => { for (const rule of rules) { if (rule.cssRules) visit(rule.cssRules); if (rule.cssText?.includes('--galileo-wco-right')) found.push(rule.cssText); } };
-    for (const sheet of document.styleSheets) { try { visit(sheet.cssRules); } catch {} } return found;
-  });
-  assert.ok(evidence.windowControlCss.some(rule => /--galileo-wco-right/.test(rule) && /env\(titlebar-area-x/.test(rule) && /env\(titlebar-area-width/.test(rule) && !/--galileo-zoom/.test(rule)), 'Loaded product CSS preserves native env() window-control math without another zoom division');
-  await page.evaluate(saved => { const root = document.documentElement; root.className = saved.className; if (saved.platform === null) root.removeAttribute('data-galileo-platform'); else root.setAttribute('data-galileo-platform', saved.platform); if (saved.style === null) root.removeAttribute('style'); else root.setAttribute('style', saved.style); }, nativeEnvironment);
   await setSidebar(true);
   await page.locator(`${example('knowledge-picker')} [data-testid="practice-props-chip"]`).click(); await page.waitForSelector(knowledge, { visible: true });
   await openFixtureSession();
   await page.waitForSelector(knowledge, { hidden: true }); await page.waitForSelector('[data-plugin-knowledge-picker-pane]', { hidden: true });
   await openGallery();
   evidence.contextRouteExpiry = true;
-  evidence.notExercised = ['No visible production control opens a newer surface over an already open main-pane picker. Reverse programmatic ordering belongs to the separately owned host integration test; this browser proof does not invent a hidden-control user path.', 'Window-controls cases simulate published native CSS environment/zoom contracts, not actual Windows/Linux OS chrome.', 'No microphone recording or OS IME testing.'];
-  evidence.assertions.push('Contextual picker bounds follow actual open/closed sidebar; simulated macOS zoom gutters and Windows/Linux right window-controls clearance pass. Simulation checks CSS geometry only—not physical Windows/Linux OS buttons. Picker never toggles background sidebar, Done has no icon, and real sidebar session navigation expires the open picker.');
+  evidence.notExercised = ['No visible production control opens a newer surface over an already open main-pane picker. Reverse programmatic ordering belongs to the separately owned host integration test; this browser proof does not invent a hidden-control user path.', 'No microphone recording or OS IME testing.'];
+  evidence.assertions.push('Contextual picker bounds follow actual open/closed sidebar. Picker never toggles background sidebar, Done has no icon, and real sidebar session navigation expires the open picker.');
 
   evidence.stage = "local composers and idle dictation";
   const composition = await page.$eval(example('standard-composer'), root => {

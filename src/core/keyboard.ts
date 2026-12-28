@@ -12,7 +12,6 @@
  *   its own Esc) → dictation stop → abort in-flight turn.
  * - The key map persists overrides in localStorage (`galileo:keymap`, overrides
  *   only) merged over DEFAULT_BINDINGS — the settings wave adds the editor.
- *   The desktop app also keeps them in a device file (saved-shortcuts.ts).
  *
  * Binding strings are normalized, cross-platform:
  *   "alt+d"    — alt = Alt/Option on every platform (left or right);

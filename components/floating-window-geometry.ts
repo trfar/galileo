@@ -1,9 +1,7 @@
 /** Shared viewport geometry for dragged and resized host companions. */
 export type FloatingViewport = {
 	width: number; height: number;
-	/** CSS-coordinate dimensions, already divided by Electron's zoom. */
-	trafficLights?: { width: number; height: number };
-	/** Right-hand controls in Electron's Window Controls Overlay. */
+	/** Right-hand controls in the browser's Window Controls Overlay. */
 	windowControls?: { width: number; height: number };
 };
 
@@ -21,23 +19,18 @@ export interface FloatingPlacement {
 /** A full-width panel cannot sit beside the native controls, so leave
  * enough vertical room to fit below them, even after a window shrink. */
 export function fitFloatingHeight(height: number, width: number, viewport: FloatingViewport): number {
-	const corner = viewport.trafficLights ?? viewport.windowControls, edge = FLOATING_WINDOW_EDGE;
+	const corner = viewport.windowControls, edge = FLOATING_WINDOW_EDGE;
 	const top = corner && width > viewport.width - corner.width - edge ? Math.max(edge, corner.height) : edge;
 	return Math.max(0, Math.min(height, viewport.height - top - edge));
 }
 
 export function clampDragged(at: { x: number; y: number }, size: { width: number; height: number }, viewport: FloatingViewport): { x: number; y: number } {
-	if (viewport.windowControls && !viewport.trafficLights) {
-		const right = viewport.width - at.x - size.width;
-		const mirrored = clampDragged({ x: right, y: at.y }, size, { ...viewport, windowControls: undefined, trafficLights: viewport.windowControls });
-		return { x: viewport.width - mirrored.x - size.width, y: mirrored.y };
-	}
 	const edge = FLOATING_WINDOW_EDGE;
 	const maxX = Math.max(edge, viewport.width - size.width - edge);
 	const maxY = Math.max(edge, viewport.height - size.height - edge);
 	let x = Math.max(edge, Math.min(at.x, maxX));
 	let y = Math.max(edge, Math.min(at.y, maxY));
-	const corner = viewport.trafficLights;
+	const corner = viewport.windowControls;
 	if (corner && x < corner.width && y < corner.height) {
 		// The closest valid edge wins; never reserve an entire top strip.
 		const canRight = corner.width <= maxX;

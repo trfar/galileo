@@ -87,6 +87,28 @@ export function KeyboardShortcuts() {
 	useLayoutEffect(() => installEnterDispatch(window), []);
 	useLayoutEffect(() => trackPanels(window), []);
 
+	// Dispatcher-owned actions (handled in the keydown switch below) also
+	// answer window events, so the `:` command line can drive them.
+	useEffect(() => {
+		const onNewSession = () => handlersRef.current.router.push("/chat/new");
+		const onNewPractice = () => handlersRef.current.router.push("/chat/new?mode=practice");
+		const onJumpGraph = () => handlersRef.current.router.push("/");
+		const onOpenSettings = () => handlersRef.current.openSettings();
+		const onCheatSheet = () => handlersRef.current.setCheatOpen(true);
+		window.addEventListener(kbdEventForAction("new-session"), onNewSession);
+		window.addEventListener(kbdEventForAction("new-practice-session"), onNewPractice);
+		window.addEventListener(kbdEventForAction("jump-graph"), onJumpGraph);
+		window.addEventListener(kbdEventForAction("open-settings"), onOpenSettings);
+		window.addEventListener(kbdEventForAction("cheat-sheet"), onCheatSheet);
+		return () => {
+			window.removeEventListener(kbdEventForAction("new-session"), onNewSession);
+			window.removeEventListener(kbdEventForAction("new-practice-session"), onNewPractice);
+			window.removeEventListener(kbdEventForAction("jump-graph"), onJumpGraph);
+			window.removeEventListener(kbdEventForAction("open-settings"), onOpenSettings);
+			window.removeEventListener(kbdEventForAction("cheat-sheet"), onCheatSheet);
+		};
+	}, []);
+
 	useEffect(() => {
 		const clearPending = () => {
 			if (pendingRef.current) {

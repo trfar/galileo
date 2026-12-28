@@ -6,7 +6,7 @@
  * The export route opts into `learnerRecord` for recorded thinking,
  * selections, confidence, revealed answers and timestamps, without ids.
  * Export times use the server process's local time zone (the user's
- * machine in desktop mode), with an ISO numeric offset per instant.
+ * machine running the server), with an ISO numeric offset per instant.
  * The default rendering remains unchanged for model-facing callers (side-chat).
  *
  * Coverage fingerprints hash the separate coverage line format, not

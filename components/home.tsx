@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { usePathname, useRouter } from "@/lib/navigation";
 import { SurfaceRegion, usePageSurfaceBoundary, useSurfaceChromeStyle } from "./plugin-surfaces";
 import { RightPanelRegion, RightPanelRevealButton } from "./right-panel";
-import { ChevronDownIcon, DumbbellIcon } from "lucide-react";
+import { ChevronDownIcon, DumbbellIcon, GraduationCapIcon } from "lucide-react";
 import { GraphView } from "@/components/graph-view";
 import { MinimalHome } from "@/components/minimal-home";
 import { SetupDialog } from "@/components/setup-dialog";
@@ -145,7 +145,9 @@ export function Home({
 	const { catalog, configured, zeroKeys } = useModelSetup(initialConfigured);
 	const [setupOpen, setSetupOpen] = useState(false);
 	// Voice dictation (STT wave, 2026-09-17): finals append at the end of the
-	// topic draft; the strip lives in the stats bar's middle slot.
+	// topic draft. Desktop: the strip lives in the stats bar's middle slot;
+	// mobile (< SIDEBAR_AUTOCLOSE): the mic moves inside the composer row
+	// and the options row sits above the input.
 	const dictation = useDictation({
 		// Ref-first: the join reads the mirror so the send resuming after
 		// `await finish()` sees the dictated tail.
@@ -156,6 +158,18 @@ export function Home({
 		},
 	});
 	const [busy, setBusy] = useState(false);
+	// Mobile dock layout (viewport < SIDEBAR_AUTOCLOSE, 928px): options
+	// above the input, mic inside the composer. Crossing the threshold
+	// remounts the mic placement; the draft is controlled state, so it
+	// survives the switch.
+	const [mobile, setMobile] = useState(false);
+	useEffect(() => {
+		const mq = window.matchMedia("(max-width: 927.98px)");
+		const update = () => setMobile(mq.matches);
+		update();
+		mq.addEventListener("change", update);
+		return () => mq.removeEventListener("change", update);
+	}, []);
 	const startingRef = useRef<AbortController | null>(null);
 	useLayoutEffect(() => () => startingRef.current?.abort(), []);
 	const starterRef = useRef(new SessionStarter());
@@ -293,16 +307,8 @@ export function Home({
 	return (
 		<div ref={frameRef} data-page-frame="" className="flex h-dvh min-w-0">
 			<div data-galileo-panel="main" className="relative min-w-0 flex-1">
-			{/* Window-drag strip (merged chrome, owner 2026-09-17): a dedicated
-			    mask element, deliberately FIRST in the DOM. Electron's app-region
-			    mask resolves by DOM order — a no-drag element subtracts only drag
-			    regions that came EARLIER in the tree — not by z-index, so the
-			    header's old inline drag region (after <main>) re-added itself over
-			    the graph chrome row's carve-out and the buttons dragged the window.
-			    Placed first, every carved control (chrome row, node detail card,
-			    the toggle) comes later and subtracts correctly. Pure mask: it
-			    never needs to receive events — the mask routes the pixels. */}
-			<div className="galileo-drag absolute inset-x-0 top-0 h-13" aria-hidden="true" />
+			{/* Spacing strip above the main view. */}
+			<div className="absolute inset-x-0 top-0 h-13" aria-hidden="true" />
 
 			{/* The main view — full-bleed (owner, graph-view round 1): no
 			    padding on any side; it runs from the sidebar to the right edge
@@ -347,8 +353,8 @@ export function Home({
 			    OVER the graph (no gradient: the graph runs clean under it to the
 			    bottom edge). Matches chat.tsx's DOCK geometry (max-w-[46rem]
 			    px-4) so nothing shifts when a session starts (owner). */}
-			{kinds.length > 0 && !recordPending && <div className="pointer-events-none absolute inset-x-0 bottom-0 pb-5">
-				<div className="pointer-events-auto mx-auto w-full max-w-[46rem] px-4">
+			{kinds.length > 0 && !recordPending && <div className="galileo-dock-safe-bottom pointer-events-none absolute inset-x-0 bottom-0">
+				<div className={`pointer-events-auto mx-auto w-full max-w-[46rem] px-4${mobile ? " galileo-home-dock-mobile" : ""}`}>
 					{/* The pick bar (owner vision, 2026-10-04): the chain
 					    table's selection is PERSISTENT — picked
 					    propositions show here as a count + Clear in EITHER
@@ -394,8 +400,10 @@ export function Home({
 							starting={busy}
 							canSend={!!topic.trim() || dictation.active}
 							sendLabel="Start session"
+							dictation={mobile ? dictation : undefined}
+							dictationDisabled={busy}
 							onEscape={dictation.active ? dictation.cancel : undefined}
-							placeholder={shape === "free" ? "Ask anything…" : practiceShaped ? "What do you want to practice?" : "What do you want to learn?"}
+							placeholder={shape === "free" ? "Ask anything…" : practiceShaped ? (mobile ? "What to practice?" : "What do you want to practice?") : (mobile ? "What to learn?" : "What do you want to learn?")}
 							autoFocus
 						/>
 					</div>
@@ -404,7 +412,8 @@ export function Home({
 					    while the RIGHT keeps the strong-slot control (fix wave: the
 					    pills write /api/settings/models). */}
 					<StatsBar
-						dictationSlot={<DictationBar dictation={dictation} disabled={busy} />}
+						dictationSlot={mobile ? undefined : <DictationBar dictation={dictation} disabled={busy} />}
+						mobileRow={mobile}
 						turns={[] as TurnUsage[]}
 						leadingSlot={kinds.length > 1 ? (
 							<div className="flex items-center gap-0.5 rounded-md border border-border/60 bg-background p-0.5" data-testid="home-mode-switch">
@@ -423,6 +432,7 @@ export function Home({
 										}
 									>
 										{kind.id === "practice" ? <DumbbellIcon aria-hidden="true" className="size-3" />
+											: kind.id === "teach" ? <GraduationCapIcon aria-hidden="true" className="size-3" />
 											: kind.icon ? <SessionKindIcon icon={kind.icon} className="size-3" /> : null}
 										<span className="min-w-0 truncate">{kind.label}</span>
 									</button>
@@ -450,8 +460,7 @@ export function Home({
 			<SurfaceRegion target={surfaceTarget} />
 			</div>
 			{/* Floating host chrome stays outside page-content coverage, after
-			    the region at the same owned-surface rank. The drag mask remains
-			    first so later controls retain their Electron no-drag carve-outs. */}
+			    the region at the same owned-surface rank. */}
 			<header style={chromeStyle} className={TOP_ROW}>
 				<div className="pointer-events-auto contents">
 					<SidebarToggle />

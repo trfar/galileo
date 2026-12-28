@@ -69,8 +69,7 @@ the key.
 ## Where custom themes live
 
 Imported themes are saved as `<id>.json` in the `themes/` folder of the app data
-directory (`data/themes/` in a development checkout, or under Electron `userData`
-in the desktop app). The id is a slug of the name; a name that collides with an
+directory (`data/themes/` in a development checkout, or under `GALILEO_DATA_DIR` when set). The id is a slug of the name; a name that collides with an
 existing theme gets a `-2`, `-3`… suffix. Preset ids are reserved.
 
 Removing the active custom theme switches back to Ceniza and keeps your overrides.

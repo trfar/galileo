@@ -273,7 +273,7 @@ function KeyTableRow({
 						data-testid={`${testid}-input`}
 						disabled={busy}
 						autoFocus
-						className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
+						className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
 					/>
 					<button
 						type="button"
@@ -334,12 +334,12 @@ function KeyTableRow({
 							target="_blank"
 							rel="noreferrer"
 							onClick={(e) => e.stopPropagation()}
-							className="text-[10px] text-muted-foreground/60 underline-offset-2 hover:text-foreground hover:underline"
+							className="text-xs text-muted-foreground/60 underline-offset-2 hover:text-foreground hover:underline"
 						>
 							key ↗
 						</a>
 					)}
-					<span data-testid={`${testid}-status`} className="font-mono text-[11px] text-muted-foreground">
+					<span data-testid={`${testid}-status`} className="font-mono text-xs text-muted-foreground">
 						{keyStatusLine(status)}
 					</span>
 				</span>
@@ -389,7 +389,7 @@ function AddProviderRow({
 				className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-3 md:py-1.5 text-left font-ui text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
 			>
 				<span>+ Add a provider</span>
-				{addable.length > 0 && <span className="font-mono text-[11px]">{addable.length}</span>}
+				{addable.length > 0 && <span className="font-mono text-xs">{addable.length}</span>}
 			</button>
 			{open && (
 				<MenuShell
@@ -744,7 +744,7 @@ export function KeysSection({
 				{unknownRows.length > 0 && <div data-testid="group-unknown-keys">
 					{unknownRows.map((status) => <div key={status.id} data-testid={`unknown-${status.id}`} className="flex items-center justify-between gap-3 px-1 py-3 md:py-1.5 opacity-40">
 						<span className="font-mono text-xs text-foreground">{status.id}</span>
-						<span className="font-mono text-[11px] text-muted-foreground">{status.masked}</span>
+						<span className="font-mono text-xs text-muted-foreground">{status.masked}</span>
 					</div>)}
 				</div>}
 			</SettingsGroup>
@@ -765,15 +765,15 @@ export function KeysSection({
 				{engine === "parakeet" ? <ParakeetDictationSettings /> : engine != null && <>
 					{engine === "groq" && <GroqDictationModelSetting />}
 					<DictationLanguageSetting />
-					{engine === "deepgram" && <p data-testid="dictation-setup-hint" className="px-1 text-[11px] leading-relaxed text-muted-foreground/70">
+					{engine === "deepgram" && <p data-testid="dictation-setup-hint" className="px-1 text-xs leading-relaxed text-muted-foreground/70">
 						Create a <a href="https://console.deepgram.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">Deepgram API key</a> with the Member role or higher, then add it above.
 					</p>}
-					{(engine === "openai" || engine === "groq") && <p className="text-[11px] text-muted-foreground/70">Audio is sent to {engine === "openai" ? "OpenAI" : "Groq"} using your API key.</p>}
+					{(engine === "openai" || engine === "groq") && <p className="text-xs text-muted-foreground/70">Audio is sent to {engine === "openai" ? "OpenAI" : "Groq"} using your API key.</p>}
 				</>}
 			</SettingsGroup>
 			<SettingsGroup label="Search" testid="group-search">
 				{searchDisplayOrder.length === 0 && (
-					<p className="px-1 py-3 md:py-1.5 text-[11px] leading-relaxed text-muted-foreground/70">
+					<p className="px-1 py-3 md:py-1.5 text-xs leading-relaxed text-muted-foreground/70">
 						No search engine configured — web_search is unavailable. web_fetch and
 						code_execution still work for known URLs.
 					</p>
@@ -893,9 +893,9 @@ function SearchEngineRow({
 				>
 					<span className="flex items-center gap-2">
 						<span className="font-ui text-xs text-foreground">{entry.label}</span>
-						{role && <span className="rounded-sm bg-muted px-1 py-px font-ui text-[10px] text-muted-foreground">{role}</span>}
+						{role && <span className="rounded-sm bg-muted px-1 py-px font-ui text-xs text-muted-foreground">{role}</span>}
 					</span>
-					<span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground sm:max-w-[55%] sm:flex-none">{statusLine}</span>
+					<span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground sm:max-w-[55%] sm:flex-none">{statusLine}</span>
 				</button>
 				<button type="button" aria-label={`Move ${entry.label} up`} data-testid={`search-engine-${id}-up`}
 					disabled={!canMoveUp} onClick={() => onMove(-1)}
@@ -908,19 +908,19 @@ function SearchEngineRow({
 				<div className="flex flex-col gap-2 rounded-sm px-1 py-3 md:py-1.5">
 					{id === "exa" && (
 						<>
-							<p className="text-[11px] leading-relaxed text-muted-foreground/70">
+							<p className="text-xs leading-relaxed text-muted-foreground/70">
 								Keyless MCP (https://mcp.exa.ai/mcp) — free tier is rate-limited per IP.
 								An API key is optional and lifts the limits.
 							</p>
 							<div className="flex items-center gap-2">
 								<input type="password" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)}
 									placeholder="EXA_API_KEY (optional)" aria-label="Exa API key" data-testid="search-exa-key-input"
-									className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7" />
+									className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7" />
 								<button type="button" disabled={!keyDraft.trim() || envOwned} data-testid="search-exa-key-save"
 									onClick={() => void onSaveKey(keyDraft.trim()).then((err) => { setLocalError(err); if (!err) setKeyDraft(""); })}
 									className="shrink-0 text-xs text-foreground underline-offset-2 hover:underline disabled:text-muted-foreground/40 disabled:no-underline">Save key</button>
 							</div>
-							{envOwned && <p className="text-[11px] text-muted-foreground">Environment supplies the effective key.</p>}
+							{envOwned && <p className="text-xs text-muted-foreground">Environment supplies the effective key.</p>}
 							<div>
 								<button type="button" data-testid="search-exa-deactivate" onClick={onDeactivate}
 									className="text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Deactivate</button>
@@ -932,7 +932,7 @@ function SearchEngineRow({
 							<div className="flex items-center gap-2">
 								<input type="text" value={baseDraft} onChange={(e) => setBaseDraft(e.target.value)}
 									placeholder="Base URL, e.g. http://localhost:8888" aria-label="SearXNG base URL" data-testid="search-searxng-url-input"
-									className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7" />
+									className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7" />
 								<button type="button" disabled={!baseDraft.trim()} data-testid="search-searxng-save"
 									onClick={() => {
 										let ok = false;
@@ -945,7 +945,7 @@ function SearchEngineRow({
 								<button type="button" data-testid="search-searxng-remove" onClick={onDeactivate}
 									className="shrink-0 text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Remove</button>
 							</div>
-							<p className="text-[11px] leading-relaxed text-muted-foreground/70">
+							<p className="text-xs leading-relaxed text-muted-foreground/70">
 								Keyless. The instance must enable <span className="font-mono">json</span> in
 								search.formats, or the API answers 403.
 							</p>
@@ -956,7 +956,7 @@ function SearchEngineRow({
 							<div className="flex items-center gap-2">
 								<input type="password" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)}
 									placeholder="Paste key…" aria-label={`${entry.label} key`} data-testid={`search-${id}-key-input`} disabled={envOwned}
-									className="h-11 sm:h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 disabled:opacity-40" />
+									className="h-11 sm:h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 disabled:opacity-40" />
 								<button type="button" disabled={!keyDraft.trim() || envOwned} data-testid={`search-${id}-key-save`}
 									onClick={() => void onSaveKey(keyDraft.trim()).then((err) => { setLocalError(err); if (!err) setKeyDraft(""); })}
 									className="shrink-0 text-xs text-foreground underline-offset-2 hover:underline disabled:text-muted-foreground/40 disabled:no-underline">Save</button>
@@ -966,7 +966,7 @@ function SearchEngineRow({
 										className="shrink-0 text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Delete</button>
 								)}
 							</div>
-							{envOwned && <p className="text-[11px] text-muted-foreground">Environment supplies the effective key.</p>}
+							{envOwned && <p className="text-xs text-muted-foreground">Environment supplies the effective key.</p>}
 						</>
 					)}
 					{shownError && <p role="alert" className="text-xs text-error">{shownError}</p>}
@@ -1004,7 +1004,7 @@ function AddSearchProviderRow({ addable, onPick }: {
 				onClick={() => setOpen((v) => !v)}
 				className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-3 md:py-1.5 text-left font-ui text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground">
 				<span>+ Add a search provider</span>
-				<span className="font-mono text-[11px]">{addable.length}</span>
+				<span className="font-mono text-xs">{addable.length}</span>
 			</button>
 			{open && (
 				<MenuShell anchorRef={anchorRef} testid="add-search-provider-menu"
@@ -1040,11 +1040,11 @@ function SearchAddEditor({ id, onCancel, onActivateExa, onSaveBaseUrl, onSaveKey
 	const [value, setValue] = useState("");
 	const [localError, setLocalError] = useState<string | null>(null);
 	const shownError = localError ?? error;
-	const inputClass = "h-11 sm:h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50";
+	const inputClass = "h-11 sm:h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50";
 	if (id === "exa") {
 		return (
 			<div data-testid="search-exa-activate" className="flex flex-col gap-2 rounded-sm px-1 py-3 md:py-1.5">
-				<p className="text-[11px] leading-relaxed text-muted-foreground/70">
+				<p className="text-xs leading-relaxed text-muted-foreground/70">
 					Exa runs keyless through its hosted MCP server. The free tier is
 					rate-limited per IP (about 50 searches/day, 2 per second) and every
 					query is sent to Exa's servers. Adding an EXA_API_KEY later lifts
@@ -1078,7 +1078,7 @@ function SearchAddEditor({ id, onCancel, onActivateExa, onSaveBaseUrl, onSaveKey
 					<button type="button" data-testid="search-searxng-add-cancel" onClick={onCancel}
 						className="shrink-0 text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Cancel</button>
 				</div>
-				<p className="text-[11px] leading-relaxed text-muted-foreground/70">
+				<p className="text-xs leading-relaxed text-muted-foreground/70">
 					Keyless. The instance must enable <span className="font-mono">json</span> in
 					search.formats, or the API answers 403.
 				</p>
@@ -1136,7 +1136,7 @@ function AddProviderEditor({
 				aria-label={`${provider.label} key`}
 				data-testid={`key-${provider.id}-input`}
 				autoFocus={active}
-				className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
+				className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
 			/>
 			<button
 				type="button"
@@ -1200,7 +1200,7 @@ function CustomEndpointRow({
 				className="flex w-full flex-wrap items-center justify-between gap-2 gap-x-3 rounded-sm px-1 py-3 text-left cursor-pointer transition-colors hover:bg-accent/50 md:py-1.5"
 			>
 				<span className="font-ui text-xs text-foreground">Custom endpoint</span>
-				<span data-testid="custom-endpoint-status" className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground sm:max-w-[60%] sm:flex-none">
+				<span data-testid="custom-endpoint-status" className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground sm:max-w-[60%] sm:flex-none">
 					{line}
 				</span>
 			</button>
@@ -1390,7 +1390,7 @@ function CustomEndpointEditor({
 					data-testid="custom-baseurl-input"
 					disabled={busy}
 					autoFocus={active}
-					className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
+					className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
 				/>
 			</div>
 			<input
@@ -1401,15 +1401,15 @@ function CustomEndpointEditor({
 				aria-label="Custom endpoint model IDs"
 				data-testid="custom-models-input"
 				disabled={busy}
-				className="h-11 sm:h-7 min-w-0 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+				className="h-11 sm:h-7 min-w-0 rounded-sm border border-border bg-background px-1.5 font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 			/>
 			<div className="flex items-center gap-2 text-xs">Authentication
 				<ThinSelect ariaLabel="Custom endpoint authentication" testid="custom-auth-mode" value={authMode} disabled={busy || pinsBusy}
 					options={[{ value: "keyless", label: "Keyless" }, { value: "apiKey", label: "API key" }]}
 					onChange={value => { setAuthMode(value); setReuseKey(false); }} />
 			</div>
-			{authMode === "apiKey" && keySource === "env" && <p className="text-[11px] text-muted-foreground" data-testid="custom-env-owned">Environment supplies the effective key. Change the environment to replace it.</p>}
-			{authMode === "apiKey" && keyPresent && (changedTarget || keyReuseRequired) && <label className="text-[11px]"><input type="checkbox" data-testid="custom-reuse-key" checked={reuseKey} onChange={(e) => setReuseKey(e.target.checked)} /> Allow reuse of the effective existing key for this URL</label>}
+			{authMode === "apiKey" && keySource === "env" && <p className="text-xs text-muted-foreground" data-testid="custom-env-owned">Environment supplies the effective key. Change the environment to replace it.</p>}
+			{authMode === "apiKey" && keyPresent && (changedTarget || keyReuseRequired) && <label className="text-xs"><input type="checkbox" data-testid="custom-reuse-key" checked={reuseKey} onChange={(e) => setReuseKey(e.target.checked)} /> Allow reuse of the effective existing key for this URL</label>}
 			<div className="flex items-center gap-2">
 				{authMode === "apiKey" && <input
 					type="password"
@@ -1422,7 +1422,7 @@ function CustomEndpointEditor({
 					aria-label="Custom endpoint API key"
 					data-testid="custom-key-input"
 					disabled={busy || pinsBusy || keySource === "env"}
-					className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
+					className="h-11 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 sm:h-7"
 				/>}
 				<button
 					type="button"
@@ -1464,9 +1464,9 @@ function CustomEndpointEditor({
 							const d = draftOf(m);
 							return (
 								<div key={m.id} className="flex items-center gap-2" data-testid={pinTestid("custom-pin-row", m.id)}>
-									<span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground" title={m.id}>
+									<span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground" title={m.id}>
 										{m.id}
-										<span className="block text-[10px] text-muted-foreground">Context: {d.context.trim() ? "user pin" : m.context ? `reported ${m.context}` : `fallback ${CUSTOM_MODEL_DEFAULT_CONTEXT_WINDOW}`} · Output: {d.maxTokens.trim() ? "user pin" : m.maxTokens ? `reported ${m.maxTokens}` : `fallback ${CUSTOM_MODEL_DEFAULT_MAX_TOKENS}`}</span>
+										<span className="block text-xs text-muted-foreground">Context: {d.context.trim() ? "user pin" : m.context ? `reported ${m.context}` : `fallback ${CUSTOM_MODEL_DEFAULT_CONTEXT_WINDOW}`} · Output: {d.maxTokens.trim() ? "user pin" : m.maxTokens ? `reported ${m.maxTokens}` : `fallback ${CUSTOM_MODEL_DEFAULT_MAX_TOKENS}`}</span>
 									</span>
 									<input
 										type="text"
@@ -1477,7 +1477,7 @@ function CustomEndpointEditor({
 										aria-label={`${m.id} context window in tokens`}
 										data-testid={pinTestid("custom-pin-context", m.id)}
 										disabled={pinsBusy}
-										className="h-11 sm:h-7 w-20 shrink-0 rounded-sm border border-border bg-background px-1.5 text-right font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+										className="h-11 sm:h-7 w-20 shrink-0 rounded-sm border border-border bg-background px-1.5 text-right font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 									/>
 									<input
 										type="text"
@@ -1488,7 +1488,7 @@ function CustomEndpointEditor({
 										aria-label={`${m.id} max output tokens`}
 										data-testid={pinTestid("custom-pin-maxtokens", m.id)}
 										disabled={pinsBusy}
-										className="h-11 sm:h-7 w-20 shrink-0 rounded-sm border border-border bg-background px-1.5 text-right font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+										className="h-11 sm:h-7 w-20 shrink-0 rounded-sm border border-border bg-background px-1.5 text-right font-mono text-(length:--galileo-settings-input) text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 									/>
 									<ThinSelect value={d.reasoning} onChange={reasoning => setDraft(m, { reasoning })}
 										ariaLabel={`${m.id} reasoning effort support`} testid={pinTestid("custom-pin-reasoning", m.id)} disabled={pinsBusy}
@@ -1499,7 +1499,7 @@ function CustomEndpointEditor({
 					</div>
 					<div className="flex items-center gap-2">
 						{pinsError && (
-							<p role="alert" data-testid="custom-pins-error" className="text-[11px] text-error">
+							<p role="alert" data-testid="custom-pins-error" className="text-xs text-error">
 								{pinsError}
 							</p>
 						)}
@@ -1515,7 +1515,7 @@ function CustomEndpointEditor({
 					</div>
 				</div>
 			)}
-			<div className="flex flex-col gap-1 text-[11px] text-muted-foreground" data-testid="custom-help">
+			<div className="flex flex-col gap-1 text-xs text-muted-foreground" data-testid="custom-help">
 				{!setup && models.length > 0 && <p data-testid="custom-budget-help">Budget pins do not resize backend context. Blank uses reported limits, then fallback (8192 context / 4096 output). Custom pricing is unknown.</p>}
 				<p data-testid="custom-reasoning-help">Reasoning support is a capability declaration. The effort picker’s Off may not disable a custom backend’s default thinking.</p>
 			</div>

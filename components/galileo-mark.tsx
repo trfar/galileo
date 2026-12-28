@@ -6,8 +6,7 @@
  * dark, the foreground ink in light) and the orbit renders at mask-grey
  * opacity. Sizing/padding is the consumer's job.
  *
- * Replaces the "LH" wordmark text in the sidebar band (also the traffic-light
- * gutter's resident in the merged desktop chrome).
+ * Replaces the "LH" wordmark text in the sidebar band.
  */
 export function GalileoMark({ className = "" }: { className?: string }) {
 	return (

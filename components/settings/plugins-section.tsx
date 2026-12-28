@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, ExternalLink, FolderOpen, RefreshCw, Shield } from "lucide-react";
+import { ChevronRight, ExternalLink, RefreshCw, Shield } from "lucide-react";
 import { usePlugins } from "@/components/plugins";
 import { PluginIdentityIcon } from "@/components/plugin-icon";
 import type { FrontendPlugin } from "@/components/plugin-manager";
@@ -51,7 +51,7 @@ export function PluginsSection({ onOpenSettings, origin = "community" }: { onOpe
 				{allowed && <details data-testid="plugin-install-help" className="group font-prose text-sm text-muted-foreground">
 					<summary className="flex w-fit cursor-pointer list-none items-center gap-1 hover:text-foreground [&::-webkit-details-marker]:hidden"><ChevronRight aria-hidden="true" className="size-3 transition-transform group-open:rotate-90" /> Manual installation</summary>
 					<ol className="mt-2 list-decimal space-y-2 pl-5">
-						<li>Use the folder button next to Installed plugins on desktop, or find <code>plugins/</code> inside your Galileo data folder.</li>
+						<li>Find <code>plugins/</code> inside your Galileo data folder.</li>
 						<li>Copy or clone the plugin into a folder named for its plugin ID. A prebuilt plugin contains <code>dist/manifest.json</code>; follow the project’s build instructions if it doesn’t.</li>
 						<li>Refresh Installed plugins, then enable the plugin if you trust it.</li>
 						<li>Restart Galileo after changing loaded code. Preserve the plugin’s <code>data/</code> when updating.</li>
@@ -75,8 +75,6 @@ function PluginSettingsAction({ label, hint, children }: { label: React.ReactNod
 
 function InstalledCommunityPlugins({ children }: { children: React.ReactNode }) {
 	const { manager, snapshot } = usePlugins();
-	const openFolder = window.galileo?.openPluginsFolder;
-	const [folderError, setFolderError] = useState(false);
 	return <div className="space-y-3" data-testid="group-installed-plugins">
 		<div className="flex items-center justify-between gap-2">
 			<h3 className="text-xs uppercase tracking-widest text-muted-foreground">Installed plugins</h3>
@@ -85,13 +83,8 @@ function InstalledCommunityPlugins({ children }: { children: React.ReactNode }) 
 					disabled={!manager || snapshot.refreshing || snapshot.plugins.some(plugin => plugin.busy)} onClick={() => void manager?.refresh()}>
 					<RefreshCw aria-hidden="true" className={snapshot.refreshing ? "animate-spin" : undefined} />
 				</Button>
-				{openFolder && <Button variant="ghost" size="icon-sm" aria-label="Open plugins folder" title="Open plugins folder" onClick={() => {
-					setFolderError(false);
-					void openFolder().catch(() => setFolderError(true));
-				}}><FolderOpen aria-hidden="true" /></Button>}
 			</div>
 		</div>
-		{folderError && <p role="alert" className="font-prose text-sm text-destructive">Could not open the plugins folder.</p>}
 		{snapshot.conflicts.map(conflict => <p role="alert" key={conflict.id} className="break-words font-prose text-sm text-destructive">{conflict.error}</p>)}
 		{children}
 	</div>;

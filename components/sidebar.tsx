@@ -10,7 +10,7 @@ import { SessionKindIcon, useKindCatalog } from "@/components/session-kind-icon"
 import { isPluginSessionKindId } from "@/src/core";
 import { matchesSessionFilter, recordOfKind, sessionFilters, sessionKindOf, type CatalogSessionKind, type SessionFilter } from "@/components/session-kind-catalog";
 import { clearOpeningPrompt } from "@/components/opening-prompt";
-import type { ChatDeleteMode, ThemeMode } from "@/src/core";
+import type { ChatDeleteMode } from "@/src/core";
 import { DumbbellIcon, FolderPlusIcon, LogOutIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
 import { useAuth } from "@/web/src/AuthGate.tsx";
 import { ActivitySection } from "@/components/activity-dock";
@@ -20,7 +20,6 @@ import { BrailleSpinner } from "@/components/braille-spinner";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { CommandLine } from "@/components/command-line";
 import { EdgeSwipe } from "@/components/edge-swipe";
-import { keepShortcutsAcrossLaunches } from "@/components/saved-shortcuts";
 import { SettingsDialogProvider, useSettingsDialog } from "@/components/settings/settings-dialog.tsx";
 import { Hint } from "@/components/ui/hint";
 import { Button } from "@/components/ui/button";
@@ -42,7 +41,6 @@ import { HostContentRootContext, HostRouteLifetimeProvider } from "@/components/
 import { isInteractionScopeEligible } from "@/components/plugin-input-focus";
 import { InteractionLayersProvider, useInteractionLayers, useOptionalInteractionLayers } from "@/components/interaction-layers";
 import { RecordingSign } from "@/components/recording-sign";
-import { StartupMessage, type StartupMessageOffer } from "@/components/startup-message";
 
 /**
  * Toggleable sidebar — NOT a modal drawer: no backdrop, no focus theft. It
@@ -61,65 +59,16 @@ const STORAGE_KEY = "galileo:sidebar-open";
  * pops back, not a manual re-open). The whole behavior is one expression:
  * rendered = pref && !narrow, where pref is the persisted user choice.
  * Manual closes persist and stay closed; auto-close does not touch the
- * preference. Opening the sidebar while narrow asks the Electron shell to
- * widen the window to the threshold (window.galileo.expandWindow, IPC in
- * electron/main.cjs) — the resize listener flips `narrow` and the sidebar
- * appears.
+ * preference.
  *
  * Overlay mode (T1): below the threshold on ANY platform the sidebar is a
  * fixed slide-over drawer instead of an inline column — the main column
  * stays full width and a scrim tap closes it. `open` is the preference in
  * both modes; only the presentation differs. A first run below the
- * threshold starts closed. The Electron widen-on-open path above is
- * unchanged and still gated on IS_ELECTRON.
- *
- * Mirrors SIDEBAR_AUTOCLOSE in electron/main.cjs — keep in sync.
+ * threshold starts closed.
  */
-import type { UpdateState } from "@/components/settings/update-settings.tsx";
 import { FilePathDropZone } from "@/components/file-path-drop-zone";
-import type { DesktopUIPreferences } from "@/components/ui-preferences";
 export const SIDEBAR_AUTOCLOSE = 928;
-
-// Module scope, guarded for SSR (the server has no navigator).
-const IS_ELECTRON = typeof navigator !== "undefined" && navigator.userAgent.includes("Electron");
-
-// At module scope, so saved shortcuts are in place before anything takes a key.
-if (typeof window !== "undefined") keepShortcutsAcrossLaunches(window);
-
-declare global {
-	interface Window {
-		/** Preload bridge (electron/preload.cjs) — Electron only, absent in the browser. */
-		galileo?: {
-			/** Read-only host OS; determines the native-control gutter. */
-			platform?: string;
-			/** Resolve an OS-backed File without copying/uploading its contents. */
-			getPathForFile?: (file: File) => string;
-			/** Choose one original directory path, without reading its contents. */
-			chooseAttachmentFolder?: () => Promise<string | null>;
-			/** Open only the app-owned community plugins directory. */
-			openPluginsFolder?: () => Promise<void>;
-			/** Host-owned device UI preferences. Not a plugin API. */
-			uiPreferences?: DesktopUIPreferences;
-			/** Optional minimum viewport width in CSS pixels; no argument keeps the sidebar behavior. */
-			expandWindow: (minimumCssWidth?: number) => void;
-			/** Native chrome follows the active theme (theme wave): main sets
-			 *  themeSource and repaints the window background / overlay. */
-			setAppearance?: (a: { mode: ThemeMode; background: string }) => void;
-			/** The zoom truth (owner round 7): subscribes to "galileo:zoom" pushes; returns unsubscribe. */
-			onZoom?: (cb: (factor: number) => void) => () => void;
-			getZoom?: () => Promise<number>;
-			/** Observational update events and a snapshot for late subscribers. */
-			onUpdateStatus?: (cb: (status: UpdateState) => void) => () => void;
-			getUpdateState?: () => Promise<UpdateState>;
-			/** Explicit manual check also downloads and stages available updates. */
-			checkForUpdates?: () => Promise<void>;
-			installUpdate?: () => void;
-			onOpenSettings?: (cb: (section: string) => void) => () => void;
-			takeStartupMessage?: () => Promise<StartupMessageOffer | null>;
-			dismissStartupMessage?: (id: string) => Promise<boolean>;
-		};
-	}
-}
 
 const SidebarContext = createContext<{ open: boolean; overlay: boolean; requestedOpen: boolean; toggle: () => void; close: () => void }>({
 	open: false,
@@ -141,26 +90,6 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 	const [mounted, setMounted] = useState(false);
 
 	useEffect(() => {
-		// Electron shell detection (merged chrome, 2026-09-17): keys the
-		// .galileo-electron CSS (app/globals.css) that turns the header bands
-		// into the window's drag surface. Post-mount only — server HTML
-		// and first client render must agree (no hydration mismatch),
-		// and in the plain browser the class never appears.
-		if (IS_ELECTRON) {
-			document.documentElement.classList.add("galileo-electron");
-			document.documentElement.dataset.galileoPlatform = window.galileo?.platform ?? "";
-		}
-
-		// THE ZOOM TRUTH (owner round 7, 2026-10-05): ⌘±/⌘0 zoom the UI
-		// (Electron zoomFactor) while the native traffic lights stay
-		// physical-fixed — the CSS gutter lengths divide by this factor so
-		// their RENDERED size never moves. getZoom covers the first-paint
-		// race; every later change arrives as an galileo:zoom push.
-		const setZoomVar = (factor: number) =>
-			document.documentElement.style.setProperty("--galileo-zoom", String(factor));
-		const off = window.galileo?.onZoom?.(setZoomVar);
-		void window.galileo?.getZoom?.().then(setZoomVar);
-
 		const stored = localStorage.getItem(STORAGE_KEY);
 		// Default: open — except a first run below the overlay threshold,
 		// which starts closed so the content leads on a phone.
@@ -171,7 +100,6 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 		const offCoarse = installCoarsePointer(window);
 		const offInset = installKeyboardInset(window);
 		return () => {
-			off?.();
 			offCoarse();
 			offInset();
 		};
@@ -190,22 +118,11 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 	}, []);
 
 	const toggle = useCallback(() => {
-		// Opening while narrow in Electron: ask the shell to widen to the
-		// threshold — the resize listener flips `overlay` and the sidebar
-		// appears. The preference persists like any other open, so a
-		// restart at a narrow width still auto-restores when widened.
-		// In a browser (or touch web app) the drawer simply slides in.
-		if (overlay && !open && IS_ELECTRON) {
-			localStorage.setItem(STORAGE_KEY, "0");
-			setOpen(true);
-			window.galileo?.expandWindow();
-			return;
-		}
 		setOpen((v) => {
 			localStorage.setItem(STORAGE_KEY, v ? "0" : "1");
 			return !v;
 		});
-	}, [overlay, open]);
+	}, []);
 
 	const close = useCallback(() => {
 		setOpen((prev) => {
@@ -915,7 +832,7 @@ function SessionsSidebar() {
 			    column; a scrim tap closes it (the swipe engine, T2, will
 			    drive the same toggle). */}
 			{overlay && open && (
-				<div aria-hidden="true" onClick={toggle} className="fixed inset-0 z-30 bg-black/50" />
+				<div aria-hidden="true" data-galileo-scrim="" onClick={toggle} className="fixed inset-0 z-30 bg-black/50" />
 			)}
 			<aside
 				data-galileo-panel="sidebar"
@@ -930,15 +847,10 @@ function SessionsSidebar() {
 				inert={overlay ? !open : undefined}
 			>
 				<div className={cn("flex h-full flex-col border-r bg-background", overlay ? "w-full" : "w-72")}>
-				{/* LH wordmark — the owner's header; close toggle sits at the edge.
-				    Merged chrome (2026-09-17): in Electron this band is the
-				    window's drag surface and starts after the traffic lights
-				    (.galileo-lights-gutter); in the browser those classes are inert. */}
-				<div data-galileo-sidebar-top="" className="galileo-drag galileo-lights-gutter flex items-center justify-between px-4 py-3">
-					{/* The owner's mark (2026-09-17) replaces the "LH" text — still the
-					    home link, still vertically centered by the band's items-center.
-					    The 92px .galileo-lights-gutter keeps it clear of the traffic lights
-					    with the lights' own edge-inset as the gap. */}
+				{/* LH wordmark — the owner's header; close toggle sits at the edge. */}
+				<div data-galileo-sidebar-top="" className="flex items-center justify-between px-4 py-3">
+					{/* The owner's mark replaces the "LH" text — still the
+					    home link, still vertically centered by the band's items-center. */}
 					{/* Hover mirrors the ghost toggle buttons (owner ask, 2026-09-17):
 					    same size-9 chip geometry, same hover:bg-accent treatment. */}
 					<Hint
@@ -977,7 +889,7 @@ function SessionsSidebar() {
 						type="button"
 						data-testid="new-session"
 						title="Teaching"
-						onClick={() => void newSession()}
+						onClick={() => { if (overlay) close(); void newSession(); }}
 						className="flex min-w-0 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 					>
 						<PlusIcon className="size-3 shrink-0" />
@@ -988,7 +900,7 @@ function SessionsSidebar() {
 						type="button"
 						data-testid="new-session-practice"
 						title="Practice"
-						onClick={() => router.push("/chat/new?mode=practice")}
+						onClick={() => { if (overlay) close(); router.push("/chat/new?mode=practice"); }}
 						className="flex min-w-0 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 					>
 						<DumbbellIcon className="size-3 shrink-0" />
@@ -1003,7 +915,7 @@ function SessionsSidebar() {
 							type="button"
 							data-testid={`new-session-kind-${kind.id}`}
 							title={kind.label}
-							onClick={() => router.push(`/chat/new?kind=${encodeURIComponent(kind.id)}`)}
+							onClick={() => { if (overlay) close(); router.push(`/chat/new?kind=${encodeURIComponent(kind.id)}`); }}
 							className="flex min-w-0 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 						>
 							<SessionKindIcon icon={kind.icon} className="size-3" />
@@ -1344,7 +1256,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 				<EdgeSwipe />
 				<RecordingSign />
 				<PluginWidgets />
-				<StartupMessage />
 			</SettingsDialogProvider></InteractionLayersProvider>
 		</HostContentRootContext.Provider>
 		</HostRouteLifetimeProvider>

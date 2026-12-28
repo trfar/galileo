@@ -32,7 +32,7 @@ function heldChoice(held: Map<string, Held> | undefined, sessions: StructureFilt
 function savedSessions(document: Document) {
 	try {
 		const raw = uiPreference(document, STRUCTURE_FILTERS_KEY).read();
-		// Both the browser and the desktop bridge read synchronously.
+		// localStorage reads synchronously.
 		return typeof raw === "string" || raw === null ? readStructureFilters(raw) : undefined;
 	} catch { return undefined; }
 }

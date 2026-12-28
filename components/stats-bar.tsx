@@ -51,6 +51,7 @@ export function StatsBar({
 	leadingSlot,
 	onModelChange,
 	portalHostRef,
+	mobileRow = false,
 }: {
 	turns: TurnUsage[];
 	contextTokens?: number | null;
@@ -75,6 +76,10 @@ export function StatsBar({
 	 *  composer's teach | practice switch rides here — before the session
 	 *  data (which renders nothing pre-chat on that surface). */
 	leadingSlot?: ReactNode;
+	/** Mobile Home: the options sit above the input as one nowrap row and
+	 *  the mic lives inside the composer instead — the leading/stacked
+	 *  container rules stay off and the mobile CSS owns the row. */
+	mobileRow?: boolean;
 }) {
 	const [open, setOpen] = useState(false);
 	const [selectedModel, setSelectedModel] = useState<string | undefined>();
@@ -96,16 +101,18 @@ export function StatsBar({
 	const rowCells = modelCells + Math.max(thinkingCells, longestThinkingLabel()) + 2;
 	const labeledMicRem = 2.75; // icon, gap and 12px horizontal padding per side
 	const compactStatsRem = hasStats ? 2 : 0; // 20px button + 12px gap
+	const hasDictation = !!dictationSlot;
+	const micRem = hasDictation ? labeledMicRem : 0;
 	const rule = (rem: number, cells: number, px: number, style: string) =>
 		`@container galileo-composer-fit (width < calc(${rem}rem + ${cells}ch + ${px}px)) { [data-galileo-composer-layout="${scope}"] { ${style} } }`;
 	const queries = [
 		// The full summary can use at most 20 cells and two separator gaps.
-		hasStats && rule(rowRem + labeledMicRem + 1.5, rowCells + 7 + 20, 6, "--galileo-composer-stats: compact"),
-		rule(rowRem + labeledMicRem + compactStatsRem, rowCells + 7, 6, "--galileo-composer-mic: icon"),
-		rule(rowRem + 1.75 + compactStatsRem, rowCells, 4, "--galileo-composer-layout: stacked"),
+		hasStats && rule(rowRem + micRem + 1.5, rowCells + 7 + 20, 6, "--galileo-composer-stats: compact"),
+		hasDictation && rule(rowRem + micRem + compactStatsRem, rowCells + 7, 6, "--galileo-composer-mic: icon"),
+		!mobileRow && rule(rowRem + 1.75 + compactStatsRem, rowCells, 4, "--galileo-composer-layout: stacked"),
 		// Keep the Home switch on the left when wide and above the actions
 		// when compact. Allow for the switch (~149px) and its gap before it moves.
-		leadingSlot && rule(rowRem + labeledMicRem + 10.125, rowCells + 7, 6, "--galileo-composer-leading: above"),
+		!mobileRow && leadingSlot && rule(rowRem + micRem + 10.125, rowCells + 7, 6, "--galileo-composer-leading: above"),
 	].filter(Boolean).join("\n");
 	const modelChanged = useCallback((model: string | undefined) => {
 		setSelectedModel(model);
@@ -145,7 +152,7 @@ export function StatsBar({
 			// (so its transparent gradient area never blocks scrolling) — this row
 			// must re-enable events or every control on it is dead (the model-
 			// control wave caught this live: buttons rendered, clicks never landed).
-			className="galileo-composer-toolbar pointer-events-auto relative flex items-center justify-between gap-3 px-3 pt-2 text-xs text-muted-foreground"
+			className={`galileo-composer-toolbar pointer-events-auto relative flex items-center justify-between gap-3 px-3 pt-2 text-xs text-muted-foreground${mobileRow ? " galileo-composer-mobile-row" : ""}`}
 		>
 			{/* The summary button + its popover: the popover anchors to this
 			    wrapper, CENTERED over the button itself (owner, stats round 2)

@@ -148,10 +148,8 @@ export function MinimalHome({
 			{/* The chrome survivors in the graph view's own places (owner,
 			    2026-10-06): the top-right column — actions row (Chains +
 			    Import, the same 36px band pills), the cost pill BELOW it.
-			    The column carries galileo-no-drag EXACTLY like the graph
-			    chrome's (the DOM-order mask law): without it the drag band
-			    swallows the clicks in Electron — the buttons dragged the
-			    window instead. Node search and the render-settings gear are
+			    The column carries the same chrome classes as the graph
+			    chrome's. Node search and the render-settings gear are
 			    canvas things and stay gone; Import ALWAYS renders (the
 			    entry law). */}
 			<div data-graph-right-chrome="" className="galileo-no-drag galileo-wco-floating absolute top-2 z-10 flex flex-col items-end gap-2">

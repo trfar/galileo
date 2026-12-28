@@ -70,8 +70,7 @@ the view covers the page). Settings says which action it takes priority over.
 Outside the view the app shortcut runs.
 
 In an active lesson, **Alt+J** opens the side-question editor. Reopening remembers
-your last Pin or Unpin choice in browser storage. The desktop app may forget this
-choice after a restart. When floating, the editor opens above the composer or the
+your last Pin or Unpin choice in browser storage. When floating, the editor opens above the composer or the
 question or practice dock that replaces it, overlapping the dock if space is tight.
 
 In an active chat, **Alt+Y** also toggles Why from the composer. **⌘/Ctrl+Shift+Z**
@@ -79,12 +78,8 @@ redoes a composer edit.
 
 **Settings → Keyboard** displays the registry and offers Rebind, per-action
 Reset, and Reset all controls. Only the shortcuts you changed are saved, on this
-device and not in the learning-data settings file. A browser keeps them in
-localStorage (`galileo:keymap`). The desktop app keeps them in
-`ui-preferences-shortcuts.json` in its profile folder, because its localStorage
-starts empty on each launch; if that file is damaged, shortcuts are the defaults
-and the file is left as it is. While the file can't be read or written, Settings →
-Keyboard says that changes will be lost on restart. Contextual
+device and not in the learning-data settings file. They are kept in
+localStorage (`galileo:keymap`) on this device. Contextual
 question keys are shown as **Fixed — part of this screen**, not rebindable.
 While a question is using **1–9**, Space or the arrows, those go to the question
 before any app shortcut. **Enter**, **Tab** and **Esc** are reserved; an action
@@ -196,7 +191,7 @@ focus is in the tab strip or the active tab's content (including an editor or
 side-question composer). A new press elsewhere leaves the existing window
 shortcut alone.
 Ctrl+W closes the browser tab and never reaches the app; Alt+W is free, so
-the binding works in a browser tab as well as in the desktop app. If a
+the binding works in a browser tab. If a
 browser reserves Alt+W, use the right-panel tab's X or rebind the action to
 an available chord in **Settings → Keyboard**.
 

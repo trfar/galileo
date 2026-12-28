@@ -3,10 +3,12 @@
 /**
  * Edge-swipe for the overlay sidebar drawer (T2). Pointer Events only,
  * touch only. Two gestures:
- * - drawer closed: a horizontal-dominant drag starting in the left edge
- *   zone slides the drawer in;
- * - drawer open: a horizontal-dominant drag starting on the drawer slides
- *   it out.
+ * - drawer closed: a horizontal-dominant drag starting on the main
+ *   panel (not on a control, field, or horizontally scrolling area)
+ *   slides the drawer in — deliberately not an edge zone, which would
+ *   fight the OS back gesture on the leftmost pixels;
+ * - drawer open: a horizontal-dominant drag starting on the drawer or
+ *   the scrim slides it out.
  * A claimed drag follows the finger via transform (ref + rAF, no React
  * state per move); release commits past a distance/velocity threshold,
  * otherwise the drawer's CSS transition snaps it back. Commit dispatches
@@ -15,14 +17,16 @@
  * or menu is active; a second pointer or pointercancel aborts.
  *
  * No edge strip element: a strip would steal taps from the header's
- * leftmost button. If the browser takes over the gesture for scrolling
- * it fires pointercancel, which aborts cleanly.
+ * leftmost button. While overlay mode is active the main panel, drawer
+ * and scrim get `touch-action: pan-y`, so horizontal drags stay with
+ * Pointer Events instead of being taken over for native scrolling
+ * (which fires pointercancel before the claim threshold) while
+ * vertical scrolling keeps working.
  */
 
 import { useEffect, useRef } from "react";
 import {
 	kbdEventForAction,
-	SWIPE_EDGE_PX,
 	swipeShouldClaim,
 	swipeShouldCommit,
 } from "@/src/core";
@@ -30,6 +34,15 @@ import { useSidebar } from "./sidebar";
 import { useOptionalInteractionLayers } from "./interaction-layers";
 
 const INTERACTIVE = "button, a[href], input, textarea, select, [contenteditable], [role='button'], [role='menuitem'], summary";
+
+/** An ancestor that scrolls horizontally keeps its own drags (code blocks). */
+function horizontallyScrollable(target: Element): boolean {
+	for (let node: Element | null = target; node && node !== document.body; node = node.parentElement) {
+		const overflowX = getComputedStyle(node).overflowX;
+		if ((overflowX === "auto" || overflowX === "scroll") && node.scrollWidth > node.clientWidth + 1) return true;
+	}
+	return false;
+}
 
 interface Gesture {
 	pointerId: number;
@@ -50,6 +63,18 @@ export function EdgeSwipe() {
 
 	useEffect(() => {
 		if (!overlay) return;
+
+		// Claim horizontal drags for Pointer Events (see header): without
+		// touch-action the browser scrolls horizontally and cancels the
+		// gesture before it can claim. Re-runs on `open` so the scrim,
+		// which only mounts while open, is covered too.
+		const surfaces: HTMLElement[] = [
+			...document.querySelectorAll<HTMLElement>('[data-galileo-panel="main"]'),
+			...document.querySelectorAll<HTMLElement>('[data-galileo-panel="sidebar"]'),
+			...document.querySelectorAll<HTMLElement>("[data-galileo-scrim]"),
+		];
+		const previous = surfaces.map((el) => ({ el, value: el.style.touchAction }));
+		surfaces.forEach((el) => { el.style.touchAction = "pan-y"; });
 
 		const behindLayer = (target: EventTarget | null) => {
 			if (controller?.getActiveModal()) return true;
@@ -122,12 +147,12 @@ export function EdgeSwipe() {
 			if (!aside) return;
 			let direction: "open" | "close" | null = null;
 			if (open) {
-				if (!aside.contains(e.target as Node)) return;
+				if (!aside.contains(e.target as Node) && !(e.target as Element | null)?.closest?.("[data-galileo-scrim]")) return;
 				direction = "close";
 			} else {
-				if (e.clientX > SWIPE_EDGE_PX) return;
 				const target = e.target as Element | null;
-				if (target?.closest?.(INTERACTIVE)) return;
+				if (!target?.closest?.('[data-galileo-panel="main"]')) return;
+				if (target.closest?.(INTERACTIVE) || horizontallyScrollable(target)) return;
 				direction = "open";
 			}
 			gesture.current = {
@@ -149,6 +174,7 @@ export function EdgeSwipe() {
 		window.addEventListener("pointerdown", onDown, true);
 		return () => {
 			window.removeEventListener("pointerdown", onDown, true);
+			previous.forEach(({ el, value }) => { el.style.touchAction = value; });
 			if (gesture.current) {
 				restore(gesture.current);
 				gesture.current = null;

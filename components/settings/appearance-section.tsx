@@ -17,7 +17,7 @@
  *
  * Reading font (appearance wave, 2026-09-26, owner ruling): a searchable
  * dropdown of the user's INSTALLED fonts (FontMenuList over model-menu's
- * machine) fed by window.queryLocalFonts() in the desktop shell — the
+ * machine) fed by window.queryLocalFonts() — the
  * enumeration is click-bound (the API requires user activation), deduped
  * to unique families, the factory family excluded (the DEFAULT row is
  * it). In a plain dev browser the API is absent → a small curated list
@@ -102,7 +102,7 @@ function TranscriptWidthSlider({ value, onCommit }: { value: number | null; onCo
 				onChange={(e) => setDraft(Number(e.target.value))}
 				className="h-1.5 w-40 accent-primary"
 			/>
-			<span data-testid="transcript-width-value" className="w-12 text-right text-[11px] tabular-nums text-muted-foreground">{transcriptWidthLabel(draftRem)}</span>
+			<span data-testid="transcript-width-value" className="w-12 text-right text-xs tabular-nums text-muted-foreground">{transcriptWidthLabel(draftRem)}</span>
 		</span>
 	);
 }
@@ -259,11 +259,9 @@ export function AppearanceSection({
 	const md = appearance?.mdRendering;
 
 	// The font dropdown's open state + its enumeration cache. undefined =
-	// not enumerated yet (desktop: click-bound queryLocalFonts pending);
-	// null = enumeration UNAVAILABLE (the API is absent in a plain
-	// browser, rejected, or resolved EMPTY — Electron 44's local-fonts
-	// grant passes and the enumeration still yields zero fonts,
-	// reproduced 2026-09-26) → the curated fallback; a list = the deduped
+	// not enumerated yet (click-bound queryLocalFonts pending);
+	// null = enumeration UNAVAILABLE (the API is absent, rejected, or
+	// resolved EMPTY) → the curated fallback; a list = the deduped
 	// families. enumEmpty distinguishes WHY it fell back, for the footer.
 	const [fontMenuOpen, setFontMenuOpen] = useState(false);
 	const [localFonts, setLocalFonts] = useState<string[] | null | undefined>(undefined);
@@ -296,8 +294,7 @@ export function AppearanceSection({
 								.sort((a, b) => a.localeCompare(b));
 							if (families.length === 0) {
 								// Resolved-but-empty: not a failure the catch sees —
-								// an honest unavailable (this Electron 44 build
-								// enumerates nothing even granted).
+								// an honest unavailable (the API enumerates nothing).
 								setLocalFonts(null);
 								setEnumEmpty(true);
 							} else {
@@ -433,7 +430,7 @@ export function AppearanceSection({
 										: localFonts === null
 											? enumEmpty
 												? "Common families — installed fonts could not be read"
-												: "Common families — your installed list needs the desktop app"
+												: "Common families — local font access is unavailable in this browser"
 											: "Your installed fonts"
 								}
 							/>

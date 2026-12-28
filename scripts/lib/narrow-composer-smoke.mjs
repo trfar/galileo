@@ -145,6 +145,49 @@ function usable(g, label) {
 	if (g.meter) assert.ok(g.meter.w >= 12 && g.meter.h > 0 && g.name === "Stop dictation", `${label}: Stop and meter usable`);
 }
 
+/** Mobile Home (< 928px viewport): the options row sits above the input
+ *  and the mic lives inside the composer row, so geometry() — which
+ *  assumes a dictation lane in the stats bar — does not apply. */
+async function homeMobileGeometry(page) {
+	return page.$eval('[data-testid="stats-bar"]', bar => {
+		const composer = document.querySelector('[data-testid="composer"]');
+		const dictate = document.querySelector('[data-testid="dictation-toggle"]');
+		const box = node => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; };
+		const model = bar.querySelector('[data-testid="stats-model"]');
+		const thinking = bar.querySelector('[data-testid="stats-thinking"]');
+		const modeSwitch = bar.querySelector('[data-testid="home-mode-switch"]');
+		const attach = document.querySelector('[data-testid="attach-files"]');
+		const input = document.querySelector('[data-testid="composer"] [data-placeholder]');
+		return {
+			bar: box(bar), composer: box(composer), mic: box(dictate),
+			micInComposer: composer.contains(dictate),
+			dictationInBar: !!bar.querySelector('.galileo-composer-dictation'),
+			optionsAboveInput: bar.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top + 1,
+			thinkingClipped: thinking.firstElementChild.scrollWidth > thinking.firstElementChild.clientWidth,
+			modelClipped: model.firstElementChild.scrollWidth > model.firstElementChild.clientWidth,
+			thinking: box(thinking),
+			switchRightOfPills: modeSwitch ? thinking.getBoundingClientRect().right <= modeSwitch.getBoundingClientRect().left : null,
+			micAfterAttach: attach ? dictate.getBoundingClientRect().left > attach.getBoundingClientRect().right : null,
+			inputFontSize: input ? parseFloat(getComputedStyle(input).fontSize) : null,
+			thinkingVisible: getComputedStyle(thinking).display !== "none",
+			excess: [document.documentElement, composer].map(el => el.scrollWidth - el.clientWidth),
+			meter: document.querySelector('[data-testid="dictation-meter"]') && box(document.querySelector('[data-testid="dictation-meter"]')),
+			inputPresent: !!document.querySelector('[data-testid="composer"] [data-placeholder]'),
+		};
+	});
+}
+
+function usableHomeMobile(g, label) {
+	assert.ok(g.excess.every(n => n === 0), `${label}: sideways overflow ${JSON.stringify(g)}`);
+	assert.ok(g.optionsAboveInput, `${label}: options row above the input ${JSON.stringify(g)}`);
+	assert.ok(g.micInComposer && !g.dictationInBar, `${label}: mic inside the composer, not the stats bar ${JSON.stringify(g)}`);
+	assert.ok(g.mic.w >= 39 && g.mic.h >= 39, `${label}: mic is a 40px target ${JSON.stringify(g)}`);
+	assert.ok(!g.thinkingClipped, `${label}: Thinking never truncates ${JSON.stringify(g)}`);
+	assert.ok(g.micAfterAttach, `${label}: mic sits after the + button ${JSON.stringify(g)}`);
+	assert.equal(g.inputFontSize, 14, `${label}: mobile input font is 14px ${JSON.stringify(g)}`);
+	if (g.switchRightOfPills !== null) assert.ok(g.switchRightOfPills, `${label}: slider right of Model + Thinking ${JSON.stringify(g)}`);
+}
+
 async function menus(page, stats = true) {
 	for (const [trigger, popup] of [["stats-model", "model-menu"], ["stats-thinking", "thinking-menu"], ...(stats ? [["stats-summary", "stats-detail"]] : [])]) {
 		const item = `[data-testid="${popup}"]`;
@@ -225,12 +268,11 @@ export async function checkNarrowComposer({ browser, base, data, request, child,
 			settings: pick(chosen), messages }));
 	}
 	let transcriptionCalls = 0;
-	const newPage = async (desktop = false) => {
+	const newPage = async () => {
 		const context = await browser.createBrowserContext();
 		const page = await context.newPage();
 		page.on("pageerror", error => child.diagnostic(String(error?.stack ?? error)));
 		page.on("requestfailed", req => { if (req.url().startsWith(base) && !req.url().includes("hmr")) child.diagnostic(`${req.url()}: ${req.failure()?.errorText}`); });
-		if (desktop) await page.setUserAgent((await browser.userAgent()) + " Electron/42.0.0");
 		await page.setRequestInterception(true);
 		page.on("request", req => {
 			const send = body => req.respond({ contentType: "application/json", body: JSON.stringify(body) });
@@ -381,7 +423,7 @@ export async function checkNarrowComposer({ browser, base, data, request, child,
 						dock.style.maxWidth = `${width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)}px`;
 					}, frame);
 					const g = await geometry(page);
-					assert.equal(g.stage, stage, JSON.stringify(g));
+					assert.ok(Array.isArray(stage) ? stage.includes(g.stage) : g.stage === stage, JSON.stringify(g));
 					usable(g, `${theme}/${surface}/${stage}`);
 					if (surface === "home") {
 						for (const [mode, prompt] of [["practice", "What do you want to practice?"], ["teach", "What do you want to learn?"]]) {
@@ -391,23 +433,63 @@ export async function checkNarrowComposer({ browser, base, data, request, child,
 						}
 					}
 				}
+				if (surface === "home" && theme === "ceniza") {
+					// Mobile Home at a real phone viewport: options above the
+					// input, mic inside the composer; recording replaces the
+					// input row with Stop + meter and leaves the options row
+					// (including Thinking) untouched.
+					await freshPage();
+					await width(page, 400);
+					await goto(page, "/");
+					await page.waitForFunction(() => {
+						const bar = document.querySelector('[data-testid="stats-bar"]');
+						const composer = document.querySelector('[data-testid="composer"]');
+						return bar && composer && bar.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top + 1;
+					}, { timeout: 5000 });
+					usableHomeMobile(await homeMobileGeometry(page), `${theme}/home/mobile`);
+					for (const [mode, prompt] of [["practice", "What do you want to practice?"], ["teach", "What do you want to learn?"]]) {
+						await page.click(`[data-testid="home-mode-${mode}"]`);
+						await page.waitForFunction(prompt => document.querySelector('[data-testid="composer"] [data-placeholder]')?.dataset.placeholder === prompt, { timeout: 5000 }, prompt);
+					}
+					await page.click(mic);
+					await page.waitForFunction(() => document.querySelector('[data-testid="dictation-meter"]')?.childElementCount > 0);
+					const rec = await homeMobileGeometry(page);
+					assert.ok(!rec.inputPresent, `mobile recording replaces the input row ${JSON.stringify(rec)}`);
+					assert.ok(rec.meter && rec.meter.w >= 12 && rec.meter.h > 0, `mobile recording meter usable ${JSON.stringify(rec)}`);
+					assert.ok(rec.thinkingVisible, "mobile recording keeps Thinking visible");
+					await page.click(mic);
+					await page.waitForSelector(`${mic}[aria-label="Dictate"]`, { visible: true });
+				}
+				if (surface === "new" && theme === "ceniza") {
+					// Draft pages share the Home mobile layout at a real
+					// phone viewport: options above input, mic in the row.
+					await freshPage();
+					await width(page, 400);
+					await goto(page, "/chat/new");
+					await page.waitForFunction(() => {
+						const bar = document.querySelector('[data-testid="stats-bar"]');
+						const composer = document.querySelector('[data-testid="composer"]');
+						return bar && composer && bar.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top + 1;
+					}, { timeout: 5000 });
+					usableHomeMobile(await homeMobileGeometry(page), `${theme}/new/mobile`);
+				}
 			}
 		} finally { await page.browserContext().close(); }
 	}
 	assert.ok(transcriptionCalls >= 2, "real AudioWorklet collected and stopped the synthetic audio");
 
-	const desktop = await newPage(true);
+	const wide = await newPage();
 	try {
-		await width(desktop, 1920);
-		await openSession(desktop);
-		if (!await desktop.$(panel)) await openPanel(desktop);
+		await width(wide, 1920);
+		await openSession(wide);
+		if (!await wide.$(panel)) await openPanel(wide);
 		for (const [w, companion] of [[582, true], [320, false]]) {
-			await width(desktop, w);
-			await paneState(desktop, false, companion);
-			const g = await geometry(desktop);
-			usable(g, `desktop CSS viewport ${w}px`);
+			await width(wide, w);
+			await paneState(wide, false, companion);
+			const g = await geometry(wide);
+			usable(g, `wide CSS viewport ${w}px`);
 			assert.ok(g.pane >= 320 && closeTo(g.baseWidth, g.bar.w), `no rails borrowed at ${w}px`);
-			await menus(desktop);
+			await menus(wide);
 		}
-	} finally { await desktop.browserContext().close(); }
+	} finally { await wide.browserContext().close(); }
 }

@@ -145,7 +145,7 @@ function CommunityUpdateSettings({ id, reportedError }: { id: string; reportedEr
 		</a>
 		<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1">
 			<div className="min-w-0 flex-[1_1_5.5rem]">
-				{status && <span role="status" className="block break-words font-prose text-(length:--galileo-prose-size)">{status}</span>}
+				{status && <span role="status" className="block break-words font-prose text-(length:--galileo-settings-label)">{status}</span>}
 				{hint && <span className="block break-words text-xs text-muted-foreground/70">{hint}</span>}
 			</div>
 			<Button type="button" variant="outline" size="sm" className="shrink-0" disabled={!next || busy || settings.checking} onClick={() => void update()}>Update now</Button>

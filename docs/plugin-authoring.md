@@ -3,7 +3,7 @@
 Plugins are **trusted local code**, not sandboxed extensions. Backend modules run in
 Galileo's Node server with filesystem/network access; frontends run in the app
 page. Install only code you trust. The API does not expose provider credentials or
-relax Electron renderer isolation.
+relax host isolation.
 
 This guide describes the matching source/build's API v1. API v1 can gain capabilities
 without changing its API number. Use documentation/types matching the target app, and
@@ -39,7 +39,7 @@ explain the exact shapes. Neither requires importing private app runtime modules
 The primary source-development workflow is to **clone into the app's plugins directory
 and build there**. No Galileo repository clone is required.
 
-1. Open **Settings → Community plugins**, exit Restricted mode, and use the folder button next to **Installed plugins** in the desktop app. In browser mode, find `plugins/` inside your Galileo data folder.
+1. Find `plugins/` inside your Galileo data folder (the learning-data directory, `data/` by default or `GALILEO_DATA_DIR`).
 2. Clone the plugin's repository into `<plugins-directory>/<plugin-id>`. The folder
    name must match `id` in its manifest, which may differ from the repository name.
 3. Follow the project's dependency setup, then run `npm run build` in that folder.
@@ -170,7 +170,7 @@ or enables a package in a learning-data directory.
 
 ### Choose a plugin icon
 
-Galileo 0.9.0 supports an optional manifest `icon` for the installed plugin. Pick
+Galileo supports an optional manifest `icon` for the installed plugin. Pick
 a name from [Lucide](https://lucide.dev/icons/) and add it to `manifest.json`, for example
 `"icon": "book-open"`. Use lowercase kebab-case (ASCII letters and digits, up to 64
 characters), not SVG, an image path or a URL. Test it in the app version you target:
@@ -503,7 +503,7 @@ practice session kinds, set `otherPluginSessions: true` on the action (optional,
 `false`; anything but a boolean fails registration). Free sessions never show them.
 `selection.kind` is the session's shape, so a plugin's practice session gives `"practice"`.
 
-The field alone does not require a higher `minAppVersion`: 0.9.3 ignores it and has no
+The field alone does not require a higher `minAppVersion`: the current release ignores it and has no
 plugin session kinds.
 
 The toolbar is for persisted tutor text in teaching and practice transcripts,
@@ -1189,7 +1189,7 @@ resources but does not imply explicit close: remembered entries can remount on a
 visit. Keep stable IDs across compatible builds; use different IDs for different panel
 identities, never IDs containing learner content. The host owns bounded, per-view layout
 preferences (not plugin data), including order, active/recent tabs, visibility and width.
-These can survive browser reloads and desktop app restarts when storage is available,
+These can survive browser reloads when storage is available,
 but never include panel content, unsent drafts or DOM. Reload plugin-owned data from its
 normal source at each mount.
 
@@ -1663,7 +1663,7 @@ selection actions in a free session, not even the plugin's own, so `PluginSelect
 is still `"teaching"` or `"practice"`.
 
 **`minAppVersion`:** declaring `freeSessions` alone does not require raising it, because
-0.9.3 ignores the field and has no free sessions. A plugin that registers a free session
+the current release ignores the field and has no free sessions. A plugin that registers a free session
 kind, or otherwise needs free sessions, must require the release that introduces them.
 **That version number is NOT SET YET.**
 

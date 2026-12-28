@@ -1,5 +1,5 @@
 import { isPluginHostError } from "./plugin-host.ts";
-import { apiRequestRefusal } from "./desktop-access.ts";
+import { apiRequestRefusal } from "./browser-access.ts";
 import type { PluginFrontendContext, PluginInfo } from "../core/plugins.ts";
 
 /** Thin HTTP adapter, separately injectable so its tests never boot plugins. */

@@ -3,15 +3,14 @@
  * DOM-free so the thresholds are unit-testable; components/edge-swipe.tsx
  * owns the Pointer Events plumbing and applies the decisions.
  *
- * Open: a horizontal-dominant drag starting in the left edge zone.
- * Close: a horizontal-dominant drag starting on the open drawer itself.
+ * Open: a horizontal-dominant drag starting anywhere on the main panel.
+ * Close: a horizontal-dominant drag starting on the open drawer or its scrim.
  * A claimed drag follows the finger; release commits past a distance or
  * velocity threshold, otherwise the drawer snaps back.
  */
 
-export const SWIPE_EDGE_PX = 24;
-export const SWIPE_CLAIM_PX = 12;
-export const SWIPE_CLAIM_RATIO = 1.5;
+export const SWIPE_CLAIM_PX = 10;
+export const SWIPE_CLAIM_RATIO = 1.0;
 export const SWIPE_COMMIT_PX = 80;
 export const SWIPE_COMMIT_VELOCITY = 0.5; // px per ms
 

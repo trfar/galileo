@@ -1,7 +1,7 @@
 import { normalizeBaseUrl } from "../core/settings.ts";
 import { readSettings } from "../store/settings.ts";
 import { readCustomSttAuth, writeCustomSttAuth } from "../store/auth.ts";
-import { apiRequestRefusal } from "./desktop-access.ts";
+import { apiRequestRefusal } from "./browser-access.ts";
 import { CustomBodyLimitError, readBoundedJson } from "./custom-provider-body.ts";
 
 const response = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });

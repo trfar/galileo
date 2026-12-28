@@ -40,6 +40,10 @@ export function useLearnerImageClipboard(enabled: boolean, owner?: ClipboardImag
 				claimClipboardImages(event, files => { draft.add(files); refresh(); });
 			}
 		},
+		/** The + button's file picker: same draft and size rules as paste. */
+		addFiles(files: File[]) {
+			if (enabled) { draft.add(files); refresh(); }
+		},
 	};
 }
 

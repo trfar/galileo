@@ -8,10 +8,10 @@ const REQUEST_TIMEOUT_MS = 5 * 60_000;
 const STOP_TIMEOUT_MS = 10_000;
 export const LOCAL_STT_CRASHED = "On-device dictation stopped unexpectedly";
 
-/** No provider keys, credential paths or desktop API secret. */
+/** No provider keys, credential paths or API secrets. */
 export function transcriberEnv(env: Record<string, string | undefined>): NodeJS.ProcessEnv {
 	const out: Record<string, string | undefined> = {};
-	for (const name of ["ELECTRON_RUN_AS_NODE", "PATH", "Path", "SystemRoot", "TMPDIR", "TEMP", "TMP", "HOME", "USERPROFILE", "NODE_ENV"]) {
+	for (const name of ["PATH", "Path", "SystemRoot", "TMPDIR", "TEMP", "TMP", "HOME", "USERPROFILE", "NODE_ENV"]) {
 		if (env[name] !== undefined) out[name] = env[name];
 	}
 	return out as NodeJS.ProcessEnv;

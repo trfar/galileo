@@ -3288,7 +3288,7 @@ mount(container: HTMLElement, signal: AbortSignal): void | PluginCleanup | Promi
 
 Public SDK type, exported as `PluginRegisteredPageWindow`. Import with `import type`; the SDK has no runtime exports.
 
-Register a page-owned window factory, not a separate desktop window.
+Register a page-owned window factory.
 
 ```ts
 export interface PluginRegisteredPageWindow {

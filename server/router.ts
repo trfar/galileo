@@ -1,4 +1,4 @@
-import { apiRequestRefusal } from "../src/server/desktop-access.ts";
+import { apiRequestRefusal } from "../src/server/browser-access.ts";
 import { clientIp, parseSessionCookie, requestIsSecure, resolveSession } from "../src/server/auth.ts";
 import { runWithContext } from "../src/server/request-context.ts";
 import { jsonResponse, sendResponse, toRequest } from "./http.ts";
