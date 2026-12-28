@@ -130,8 +130,10 @@ function builtin(name: string, mode: ThemeMode, c: ThemeColors): Theme {
 }
 
 /** The presets, in grid order. Ceniza is the default (upstream
- *  trfar/ceniza, `hard` depth): bg0/bg1/bg4, fg/fg_dim, ash accent,
- *  flint bold, clay italic, moss code, semantic error/ok/warn. Cendre
+ *  trfar/ceniza, `hard` depth): the Theodore flat-black grounds
+ *  (bg0/bg1/bg4 — neutral grey, not the Neovim warm charcoal, so it
+ *  reads as flat black next to Cendre's warm ash), fg/fg_dim, ash
+ *  accent, flint bold, clay italic, moss code, semantic error/ok/warn. Cendre
  *  (upstream Aejkatappaja/cendre, `hard`): bg0/bg1/bg4, fg/fg_dim,
  *  ember accent, brass bold, cinder italic, sap code, semantic
  *  error/ok/warn. Pastel: a gray-cream page with soft green, purple
