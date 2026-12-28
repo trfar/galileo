@@ -42,8 +42,8 @@ import {
 	toLlmMessages,
 	type CompactionDetails,
 	type ChatRecord,
-	type LhMessage,
-	type LhMarkerMessage,
+	type GalileoMessage,
+	type GalileoMarkerMessage,
 } from "../core/index.ts";
 import { emit } from "../core/events.ts";
 import type { ChatStore } from "../core/ports.ts";
@@ -122,7 +122,7 @@ export interface CompactionDeps {
 	systemPromptTokens: number;
 	/** Trigger against a prospective request without recording/summarizing
 	 * its new cargo. The cut and summary still use only saved history. */
-	projectMessages?: (record: ChatRecord) => readonly LhMessage[];
+	projectMessages?: (record: ChatRecord) => readonly GalileoMessage[];
 	/** Injectable summarizer (tests); default = the sub-agent one-shot. */
 	summarize?: Summarizer;
 }
@@ -132,9 +132,9 @@ export interface CompactionDeps {
 interface CompactionState {
 	inFlight: Map<string, Promise<void>>;
 }
-const g = globalThis as typeof globalThis & { __lhCompaction?: CompactionState };
+const g = globalThis as typeof globalThis & { __galileoCompaction?: CompactionState };
 function state(): CompactionState {
-	return (g.__lhCompaction ??= { inFlight: new Map() });
+	return (g.__galileoCompaction ??= { inFlight: new Map() });
 }
 
 /** Is a compaction running for this chat? (The client status event's
@@ -173,10 +173,10 @@ export function effectiveThresholdTokens(settingTokens: number | undefined, cont
  *  CUT-HONORED projection (never the dropped span) plus the additive
  *  prompt term the anchor would have covered. Supplying a model opts into
  *  reasoning-aware estimates; the service supplies it only when enabled. */
-export function projectedContextTokens(messages: readonly LhMessage[], systemPromptTokens: number, model?: PiEngine["model"]): number {
+export function projectedContextTokens(messages: readonly GalileoMessage[], systemPromptTokens: number, model?: PiEngine["model"]): number {
 	const est = estimateContextTokens(messages, model);
 	if (est.lastUsageIndex !== null) return est.tokens;
-	return estimateTokens(toLlmMessages(messages as readonly AgentMessage[]) as unknown as readonly LhMessage[], model) + systemPromptTokens;
+	return estimateTokens(toLlmMessages(messages as readonly AgentMessage[]) as unknown as readonly GalileoMessage[], model) + systemPromptTokens;
 }
 
 // ─── the compaction run ─────────────────────────────────────────────────────

@@ -18,7 +18,7 @@ export interface OpeningPrompt {
 }
 
 const imageHandoffs = new Map<string, OpeningPrompt>();
-const keyFor = (id: string) => `lh.openingPrompt.${id}`;
+const keyFor = (id: string) => `galileo.openingPrompt.${id}`;
 
 export function stashOpeningPrompt(id: string, text: string, attempted = false, imageDraft?: ClipboardImageDraft): boolean {
 	const imageCount = imageDraft?.images.length || undefined;

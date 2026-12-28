@@ -1,5 +1,5 @@
 /** Product-only packaged-host proof. Never builds or imports host implementation.
- * Run: LH_STANDALONE=/absolute/verified/.next/standalone node plugins/coding-questions/tests/native.mjs
+ * Run: GALILEO_STANDALONE=/absolute/verified/.next/standalone node plugins/coding-questions/tests/native.mjs
  * All runtime writes are confined to a disposable /tmp copy; evidence is retained.
  * Requires an existing matching host payload with grading, answered header/footer slots,
  * public mountBadge/mountMarkdown, and question Escape/confirmation support.
@@ -16,8 +16,8 @@ import puppeteer from "puppeteer-core";
 
 const pluginRoot = fileURLToPath(new URL("../", import.meta.url));
 const checkout = path.resolve(pluginRoot, "../..");
-assert.ok(process.env.LH_STANDALONE, "Supply LH_STANDALONE pointing to the existing verified payload; this smoke never builds.");
-const source = fs.realpathSync(process.env.LH_STANDALONE);
+assert.ok(process.env.GALILEO_STANDALONE, "Supply GALILEO_STANDALONE pointing to the existing verified payload; this smoke never builds.");
+const source = fs.realpathSync(process.env.GALILEO_STANDALONE);
 assert.ok(fs.statSync(path.join(source, "server.js")).isFile());
 const built = path.join(pluginRoot, "dist");
 const manifest = JSON.parse(fs.readFileSync(path.join(built, "manifest.json"), "utf8"));
@@ -25,7 +25,7 @@ assert.equal(manifest.id, "coding-questions");
 const runtime = path.join(checkout, "node_modules/electron/dist/Electron.app/Contents/MacOS/Electron");
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 for (const file of [runtime, chrome]) fs.accessSync(file, fs.constants.X_OK);
-const scratch = fs.realpathSync(fs.mkdtempSync("/tmp/lh-coding-native-"));
+const scratch = fs.realpathSync(fs.mkdtempSync("/tmp/galileo-coding-native-"));
 const home = path.join(scratch, "home"), standalone = path.join(scratch, "standalone");
 const data = path.join(home, "data"), auth = path.join(home, "auth.json");
 const chatId = "chat_coding_native_smoke", model = "coding-native-fixture", route = `/api/chats/${chatId}`;
@@ -52,7 +52,7 @@ const cleanEnv = {
   HOME: home, USERPROFILE: home, TMPDIR: scratch, TMP: scratch, TEMP: scratch,
   APPDATA: path.join(home, "config"), LOCALAPPDATA: path.join(home, "local"),
   XDG_CONFIG_HOME: path.join(home, "config"), XDG_CACHE_HOME: path.join(home, "cache"),
-  LH_DATA_DIR: data, LH_AUTH_FILE: auth, LH_IGNORE_ENV_KEYS: "1", NODE_ENV: "production",
+  GALILEO_DATA_DIR: data, GALILEO_AUTH_FILE: auth, GALILEO_IGNORE_ENV_KEYS: "1", NODE_ENV: "production",
 };
 // Real installed Node reads teacher-authored driver code from stdin and the
 // learner submission from answer.txt. No runner implementation is imported.
@@ -106,7 +106,7 @@ async function screenshot(name) {
   await page.screenshot({ path: file, fullPage: true }); evidence.screenshots.push(file);
 }
 async function chord(key) { await page.keyboard.down(mod); try { await page.keyboard.press(key); } finally { await page.keyboard.up(mod); } }
-const snapshots = record => record.messages.flatMap(message => Object.values(message.lhQuestions ?? {})).filter(entry => entry.questionId);
+const snapshots = record => record.messages.flatMap(message => Object.values(message.galileoQuestions ?? {})).filter(entry => entry.questionId);
 const streamSnapshots = () => [...streams.values()].map(({ buffered, chunks, ...entry }) => ({ ...entry, text: Buffer.concat([buffered ?? Buffer.alloc(0), ...chunks]).toString("utf8") }));
 
 // Loopback OpenAI protocol fixture, not a replacement plugin or host module.
@@ -124,7 +124,7 @@ const mock = http.createServer((req, res) => {
       try {
         const input = JSON.parse(body);
         assert.equal(input.model, model); assert.equal(input.stream, true);
-        assert.ok(!JSON.stringify(input.messages).includes('"lhQuestions"'));
+        assert.ok(!JSON.stringify(input.messages).includes('"galileoQuestions"'));
         const last = input.messages.at(-1);
         const review = last?.role === "tool" && /^coding_(predict|check)_live_\d+$/.test(last.tool_call_id);
         const lastUser = input.messages.filter(message => message.role === "user").at(-1);
@@ -161,7 +161,7 @@ async function release() {
 try {
   console.log(`Native coding smoke evidence: ${scratch}`);
   sourceDigest = digestTree(source);
-  if (process.env.LH_STANDALONE_SHA256) assert.equal(sourceDigest, process.env.LH_STANDALONE_SHA256, "Use the exact newly approved question-UI payload");
+  if (process.env.GALILEO_STANDALONE_SHA256) assert.equal(sourceDigest, process.env.GALILEO_STANDALONE_SHA256, "Use the exact newly approved question-UI payload");
   // cpSync preserves relative package links without rewriting them to source.
   assert.ok(!standalone.startsWith(source + path.sep));
   fs.cpSync(source, standalone, { recursive: true, verbatimSymlinks: true });
@@ -356,7 +356,7 @@ try {
     assert.equal(result.actual.borderRadius, "10px");
     assert.ok(!["transparent", "rgba(0, 0, 0, 0)"].includes(result.actual.backgroundColor), "Native thinking frame paints its background");
     assert.equal(result.form, "border-t border-border/60 p-1.5");
-    for (const token of ["field-sizing-content", "lh-input", "max-h-48", "w-full", "resize-none", "bg-transparent", "px-2.5", "py-2", "outline-none", "placeholder:text-muted-foreground/70", "min-h-10"]) assert.ok(result.inputClasses.split(" ").includes(token), token);
+    for (const token of ["field-sizing-content", "galileo-input", "max-h-48", "w-full", "resize-none", "bg-transparent", "px-2.5", "py-2", "outline-none", "placeholder:text-muted-foreground/70", "min-h-10"]) assert.ok(result.inputClasses.split(" ").includes(token), token);
     assert.equal(result.inputBackground, "rgba(0, 0, 0, 0)");
     assert.equal(result.inputMinHeight, "40px", "Thinking uses the native one-line minimum");
     assert.equal(result.hint, "↵ submits · ⇧↵ newline");
@@ -373,7 +373,7 @@ try {
     assert.equal(await trigger.evaluate(node => node.textContent.trim()), "YOUR THINKING");
     assert.equal(await trigger.evaluate(node => node.getAttribute("aria-expanded")), "false", "Answer thinking defaults closed");
     assert.equal(await block.evaluate(node => node.classList.contains("bg-card")), false, "inCard thinking has no separate background band");
-    assert.equal(await block.$(".lh-prose"), null);
+    assert.equal(await block.$(".galileo-prose"), null);
     const readings = await page.$$('[data-testid="reading-thinking-block"]');
     if (readingText === undefined) assert.equal(readings.length, 0, "Prediction has no reading block");
     else {
@@ -381,15 +381,15 @@ try {
       const reading = readings.at(-1);
       assert.equal(await reading.evaluate(node => node.querySelector("button").textContent.trim()), "YOUR THINKING");
       assert.equal(await reading.evaluate(node => node.querySelector("button").getAttribute("aria-expanded")), "true", "Reading thinking defaults open");
-      assert.equal(await reading.$eval(".lh-prose", node => node.textContent), readingText);
+      assert.equal(await reading.$eval(".galileo-prose", node => node.textContent), readingText);
       assert.equal(await card.evaluate((node, preceding) => node.previousElementSibling === preceding && !node.contains(preceding), reading), true, "Reading thinking sits above/outside the answered card");
       assert.equal(await reading.evaluate(node => node.classList.contains("bg-card")), true);
     }
     await screenshot(`${index === 0 ? "predict" : index === 1 ? "check" : "run-error"}-thinking-defaults`);
     await trigger.click(); // Trusted Puppeteer click, not a synthetic DOM event.
     assert.equal(await trigger.evaluate(node => node.getAttribute("aria-expanded")), "true");
-    assert.equal(await block.$eval(".lh-prose", node => node.textContent), text);
-    const quoteStyle = await block.$eval(".lh-prose", node => ({ fontStyle: getComputedStyle(node).fontStyle, color: getComputedStyle(node).color }));
+    assert.equal(await block.$eval(".galileo-prose", node => node.textContent), text);
+    const quoteStyle = await block.$eval(".galileo-prose", node => ({ fontStyle: getComputedStyle(node).fontStyle, color: getComputedStyle(node).color }));
     assert.equal(quoteStyle.fontStyle, "italic");
     (evidence.answeredThinking ??= []).push({ index, text, readingText, readingDefaultOpen: readingText !== undefined, answerDefaultClosed: true, answerInCard: true, quoteStyle });
   }
@@ -413,21 +413,21 @@ try {
   }
   async function assertAnsweredTests(index, result, answer) {
     const cards = await page.$$('[data-testid="plugin-question-answered"]'); assert.equal(cards.length, index + 1);
-    const card = cards[index], output = await card.$(`.lh-coding-test-result[data-test-status="${result.status}"]`);
+    const card = cards[index], output = await card.$(`.galileo-coding-test-result[data-test-status="${result.status}"]`);
     assert.ok(output, "Saved answered mount receives the canonical grading observation");
-    assert.equal(await card.$$eval(".lh-coding-test-result", nodes => nodes.length), 1);
-    assert.equal(await card.$$eval(".lh-coding-prompt", nodes => nodes.length), 1);
-    assert.equal(await card.$eval(".lh-coding-prompt", node => node.textContent), index === 0 ? "Predict by editing this JavaScript function." : "Read the coding check, then reveal and edit the function.", "Answered history keeps the original saved prompt visible");
+    assert.equal(await card.$$eval(".galileo-coding-test-result", nodes => nodes.length), 1);
+    assert.equal(await card.$$eval(".galileo-coding-prompt", nodes => nodes.length), 1);
+    assert.equal(await card.$eval(".galileo-coding-prompt", node => node.textContent), index === 0 ? "Predict by editing this JavaScript function." : "Read the coding check, then reveal and edit the function.", "Answered history keeps the original saved prompt visible");
     const label = result.status === "passed" ? "Tests passed" : result.status === "failed" ? "Tests failed" : "Could not run tests";
     const presentation = await output.evaluate((root, label) => {
       const card = root.closest('[data-testid="plugin-question-answered"]');
       const heading = card.firstElementChild, hostLabel = heading.firstChild;
       const badge = heading.querySelector('[data-slot="status-badge"]');
-      const legacyBadge = badge?.closest(".lh-coding-test-result__badge");
+      const legacyBadge = badge?.closest(".galileo-coding-test-result__badge");
       const submitted = card.querySelector('[aria-label="Submitted code"]');
       const colorFor = value => { const probe = document.createElement("span"); probe.style.color = value; root.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; };
       return { badge: badge?.textContent === label, color: badge ? getComputedStyle(badge).color : null,
-        green: colorFor("var(--lh-success)"), red: colorFor("var(--lh-error)"),
+        green: colorFor("var(--galileo-success)"), red: colorFor("var(--galileo-error)"),
         hostLabel: hostLabel?.textContent, legacyBadgeStatus: legacyBadge?.dataset.testStatus,
         afterHostLabel: !!badge && !!(hostLabel.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING),
         inHeadingNotBody: !!badge && heading.contains(badge) && !root.contains(badge),
@@ -443,7 +443,7 @@ try {
     if (result.status === "passed") assert.equal(presentation.color, presentation.green);
     else if (result.status === "failed") assert.equal(presentation.color, presentation.red);
     else { assert.notEqual(presentation.color, presentation.green); assert.notEqual(presentation.color, presentation.red); }
-    const toggle = await output.$(".lh-coding-test-output > button");
+    const toggle = await output.$(".galileo-coding-test-output > button");
     assert.equal(await toggle.evaluate(node => node.textContent), "Test output");
     assert.equal(await toggle.evaluate(node => node.getAttribute("aria-expanded")), "false", "Test output starts collapsed");
     assert.equal(await output.$$eval("pre", nodes => nodes.length), 0);
@@ -474,13 +474,13 @@ try {
     assert.equal(await toggle.evaluate(node => node.getAttribute("aria-expanded")), "true");
     assert.equal(await toggle.evaluate(node => node.textContent), "Hide test output");
     const frames = await output.evaluate(root => {
-      const answerFrame = root.closest('[data-testid="plugin-question-answered"]').querySelector('[aria-label="Submitted code"]').closest(".lh-coding-question");
+      const answerFrame = root.closest('[data-testid="plugin-question-answered"]').querySelector('[aria-label="Submitted code"]').closest(".galileo-coding-question");
       const frameKeys = ["backgroundColor", "color", "borderTopColor", "borderTopWidth", "borderTopStyle", "borderRadius", "overflow"];
       const headerKeys = ["color", "fontFamily", "fontSize", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderBottomWidth", "borderBottomStyle", "borderBottomColor"];
       const style = (node, keys) => Object.fromEntries(keys.map(key => [key, getComputedStyle(node)[key]]));
-      return { answer: style(answerFrame, frameKeys), answerHeader: style(answerFrame.querySelector(".lh-coding-question__header"), headerKeys),
-        outputs: [...root.querySelectorAll(".lh-coding-disclosure__body > .lh-coding-question")].map(frame => ({ frame: style(frame, frameKeys), header: style(frame.querySelector(".lh-coding-question__header"), headerKeys),
-          label: frame.querySelector(".lh-coding-question__header").textContent, tag: frame.lastElementChild.tagName, editable: frame.lastElementChild.isContentEditable,
+      return { answer: style(answerFrame, frameKeys), answerHeader: style(answerFrame.querySelector(".galileo-coding-question__header"), headerKeys),
+        outputs: [...root.querySelectorAll(".galileo-coding-disclosure__body > .galileo-coding-question")].map(frame => ({ frame: style(frame, frameKeys), header: style(frame.querySelector(".galileo-coding-question__header"), headerKeys),
+          label: frame.querySelector(".galileo-coding-question__header").textContent, tag: frame.lastElementChild.tagName, editable: frame.lastElementChild.isContentEditable,
           preWrap: getComputedStyle(frame.lastElementChild).whiteSpace, codeEditors: frame.querySelectorAll(".cm-editor").length })) };
     });
     assert.deepEqual(frames.outputs.map(output => output.label), [...(result.stdout !== "" ? ["Stdout"] : []), ...(result.stderr !== "" ? ["Stderr"] : [])]);
@@ -494,11 +494,11 @@ try {
     const submitted = await card.$('[aria-label="Submitted code"]');
     assert.equal(await submitted.evaluate(node => node.getAttribute("contenteditable")), "false");
     assert.equal(await submitted.$$eval(".cm-line", lines => lines.map(line => line.textContent).join("\n")), answer);
-    const model = await card.$(".lh-coding-model-solution"), modelToggle = await model.$("button");
+    const model = await card.$(".galileo-coding-model-solution"), modelToggle = await model.$("button");
     assert.equal(await modelToggle.evaluate(node => node.textContent), "Model solution");
     assert.equal(await modelToggle.evaluate(node => node.getAttribute("aria-expanded")), "false");
     const order = await card.evaluate(card => {
-      const question = card.querySelector('.lh-coding-prompt'), code = card.querySelector('[aria-label="Submitted code"]'), output = card.querySelector('.lh-coding-test-result'), thinking = card.querySelector('[data-testid="your-thinking"]'), model = card.querySelector('.lh-coding-model-solution');
+      const question = card.querySelector('.galileo-coding-prompt'), code = card.querySelector('[aria-label="Submitted code"]'), output = card.querySelector('.galileo-coding-test-result'), thinking = card.querySelector('[data-testid="your-thinking"]'), model = card.querySelector('.galileo-coding-model-solution');
       const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       return [before(question, code), before(code, thinking), before(thinking, output), before(output, model)];
     });
@@ -598,7 +598,7 @@ try {
   assert.equal(answers.length, 1);
   assert.deepEqual({ ...answers[0].details, answeredAt: "timestamp" }, { kind: "plugin-question", questionId: predict.questionId, pluginId: manifest.id, typeId: "code", contractVersion: 1, answer: exactAnswer, thinking: thinkingText, grading: predictGrading, answeredAt: "timestamp" });
   assert.ok(Number.isFinite(Date.parse(answers[0].details.answeredAt)));
-  assert.deepEqual(answers[0].lhQuestionOccurrence, predict.occurrence);
+  assert.deepEqual(answers[0].galileoQuestionOccurrence, predict.occurrence);
   const saved = '[aria-label="Submitted code"]';
   await page.waitForSelector(saved);
   assert.equal(await page.$eval(saved, node => node.getAttribute("contenteditable")), "false");
@@ -651,7 +651,7 @@ try {
   const checkTestResult = assertGradeEnvelope(checkResult.details, "failed");
   assert.deepEqual({ ...checkResult.details, answeredAt: "timestamp" }, { kind: "plugin-question", questionId: check.questionId, pluginId: manifest.id, typeId: "code", contractVersion: 1, answer: checkAnswer, thinking: checkThinking, readingThinking: readingText, grading: { result: checkTestResult }, answeredAt: "timestamp" });
   assert.ok(Number.isFinite(Date.parse(checkResult.details.answeredAt)));
-  assert.deepEqual(checkResult.lhQuestionOccurrence, check.occurrence);
+  assert.deepEqual(checkResult.galileoQuestionOccurrence, check.occurrence);
   const checkReview = evidence.providerRequests.at(-1); assert.equal(checkReview.phase, "check review");
   const checkModelResult = checkReview.messages.at(-1);
   assert.equal(checkModelResult.role, "tool"); assert.equal(checkModelResult.tool_call_id, check.occurrence.toolCallId);
@@ -704,7 +704,7 @@ try {
   const errorTestResult = assertGradeEnvelope(errorResult.details, "error");
   assert.deepEqual({ ...errorResult.details, answeredAt: "timestamp" }, { kind: "plugin-question", questionId: errorCheck.questionId, pluginId: manifest.id, typeId: "code", contractVersion: 1, answer: errorAnswer, thinking: errorThinking, readingThinking: errorReading, grading: { result: errorTestResult }, answeredAt: "timestamp" });
   assert.ok(Number.isFinite(Date.parse(errorResult.details.answeredAt)));
-  assert.deepEqual(errorResult.lhQuestionOccurrence, errorCheck.occurrence);
+  assert.deepEqual(errorResult.galileoQuestionOccurrence, errorCheck.occurrence);
   const errorReview = evidence.providerRequests.at(-1); assert.equal(errorReview.phase, "check run error review");
   const errorModelResult = errorReview.messages.at(-1);
   assert.equal(errorModelResult.role, "tool"); assert.equal(errorModelResult.tool_call_id, errorCheck.occurrence.toolCallId);

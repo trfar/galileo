@@ -37,7 +37,7 @@ npm start              # serve the production build with Next
 npm run dev -- -H 0.0.0.0     # then browse to http://<this machine's IP>:3000
 ```
 
-The API accepts `localhost` and IP addresses as the host name. To use any other name (`mymac.local`, a reverse-proxy domain), list it in `LH_ALLOWED_HOSTS`. Browser writes must come from the same origin as the page.
+The API accepts `localhost` and IP addresses as the host name. To use any other name (`mymac.local`, a reverse-proxy domain), list it in `GALILEO_ALLOWED_HOSTS`. Browser writes must come from the same origin as the page.
 
 ## Configuration
 
@@ -45,13 +45,13 @@ Nonsecret settings are deltas in `<data root>/settings.json`; absent values reso
 
 | Variable | Purpose |
 | --- | --- |
-| `LH_DATA_DIR` | Mutable chats/jobs/graph/settings/prompts; default repo `data/`. |
-| `LH_AUTH_FILE` | Keys/custom-endpoint binding; default repo-root `auth.json`, outside `data/`. |
+| `GALILEO_DATA_DIR` | Mutable chats/jobs/graph/settings/prompts; default repo `data/`. |
+| `GALILEO_AUTH_FILE` | Keys/custom-endpoint binding; default repo-root `auth.json`, outside `data/`. |
 | Provider API-key variables | Optional, selected-provider dependent; UI names are in `src/core/auth-keys.ts`. |
 | `TAVILY_API_KEY`, `BRAVE_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `OLLAMA_API_KEY`, `DEEPSEEK_SEARCH_API_KEY` | Optional search adapters. Without a Settings pin, the first keyed engine wins: Tavily → Brave → Exa → Firecrawl → Ollama → DeepSeek Search. DeepSeek Search sends queries to the standalone DeepSeek API and bills the configured account. It never reads the model credential `DEEPSEEK_API_KEY`. A pinned engine requires its own key; no silent fallback. Ollama search is hosted at ollama.com, not a local model server. Page fetching is independent; research can fetch known URLs without a search key. |
 | `DEEPGRAM_API_KEY` | Optional dictation token minting. |
 | `CHROME_PATH` | Chrome/Chromium executable fallback for demo verification; No extra Chromium is downloaded. |
-| `LH_ALLOWED_HOSTS` | Browser-only mode: extra host names the API accepts besides `localhost` and IP addresses. Comma-separated, case-insensitive, port ignored, no wildcards. |
+| `GALILEO_ALLOWED_HOSTS` | Browser-only mode: extra host names the API accepts besides `localhost` and IP addresses. Comma-separated, case-insensitive, port ignored, no wildcards. |
 
 Ordinary Next development can read `.env.local`. Real environment keys take precedence over saved keys. Saved auth is restrictive-permission plaintext, not an encrypted vault.
 
@@ -63,7 +63,7 @@ Provider-specific setup and limitations: [Claude Code](claude-code.md), [custom 
 
 `npm run dev` and `npm start` support ChatGPT, GitHub Copilot, and Grok sign-in. Subscription routes do not fall back to API-key billing.
 
-Web/dev writes `chatgpt-credentials.json`, `github-copilot-credentials.json`, and `xai-credentials.json` **beside `LH_AUTH_FILE`**, in the repo by default—not under `data/` or a global Pi profile. Git/build exclusions cover these files and their write temporaries. Refresh serialization is process-local: use one server per credential directory.
+Web/dev writes `chatgpt-credentials.json`, `github-copilot-credentials.json`, and `xai-credentials.json` **beside `GALILEO_AUTH_FILE`**, in the repo by default—not under `data/` or a global Pi profile. Git/build exclusions cover these files and their write temporaries. Refresh serialization is process-local: use one server per credential directory.
 
 ChatGPT's callback listener is `127.0.0.1` on the **server's machine**; complete sign-in in a browser there. Copilot/Grok use device codes. Allow the initiating browser's sign-in tab if blocked; Connected browsers share server credentials, background-use consent, keys, and learning data.
 
@@ -74,8 +74,8 @@ This is **trusted local/shared development**, not multi-user hosting. The API's 
 Use a disposable data root and a separate empty `{}` auth file:
 
 ```sh
-LH_DATA_DIR=/absolute/path/to/scratch/data \
-LH_AUTH_FILE=/absolute/path/to/scratch/auth.json \
+GALILEO_DATA_DIR=/absolute/path/to/scratch/data \
+GALILEO_AUTH_FILE=/absolute/path/to/scratch/auth.json \
 npm run dev -- --port 3001
 ```
 
@@ -87,13 +87,13 @@ Read the relevant installed Next guide under `node_modules/next/dist/docs/` befo
 
 ## Debugging
 
-- `LH_PROVIDER_EVENTS=1` saves raw provider events under the selected data root. They may contain private lesson/provider content.
-- `LH_BACKGROUND_CAPTURE=auditor` (or comma-separated roles, or `all`) captures background requests/results. Roles are `researcher`, `demoBuilder`, `extractor`, `auditor`, `visualMaker`, and `pdfReader`; foreground teaching/probing is excluded.
+- `GALILEO_PROVIDER_EVENTS=1` saves raw provider events under the selected data root. They may contain private lesson/provider content.
+- `GALILEO_BACKGROUND_CAPTURE=auditor` (or comma-separated roles, or `all`) captures background requests/results. Roles are `researcher`, `demoBuilder`, `extractor`, `auditor`, `visualMaker`, and `pdfReader`; foreground teaching/probing is excluded.
 
 For example:
 
 ```sh
-LH_BACKGROUND_CAPTURE=auditor npm run dev
+GALILEO_BACKGROUND_CAPTURE=auditor npm run dev
 ```
 
 The flag must reach the **Next server**; restart an existing server to change it. Captures are off by default and written to `<data root>/debug/background-captures/<role>-<run ID>.json`. Each file retains the last request and response/error/tool results, with prior conversation in that request and compact per-turn timings—not every request body.

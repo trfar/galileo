@@ -57,7 +57,7 @@ export function dialogSignStop(): (() => void) | null {
 /** A narrow column runs its contents on under the next one, or off the window.
  * A menu, popover or floating window over a button does not move it out. */
 function pushedOutOfColumn(button: HTMLElement): boolean {
-	const column = closestThroughShadow(button, "[data-lh-panel]");
+	const column = closestThroughShadow(button, "[data-galileo-panel]");
 	const page = button.ownerDocument;
 	if (!column || !page.elementFromPoint) return false;
 	const { left, top, width, height } = button.getBoundingClientRect();
@@ -162,7 +162,7 @@ export function TopBarRecordingSign() {
 function alignFloatingSign(holder: HTMLDivElement | null): void {
 	if (!holder) return;
 	const page = holder.ownerDocument;
-	const header = page.querySelector<HTMLElement>("[data-lh-sidebar-top]");
+	const header = page.querySelector<HTMLElement>("[data-galileo-sidebar-top]");
 	const home = header?.querySelector("a[href]"), close = header?.querySelector("button");
 	let left = "";
 	if (isInteractionElementVisible(header ?? null) && home && close) {
@@ -217,7 +217,7 @@ export function RecordingSign() {
 	if (!target) return null;
 	return createPortal(<>
 		{recording && place && place.kind !== "bar" && <div data-testid="recording-sign-floating" ref={place.kind === "float" ? floating : undefined}
-			className="lh-no-drag fixed left-1/2 top-2 z-[1000] flex -translate-x-1/2 items-center gap-1.5 rounded-lg border bg-card py-0.5 pr-2.5 pl-0.5 shadow-lg">
+			className="galileo-no-drag fixed left-1/2 top-2 z-[1000] flex -translate-x-1/2 items-center gap-1.5 rounded-lg border bg-card py-0.5 pr-2.5 pl-0.5 shadow-lg">
 			<SignButton recording={recording} namesShortcut={place.kind === "dialog" || recording.kind !== "plugin"} />
 		</div>}
 		<span role="status" aria-live="polite" className="sr-only">{said}</span>

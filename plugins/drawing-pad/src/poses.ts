@@ -1,4 +1,4 @@
-import type { PluginSubmissionOccurrence } from "learnharness-plugin-api";
+import type { PluginSubmissionOccurrence } from "galileo-plugin-api";
 
 // Read only the small acknowledgment vocabulary; do not instantiate arbitrary
 // recursively immutable custom payload/solution types while inspecting identity.
@@ -31,7 +31,7 @@ export function observedPose(seen: ReadonlySet<string>, occurrence: PluginSubmis
 }
 /** Observe pose ACKNOWLEDGMENTS only, never infer active input, shuffle options,
  * read solutions, or interpret conclude/dismissal/model prose. Custom identities
- * come from host-persisted details.pluginProblem (additive types) or lhPracticePose
+ * come from host-persisted details.pluginProblem (additive types) or galileoPracticePose
  * (selected types), not arbitrary custom tool names. */
 export function acceptedPoseKeys(messages: History): string[] {
   const results = new Map<string, number>(), selected = new Map<string, number>();
@@ -43,7 +43,7 @@ export function acceptedPoseKeys(messages: History): string[] {
     const additive = object(object(message.details)?.pluginProblem);
     if (message.toolName === "problem" || (additive?.protocolVersion === 1 && identified(additive)))
       results.set(JSON.stringify([message.toolCallId, message.toolName]), index);
-    const marker = object(message.lhPracticePose), snapshot = object(marker?.snapshot), occurrence = object(marker?.occurrence);
+    const marker = object(message.galileoPracticePose), snapshot = object(marker?.snapshot), occurrence = object(marker?.occurrence);
     if (snapshot?.protocolVersion === 2 && identified(snapshot) &&
       occurrence?.toolCallId === message.toolCallId && occurrence.toolName === message.toolName)
       selected.set(JSON.stringify([occurrence.messageId, occurrence.contentIndex, message.toolCallId, message.toolName]), index);

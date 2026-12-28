@@ -1,10 +1,10 @@
 import type { AssistantMessage } from "@earendil-works/pi-ai";
-import type { LhMessage } from "./native-messages.ts";
+import type { GalileoMessage } from "./native-messages.ts";
 import { ANTIGRAVITY_PROVIDER } from "./contracts/antigravity.ts";
 
 /** ACP prompt usage totals accumulate across internal model/tool steps.
  * Only the separately reported used context can measure occupancy. */
-export function antigravityContextUsed(message: AssistantMessage & Pick<LhMessage, "cliContextUsed">): number | null {
+export function antigravityContextUsed(message: AssistantMessage & Pick<GalileoMessage, "cliContextUsed">): number | null {
 	const used = message.cliContextUsed;
 	return message.provider === ANTIGRAVITY_PROVIDER && typeof used === "number" && Number.isSafeInteger(used) && used > 0 ? used : null;
 }
@@ -15,7 +15,7 @@ export function antigravityContextUsed(message: AssistantMessage & Pick<LhMessag
  * Reasoning is already inside output; totalTokens is deliberately not used.
  */
 export function measuredContextTokens(
-	messages: readonly LhMessage[],
+	messages: readonly GalileoMessage[],
 	incompleteIds: ReadonlySet<string> = new Set(),
 	useAntigravityOccupancy = false,
 ): number | null {
@@ -26,7 +26,7 @@ export function measuredContextTokens(
 		const assistant = message as AssistantMessage;
 		if (!["stop", "length", "toolUse"].includes(assistant.stopReason)) continue;
 		if (useAntigravityOccupancy && assistant.provider === ANTIGRAVITY_PROVIDER) {
-			const used = antigravityContextUsed(message as AssistantMessage & Pick<LhMessage, "cliContextUsed">);
+			const used = antigravityContextUsed(message as AssistantMessage & Pick<GalileoMessage, "cliContextUsed">);
 			if (used !== null) return used;
 			continue;
 		}

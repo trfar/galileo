@@ -42,10 +42,10 @@ const palettes = {
 };
 function setTheme(mode, colors = {}) {
   if (!(mode in palettes)) throw new Error(`Unknown fixture theme ${mode}`);
-  const html = document.documentElement, palette = { "lh-accent": "#8d8d8d", "lh-error": "#ef4444", "lh-success": "#22c55e", "lh-warning": "#f59e0b", ...palettes[mode], ...colors };
+  const html = document.documentElement, palette = { "galileo-accent": "#8d8d8d", "galileo-error": "#ef4444", "galileo-success": "#22c55e", "galileo-warning": "#f59e0b", ...palettes[mode], ...colors };
   html.classList.remove("dark", "light"); html.classList.add(mode);
   for (const [key, value] of Object.entries(palette)) html.style.setProperty(`--${key}`, value);
-  for (const key of ["card-foreground", "popover-foreground", "primary", "secondary-foreground", "accent-foreground", "lh-line-strong", "lh-ink-strong", "lh-ink-italic", "lh-ink-code"]) html.style.setProperty(`--${key}`, palette.foreground);
+  for (const key of ["card-foreground", "popover-foreground", "primary", "secondary-foreground", "accent-foreground", "galileo-line-strong", "galileo-ink-strong", "galileo-ink-italic", "galileo-ink-code"]) html.style.setProperty(`--${key}`, palette.foreground);
   for (const key of ["popover", "secondary", "muted"]) html.style.setProperty(`--${key}`, palette.card);
   html.style.setProperty("--primary-foreground", palette.background);
   html.style.setProperty("--input", palette.border);

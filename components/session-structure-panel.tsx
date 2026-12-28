@@ -110,14 +110,14 @@ const questionIcons: Record<OverviewQuestionStatus, typeof CheckIcon> = {
 };
 
 const rowClass = "relative flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent";
-const reading = "font-prose text-(length:--lh-prose-size) leading-snug";
-const readingDetail = "font-prose text-[length:calc(var(--lh-prose-size)*0.875)] leading-snug";
+const reading = "font-prose text-(length:--galileo-prose-size) leading-snug";
+const readingDetail = "font-prose text-[length:calc(var(--galileo-prose-size)*0.875)] leading-snug";
 // Use the transcript's configurable Markdown weight without its H1–H6
 // display sizes: the outline stays at reading scale even for large headings.
-const headingWeight = { fontWeight: "var(--lh-heading-weight, 900)" };
+const headingWeight = { fontWeight: "var(--galileo-heading-weight, 900)" };
 
 function OutlineText({ text, markdown, wrap }: { text: string; markdown?: string; wrap?: boolean }) {
-	return <div className={cn("lh-structure-markdown min-w-0 flex-1 wrap-anywhere", !wrap && "line-clamp-1")} dir="auto">
+	return <div className={cn("galileo-structure-markdown min-w-0 flex-1 wrap-anywhere", !wrap && "line-clamp-1")} dir="auto">
 		{markdown ? <HostMarkdown text={markdown.replace(/[ \t]*(?:\\)?\r?\n[ \t]*/g, " ")} passiveLinks /> : text}
 	</div>;
 }
@@ -141,7 +141,7 @@ function QuestionRow({ child, onJump }: { child: Extract<OverviewChild, { kind: 
 	const Icon = questionIcons[child.status];
 	return <OutlineRow text={child.text} markdown={child.markdown} label={`Question, ${child.status}: ${child.text}`} status={child.status}
 		className={cn(QUESTION_TRANSCRIPT_CARD, readingDetail, "rounded-md font-medium")} onClick={() => onJump(child.target)}
-		icon={<Icon aria-hidden="true" className={cn("size-3.5 shrink-0 text-muted-foreground", child.status === "correct" && "text-(--lh-success)", child.status === "incorrect" && "text-(--lh-error)")} />} />;
+		icon={<Icon aria-hidden="true" className={cn("size-3.5 shrink-0 text-muted-foreground", child.status === "correct" && "text-(--galileo-success)", child.status === "incorrect" && "text-(--galileo-error)")} />} />;
 }
 
 function LearnerRow({ entry, onJump }: { entry: Extract<OverviewEntry, { kind: "learner" }>; onJump(target: OverviewDestination): void }) {
@@ -191,7 +191,7 @@ function entryList(entries: readonly OverviewEntry[], phase: Phase3, filters: St
 
 // Match the Plan's rectangular boxes, reading font, and status inks.
 function PlanNodeLabel({ title, status, onClick }: { title: string; status: PlanNodeStatus; onClick?: () => void }) {
-	const boxClass = cn("lh-structure-plan-box relative block w-fit min-w-24 max-w-full border px-4 py-2 text-center wrap-anywhere", reading,
+	const boxClass = cn("galileo-structure-plan-box relative block w-fit min-w-24 max-w-full border px-4 py-2 text-center wrap-anywhere", reading,
 		status === "upcoming" ? "bg-card text-muted-foreground/80" : "bg-background/50 text-line-strong", status === "current" && "font-medium");
 	return <h3>{onClick ? <button type="button" data-overview-control="" aria-label={`${title}: Go to this visit`}
 		className={cn(boxClass, "cursor-pointer transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}

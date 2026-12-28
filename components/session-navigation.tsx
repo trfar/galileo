@@ -23,7 +23,7 @@ export function scrollSessionTarget(target: Range | HTMLElement, scope: HTMLElem
 		// Find opts into revealing a highlight within an overwide formula.
 		// Citation ranges and message jumps leave the learner's X position alone.
 		const scrollMathX = revealMathX && isRange && element !== main && !!style && /^(auto|scroll)$/.test(style.overflowX) &&
-			element.scrollWidth > element.clientWidth && element.matches(".katex, .katex-display, .lh-nobreak:has(.katex)");
+			element.scrollWidth > element.clientWidth && element.matches(".katex, .katex-display, .galileo-nobreak:has(.katex)");
 		if (!scrollY && !scrollMathX) continue;
 		const rect = target.getBoundingClientRect();
 		const container = element.getBoundingClientRect();
@@ -62,7 +62,7 @@ export function jumpToSessionTarget(target: HTMLElement, scope: HTMLElement, con
 	const rect = target.getBoundingClientRect();
 	const top = rect.top - scroller.getBoundingClientRect().top + scroller.scrollTop - scroller.clientTop;
 	const band = scroller.ownerDocument.createElement("div");
-	band.className = "lh-source-highlight";
+	band.className = "galileo-source-highlight";
 	band.setAttribute("aria-hidden", "true");
 	band.style.top = `${Math.max(0, top)}px`;
 	band.style.height = `${Math.max(2, rect.height)}px`;
@@ -79,7 +79,7 @@ export function resolveOverviewTarget(scope: HTMLElement, target: OverviewDestin
 	const row = Array.from(scope.querySelectorAll<HTMLElement>("[data-session-overview-entry]"))
 		.find(entry => entry.getAttribute("data-session-overview-entry") === target.id) ?? null;
 	if (!row || !target.heading) return row;
-	const prose = row.querySelector(".lh-source-passage > .lh-prose");
+	const prose = row.querySelector(".galileo-source-passage > .galileo-prose");
 	const heading = prose?.querySelectorAll<HTMLElement>(":scope > :is(h1,h2,h3,h4,h5,h6), :scope > [data-streamdown-block] > :is(h1,h2,h3,h4,h5,h6)")[target.heading.index];
 	return heading?.tagName === `H${target.heading.depth}` ? heading : row;
 }

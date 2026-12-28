@@ -13,7 +13,7 @@ permissions: {}
 jobs:
   notify:
     if: >-
-      github.repository == 'amosblomqvist/learnharness' &&
+      github.repository == 'amosblomqvist/galileo' &&
       github.event.repository.private == false &&
       github.event.repository.fork == false &&
       ((github.event_name == 'pull_request_target' && github.event.pull_request.merged == true) ||
@@ -38,14 +38,14 @@ jobs:
           import urllib.parse
           import urllib.request
 
-          REPOSITORY = "amosblomqvist/learnharness"
+          REPOSITORY = "amosblomqvist/galileo"
           GITHUB = "https://github.com/" + REPOSITORY
 
           def official(repo):
               return (
                   isinstance(repo, dict)
                   and repo.get("full_name") == REPOSITORY
-                  and repo.get("name") == "learnharness"
+                  and repo.get("name") == "galileo"
                   and isinstance(repo.get("owner"), dict)
                   and repo["owner"].get("login") == "amosblomqvist"
                   and repo.get("private") is False
@@ -115,8 +115,8 @@ jobs:
                   if len(url) > 2048:
                       return None
                   label = "Prerelease" if release["prerelease"] else "Released"
-                  version = link(f"LearnHarness {tag}", url)
-                  description = f"{label}: {version}\n[Download](https://learnharness.ai/download/)"
+                  version = link(f"Galileo {tag}", url)
+                  description = f"{label}: {version}\n[Download](https://galileo.ai/download/)"
               else:
                   return None
               # Only the inline labels are links; prefixes stay plain text.
@@ -137,7 +137,7 @@ jobs:
               try:
                   request = urllib.request.Request(
                       webhook, data=json.dumps(payload, ensure_ascii=True).encode("utf-8"),
-                      headers={"Content-Type": "application/json", "User-Agent": "LearnHarness-progress"},
+                      headers={"Content-Type": "application/json", "User-Agent": "Galileo-progress"},
                       method="POST",
                   )
                   # Do not forward webhook credentials through ambient proxies/redirects.

@@ -85,14 +85,14 @@ export function OverlayScrollArea({ scrollRef, areaClassName, className, childre
 	};
 
 	return (
-		<div className={cn("lh-overlay-scroll-area relative flex min-h-0 flex-1 flex-col", areaClassName)}>
-			<div {...props} ref={ref} onScroll={onScroll} className={cn("lh-overlay-scroll min-h-0 flex-1 overflow-y-auto", className)}>
+		<div className={cn("galileo-overlay-scroll-area relative flex min-h-0 flex-1 flex-col", areaClassName)}>
+			<div {...props} ref={ref} onScroll={onScroll} className={cn("galileo-overlay-scroll min-h-0 flex-1 overflow-y-auto", className)}>
 				{children}
 			</div>
 			{thumb && (
 				<div aria-hidden="true" data-testid="overlay-scroll-thumb" data-active={scrolling || dragging}
 					onPointerDown={onThumbDown} onPointerMove={onThumbMove} onPointerUp={onThumbUp} onPointerCancel={onThumbUp}
-					className={cn("lh-overlay-scroll-thumb absolute right-0.5 z-10 w-1.5 rounded-full bg-border transition-opacity duration-300 hover:bg-muted-foreground",
+					className={cn("galileo-overlay-scroll-thumb absolute right-0.5 z-10 w-1.5 rounded-full bg-border transition-opacity duration-300 hover:bg-muted-foreground",
 						dragging && "bg-muted-foreground")}
 					style={{ top: thumb.top, height: thumb.height }} />
 			)}

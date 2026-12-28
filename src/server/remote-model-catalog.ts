@@ -177,7 +177,7 @@ function checkedModels(provider: string, rows: readonly unknown[]): Model<Api>[]
 
 type Catalog = Map<string, readonly Model<Api>[]>;
 interface State { snapshot: Catalog; refreshing?: Promise<ModelCatalogRefreshOutcome> }
-const STATE_KEY = Symbol.for("lh.remote-model-catalog");
+const STATE_KEY = Symbol.for("galileo.remote-model-catalog");
 const catalogGlobal = globalThis as typeof globalThis & { [STATE_KEY]?: State };
 
 function restoreSnapshot(): Catalog {

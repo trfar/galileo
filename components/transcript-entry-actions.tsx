@@ -23,7 +23,7 @@ export function bindTranscriptOverflowAction(button: HTMLButtonElement, invoke: 
 /** An action invoked from the overflow menu anchors any follow-on UI to
  * the visible trigger, not to the hidden original button. */
 export function transcriptActionAnchor(button: HTMLButtonElement): HTMLElement {
-	return button.closest(".lh-transcript-action-rail")?.querySelector<HTMLElement>("[data-transcript-action-trigger]") ?? button;
+	return button.closest(".galileo-transcript-action-rail")?.querySelector<HTMLElement>("[data-transcript-action-trigger]") ?? button;
 }
 
 /** Keep the actual buttons in one stable parent. Measure only this stack and
@@ -54,7 +54,7 @@ export function TranscriptEntryActions({ children, atAnchor = false, dockNeighbo
 		const column = dockNeighborId ? frame.closest("[data-session-find-root]") : null;
 		const candidate = dockNeighborId ? doc.getElementById(dockNeighborId) : null;
 		const dockButton = candidate?.tagName === "BUTTON" && column?.contains(candidate)
-			&& candidate.closest(".lh-transcript-action-rail[data-at-anchor]") ? candidate as HTMLButtonElement : null;
+			&& candidate.closest(".galileo-transcript-action-rail[data-at-anchor]") ? candidate as HTMLButtonElement : null;
 		const keys = new WeakMap<HTMLButtonElement, number>();
 		let sequence = 0;
 		const measure = (beforePaint: boolean) => {
@@ -95,7 +95,7 @@ export function TranscriptEntryActions({ children, atAnchor = false, dockNeighbo
 				if (!next.length && !modeChanges) {
 					// Removing a direct DOM-inserted button needs no React render.
 					const fallback = buttons.find(button => !button.disabled);
-					const target = fallback ?? frame.closest<HTMLElement>(".lh-transcript-action-entry");
+					const target = fallback ?? frame.closest<HTMLElement>(".galileo-transcript-action-entry");
 					if (interactions.isElementEligible(target)) target?.focus({ preventScroll: true });
 				} else recoverFrom.current = focused;
 			}
@@ -130,7 +130,7 @@ export function TranscriptEntryActions({ children, atAnchor = false, dockNeighbo
 		const row = rail.current?.parentElement;
 		return () => {
 			const focused = lastFocused.current;
-			if (!focused || !row?.classList.contains("lh-transcript-action-entry")) return;
+			if (!focused || !row?.classList.contains("galileo-transcript-action-entry")) return;
 			queueMicrotask(() => {
 				const doc = row.ownerDocument;
 				if (focused.isConnected || doc.activeElement !== doc.body || !interactions?.isElementEligible(row)) return;
@@ -146,7 +146,7 @@ export function TranscriptEntryActions({ children, atAnchor = false, dockNeighbo
 		const doc = previous.ownerDocument;
 		if (doc.activeElement !== previous && doc.activeElement !== doc.body) return;
 		const target = trigger.current ?? stack.current?.querySelector<HTMLButtonElement>("button:not([disabled], [hidden])")
-			?? rail.current?.closest<HTMLElement>(".lh-transcript-action-entry");
+			?? rail.current?.closest<HTMLElement>(".galileo-transcript-action-entry");
 		if (target && interactions?.isElementEligible(target)) target.focus({ preventScroll: true });
 	});
 
@@ -164,7 +164,7 @@ export function TranscriptEntryActions({ children, atAnchor = false, dockNeighbo
 		return () => button.ownerDocument.removeEventListener("pointerdown", dismiss);
 	}, [showMenu, interactions]);
 
-	return <div ref={rail} className="lh-transcript-action-rail" data-at-anchor={atAnchor ? "" : undefined}
+	return <div ref={rail} className="galileo-transcript-action-rail" data-at-anchor={atAnchor ? "" : undefined}
 		onFocus={event => { lastFocused.current = event.target; }}
 		onBlur={event => {
 			const previous = event.target;
@@ -174,7 +174,7 @@ export function TranscriptEntryActions({ children, atAnchor = false, dockNeighbo
 				if (lastFocused.current === previous && previous.isConnected && previous.ownerDocument.activeElement !== previous) lastFocused.current = null;
 			});
 		}}>
-		<div ref={stack} className="lh-transcript-action-buttons" data-overflow={hasOverflow ? "" : undefined}>{children}</div>
+		<div ref={stack} className="galileo-transcript-action-buttons" data-overflow={hasOverflow ? "" : undefined}>{children}</div>
 		{hasOverflow && <Button ref={trigger} type="button" variant="ghost" size="icon-xs" data-transcript-action-trigger=""
 			aria-label="Transcript actions" title="Transcript actions" aria-haspopup="menu" aria-expanded={showMenu} aria-controls={showMenu ? menuId : undefined}
 			className={TRANSCRIPT_QUIET_ACTION_INK} onClick={() => setOpen(value => !value)}>

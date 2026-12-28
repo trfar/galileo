@@ -45,8 +45,8 @@ import { InteractionLayerOwner, useInteractionLayer, useInteractionLayers, type 
  *  settings dialog locks; anything un-lockable keeps the re-place-on-
  *  scroll fallback below). Count-based: overlapping menus open/close in
  *  any order and the accounting stays balanced. */
-export const MENU_OPEN_EVENT = "lh:menu-open";
-export const MENU_CLOSE_EVENT = "lh:menu-close";
+export const MENU_OPEN_EVENT = "galileo:menu-open";
+export const MENU_CLOSE_EVENT = "galileo:menu-close";
 
 export type MenuSide = PopupSide;
 export type MenuAlign = PopupAlign;
@@ -192,8 +192,8 @@ export function MenuShell({
 				ref={menuRef}
 				id={menuId} role={menuLabel === undefined ? undefined : "menu"} aria-label={menuLabel}
 				data-testid={testid}
-				data-lh-menu=""
-				data-lh-menu-options={highlightOptions ? "" : undefined}
+				data-galileo-menu=""
+				data-galileo-menu-options={highlightOptions ? "" : undefined}
 				style={{ position: "fixed", left: 0, top: 0, visibility: "hidden" }}
 				className={menuClass}
 			>
@@ -207,8 +207,8 @@ export function MenuShell({
 			ref={menuRef}
 			id={menuId} role={menuLabel === undefined ? undefined : "menu"} aria-label={menuLabel}
 			data-testid={testid}
-			data-lh-menu=""
-			data-lh-menu-options={highlightOptions ? "" : undefined}
+			data-galileo-menu=""
+			data-galileo-menu-options={highlightOptions ? "" : undefined}
 			tabIndex={-1}
 			onKeyDown={onBodyKeyDown}
 			style={{ position: "fixed", zIndex: INTERACTION_LAYER_Z_BASE + layer.order, ...placed.style, maxHeight: placed.maxHeight, overflowY: "auto" }}

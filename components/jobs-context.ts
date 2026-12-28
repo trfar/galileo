@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext } from "react";
-import { isSubagentFailure, type DispatchJobStatus, type JobKind, type JobResult, type LhMessage, type SteerDetails } from "@/src/core";
+import { isSubagentFailure, type DispatchJobStatus, type JobKind, type JobResult, type GalileoMessage, type SteerDetails } from "@/src/core";
 
 /**
  * Background-job observability channel (contracts.ts "THE ASYNC PROTOCOL" §4).
@@ -19,7 +19,7 @@ export type SavedDispatchReturns = ReadonlyMap<string, SavedDispatchReturn>;
 export const SavedDispatchReturnsContext = createContext<SavedDispatchReturns>(new Map());
 
 /** Index only the canonical history, never a streamed return that hasn't been saved yet. */
-export function savedDispatchReturns(messages: readonly LhMessage[]): SavedDispatchReturns {
+export function savedDispatchReturns(messages: readonly GalileoMessage[]): SavedDispatchReturns {
 	const candidates = new Map<string, (SavedDispatchReturn & { index: number; jobId: string })[]>();
 	for (const [index, message] of messages.entries()) {
 		if (message.role !== "custom" || (message.customType !== "subagent-steer" && message.customType !== "subagent-abort")) continue;
@@ -69,7 +69,7 @@ export function savedDispatchReturns(messages: readonly LhMessage[]): SavedDispa
 	return returns;
 }
 
-function dispatchAckJobId(message: Extract<LhMessage, { role: "toolResult" }>): string | undefined {
+function dispatchAckJobId(message: Extract<GalileoMessage, { role: "toolResult" }>): string | undefined {
 	const details = message.details;
 	// The plugin host writes structured ACKs; built-ins write a fixed leading
 	// `Dispatched (job <id>).` in both details and the model-facing text.

@@ -30,19 +30,19 @@ interface TurnOwner {
 	preparing: boolean;
 }
 
-interface LhGlobal {
-	__lhTurnRegistry?: Map<string, number>;
-	__lhTurnOwners?: Map<string, TurnOwner>;
+interface GalileoGlobal {
+	__galileoTurnRegistry?: Map<string, number>;
+	__galileoTurnOwners?: Map<string, TurnOwner>;
 }
 
 function registry(): Map<string, number> {
-	const g = globalThis as typeof globalThis & LhGlobal;
-	return (g.__lhTurnRegistry ??= new Map<string, number>());
+	const g = globalThis as typeof globalThis & GalileoGlobal;
+	return (g.__galileoTurnRegistry ??= new Map<string, number>());
 }
 
 function owners(): Map<string, TurnOwner> {
-	const g = globalThis as typeof globalThis & LhGlobal;
-	return (g.__lhTurnOwners ??= new Map<string, TurnOwner>());
+	const g = globalThis as typeof globalThis & GalileoGlobal;
+	return (g.__galileoTurnOwners ??= new Map<string, TurnOwner>());
 }
 
 const inFlight = registry();

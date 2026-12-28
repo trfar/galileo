@@ -33,8 +33,8 @@ import puppeteer from "puppeteer-core";
 
 const root = path.resolve(import.meta.dirname, "..");
 const outArg = process.argv.indexOf("--out");
-const out = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), "lh-plan-labels-"));
-const home = fs.mkdtempSync(path.join(os.tmpdir(), "lh-plan-labels-home-"));
+const out = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), "galileo-plan-labels-"));
+const home = fs.mkdtempSync(path.join(os.tmpdir(), "galileo-plan-labels-home-"));
 const PAD_X = 16; // components/plan-layout.ts
 const SLACK = 0.5; // px: sub-pixel rounding between measure and render
 const FIXTURE_CHAT = "chat_mv27rrra_feff23b6";
@@ -136,7 +136,7 @@ function seedData() {
 async function startServer(data) {
 	if (!fs.existsSync(path.join(root, "web", "dist", "index.html"))) throw new Error("No frontend build: run `npm run build:web` first.");
 	const port = await freePort();
-	const env = { ...process.env, NODE_ENV: "production", LH_DATA_DIR: data, LH_AUTH_FILE: path.join(home, "auth.json"), LH_IGNORE_ENV_KEYS: "1", LH_PORT: String(port), LH_HOST: "127.0.0.1" };
+	const env = { ...process.env, NODE_ENV: "production", GALILEO_DATA_DIR: data, GALILEO_AUTH_FILE: path.join(home, "auth.json"), GALILEO_IGNORE_ENV_KEYS: "1", GALILEO_PORT: String(port), GALILEO_HOST: "127.0.0.1" };
 	server = spawn(process.execPath, ["--import", "./server/register.mjs", "server/index.ts"], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
 	server.stdout.on("data", (d) => (serverLogs += d));
 	server.stderr.on("data", (d) => (serverLogs += d));

@@ -342,7 +342,7 @@ function AddProviderRow({
 			if (!interactions.isElementEligible(document.querySelector<HTMLElement>('[data-testid="add-provider-menu"]'))) return;
 			const target = e.target as Node;
 			if (anchorRef.current?.contains(target)) return;
-			if (target instanceof Element && target.closest("[data-lh-menu]")) return;
+			if (target instanceof Element && target.closest("[data-galileo-menu]")) return;
 			if (target instanceof Element && target.closest('[role="dialog"]')) setOpen(false);
 		};
 		document.addEventListener("pointerdown", onPointerDown);

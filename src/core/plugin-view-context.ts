@@ -1,7 +1,7 @@
 /** Whole-session view data for contextual actions. Browser-safe, with no UI/store ownership. */
-import type { LhMessage } from "./native-messages.ts";
+import type { GalileoMessage } from "./native-messages.ts";
 import type { ChatKind } from "./contracts/chat.ts";
-import type { LhViewMessage } from "./view.ts";
+import type { GalileoViewMessage } from "./view.ts";
 import type { Phase3 } from "./phases.ts";
 import type { PluginActionContext, PluginSessionShape } from "./plugins.ts";
 import type { PluginSubmissionTarget, PluginSubmissionOccurrence } from "./plugin-submissions.ts";
@@ -47,9 +47,9 @@ export interface PluginSessionViewContext {
   readonly sessionKindId: ChatKind;
   readonly title: string;
   /** Same browser-history visibility as submission context, including streamed content. */
-  readonly messages: readonly Immutable<LhMessage>[];
+  readonly messages: readonly Immutable<GalileoMessage>[];
   /** The existing host projection, not another consumer-authored transcript parser. */
-  readonly transcript: readonly Immutable<LhViewMessage>[];
+  readonly transcript: readonly Immutable<GalileoViewMessage>[];
   readonly status: "ready" | "submitted" | "streaming" | "error";
   readonly reconciliation: "ready" | "syncing" | "failed";
   readonly busy: boolean;
@@ -62,8 +62,8 @@ export interface PluginSessionViewContext {
   readonly input: PluginSessionViewInput;
 }
 type SessionViewSource = Omit<PluginSessionViewContext, "messages" | "transcript"> & {
-  messages: readonly LhMessage[];
-  transcript: readonly LhViewMessage[];
+  messages: readonly GalileoMessage[];
+  transcript: readonly GalileoViewMessage[];
 };
 function freeze<T>(value: T): T {
   if (value && typeof value === "object") { for (const child of Object.values(value)) freeze(child); Object.freeze(value); }

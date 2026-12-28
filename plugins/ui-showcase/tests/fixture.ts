@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 // lib.dom. Keep this test double behind a narrow typed runtime boundary rather
 // than weakening the product's skipLibCheck:false policy.
 const { parseHTML } = createRequire(import.meta.url)("linkedom") as { parseHTML(html: string): { document: Document } };
-import type { PluginFrontendContext, PluginTreeRow, PluginUi, PluginUiContent } from "learnharness-plugin-api";
+import type { PluginFrontendContext, PluginTreeRow, PluginUi, PluginUiContent } from "galileo-plugin-api";
 import type { ShowcasePanels } from "../src/surfaces.ts";
 
 type AnyProps = Record<string, any>;

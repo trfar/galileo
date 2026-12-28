@@ -28,7 +28,7 @@ import { createShowImageTool } from "./show-image.ts";
 import type { ChatStore } from "../../core/ports.ts";
 import { activeProblemOf, activeProblemOccurrenceOf } from "../../core/native-messages.ts";
 import type { SelectedPracticePoseAck } from "../../core/plugin-practice.ts";
-import type { LhMessage } from "../../core/native-messages.ts";
+import type { GalileoMessage } from "../../core/native-messages.ts";
 import { concludeResult, invalidInputResult, problemResult } from "../tool-execute.ts";
 import { healEncodedArguments, healToolRecord } from "./heal.ts";
 import { omitEmptyPracticeTarget, type PracticeTargetLedger } from "../practice-targets.ts";
@@ -37,7 +37,7 @@ import { omitEmptyPracticeTarget, type PracticeTargetLedger } from "../practice-
 /** The record-reading context the gates need (the plan-tools idiom). */
 export interface PracticeToolContext {
 	chatId: string;
-	chatStore: { getChat(id: string): { messages: LhMessage[]; kind?: string } | null } & Partial<Pick<ChatStore, "saveImageSnapshot">>;
+	chatStore: { getChat(id: string): { messages: GalileoMessage[]; kind?: string } | null } & Partial<Pick<ChatStore, "saveImageSnapshot">>;
 	/** The WHOLE-graph node list, read fresh per pose (owner round 9 — the
 	 *  mastery-trace contract): targets validate against every proposition,
 	 *  not just the session's picks, so pickless sessions and future

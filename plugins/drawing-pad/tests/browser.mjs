@@ -8,7 +8,7 @@ import { build } from "esbuild";
 import puppeteer from "puppeteer-core";
 
 const root = fileURLToPath(new URL("../", import.meta.url)), repo = path.resolve(root, "../..");
-const evidence = fs.mkdtempSync(path.join(os.tmpdir(), "lh-drawing-pad-browser-"));
+const evidence = fs.mkdtempSync(path.join(os.tmpdir(), "galileo-drawing-pad-browser-"));
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const errors = [], denied = [], groups = [], requests = [];
 let browser, server, page;
@@ -31,13 +31,13 @@ try {
   const html = `<!doctype html><html class="dark"><head><meta charset="utf-8"><link rel="stylesheet" href="/plugin.css"><link rel="stylesheet" href="/katex/katex.min.css"><link rel="stylesheet" href="/app-math.css"><link rel="stylesheet" href="/styles/capture-parent.css"><style>
     html.dark{color-scheme:dark}html.light{color-scheme:light}
     *{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:monospace} #bar{height:48px;display:flex;gap:12px;padding:8px 240px;background:var(--card)} button{font:inherit;font-size:12px;padding:6px 10px;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:6px;cursor:pointer} button[data-variant=secondary]{background:var(--border)}button:disabled{opacity:.4}button svg{display:block;width:16px;height:16px}input{background:var(--background);color:var(--foreground);border:1px solid var(--border)}
-    #sidebar{position:fixed;left:0;top:48px;width:220px;bottom:0;background:var(--card)}#pad{position:fixed;left:220px;top:48px;right:0;bottom:0;background:var(--background)}#close-pad{position:absolute;right:12px;top:10px;z-index:10}#settings{position:fixed;inset:150px 300px;background:var(--card);z-index:50;padding:24px}.lh-prose{font-family:serif;font-size:16px;line-height:1.5}.lh-prose p{margin:0 0 8px}#settings[hidden]{display:none}
+    #sidebar{position:fixed;left:0;top:48px;width:220px;bottom:0;background:var(--card)}#pad{position:fixed;left:220px;top:48px;right:0;bottom:0;background:var(--background)}#close-pad{position:absolute;right:12px;top:10px;z-index:10}#settings{position:fixed;inset:150px 300px;background:var(--card);z-index:50;padding:24px}.galileo-prose{font-family:serif;font-size:16px;line-height:1.5}.galileo-prose p{margin:0 0 8px}#settings[hidden]{display:none}
     /* Match Streamdown's code line layout without loading the host Tailwind stylesheet. */
     [data-streamdown="code-block-body"] code > span { display: block; }
     /* The session page's prose font split into unicode-range subsets as next/font serves it. */
     @font-face { font-family: "Fixture Prose"; src: url("/fonts/cmunbx.ttf") format("truetype"); unicode-range: U+0000-00FF; }
     @font-face { font-family: "Fixture Prose"; src: url("/fonts/cmunbx.ttf?subset=latin-ext") format("truetype"); unicode-range: U+0100-024F; }
-    [data-session-surface] .lh-prose { font-family: "Fixture Prose", serif; }
+    [data-session-surface] .galileo-prose { font-family: "Fixture Prose", serif; }
     #registered-frame { position:fixed; inset:48px 0 0 220px; display:flex }
     #registered-frame main { position:relative; flex:1 }
     #registered-frame [data-right-panel] { position:relative; width:440px }

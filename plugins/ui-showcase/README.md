@@ -1,14 +1,14 @@
 # UI Showcase
 
 A runnable **Community developer gallery**, not a Core plugin. This frontend-only
-LearnHarness plugin demonstrates **all 29 public `ctx.ui` methods**: **14 families**
+Galileo plugin demonstrates **all 29 public `ctx.ui` methods**: **14 families**
 in one scrollable, host-themed view and an anchored calculator in the top bar. The
 examples include page-body and explicit native-target surfaces. It has no backend,
 runtime dependencies, storage, workers or model generation.
 
 ## Requirements
 
-- A matching LearnHarness host with the public Tree, Markdown, knowledge-picker,
+- A matching Galileo host with the public Tree, Markdown, knowledge-picker,
   standalone controls, option/confidence presentation, surface and right-panel APIs,
   including `registerSidePanel`, `registerTopBarItem`, `openPopover` and the targetless `openSurface(surface, { signal })`
   and `openSidePanel(panel, { signal })` overloads.
@@ -17,7 +17,7 @@ runtime dependencies, storage, workers or model generation.
   required registrations and fails with an explicit missing-capability error; there
   is no copied or hand-rolled fallback. The presence of `openSurface` alone does not
   establish support for its targetless overload.
-- Node/npm and dependencies are development prerequisites only. LearnHarness does not
+- Node/npm and dependencies are development prerequisites only. Galileo does not
   run npm when loading the built plugin.
 
 ## Development and Community installation
@@ -30,7 +30,7 @@ mkdir -p .sdk
 cp -R ../../types/. .sdk/
 ```
 
-In a LearnHarness source checkout instead, `npm run sdk` generates `.sdk/` via
+In a Galileo source checkout instead, `npm run sdk` generates `.sdk/` via
 `../../scripts/build-plugin-types.mjs`. That command is **checkout-only**; the extracted
 kit does not include the host generator. SDK imports are type-only.
 
@@ -52,7 +52,7 @@ using the path shown in **Settings → Community plugins**, prepare dependencies
 build there. Alternatively copy the contents of the local built `dist/` into
 `<plugins-directory>/ui-showcase/dist/`. The host needs `ui-showcase/dist/manifest.json`,
 not a root-only manifest or nested `dist/ui-showcase/`. Refresh the list and enable
-**UI Showcase**; restart LearnHarness after changing already-loaded code. No separate
+**UI Showcase**; restart Galileo after changing already-loaded code. No separate
 development registration is needed. Building does not install or enable the gallery.
 Cleanup replaces only `dist/`, refuses symlinked `dist/` or misplaced `dist/data/`,
 and preserves sibling `data/`. Never distribute persistent data. Use a temporary
@@ -149,9 +149,9 @@ family-local Reset, callbacks, drafts, tree state, surface ownership and cleanup
 They do not establish native layout, keyboard, Escape or focus behavior.
 
 `npm run test:native` additionally requires built gallery files, an already built
-matching standalone host in `LH_STANDALONE`, its exact `LH_APPROVED_HOST_DIGEST`,
-`LH_POLISH_BUILD_READY=1`, local Chrome and an Electron Node runtime (checkout default
-or `LH_NODE_RUNTIME`). Read [`tests/isolated.mjs`](tests/isolated.mjs) and
+matching standalone host in `GALILEO_STANDALONE`, its exact `GALILEO_APPROVED_HOST_DIGEST`,
+`GALILEO_POLISH_BUILD_READY=1`, local Chrome and an Electron Node runtime (checkout default
+or `GALILEO_NODE_RUNTIME`). Read [`tests/isolated.mjs`](tests/isolated.mjs) and
 [`tests/native.mjs`](tests/native.mjs) before running this maintainer harness.
 The exported project alone does not supply that host/runtime. The harness copies
 host/package files into disposable storage and uses synthetic records and loopback

@@ -71,7 +71,7 @@ function edges(el: Element): number {
 
 /** About MIN_VISIBLE_LINES lines of the region's reading text, in px. */
 export function minContentHeight(region: HTMLElement): number {
-	const prose = region.querySelector(".lh-prose") ?? region;
+	const prose = region.querySelector(".galileo-prose") ?? region;
 	const cs = getComputedStyle(prose);
 	const line = pixels(cs.lineHeight) || pixels(cs.fontSize) * 1.5;
 	return MIN_VISIBLE_LINES * line;

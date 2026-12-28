@@ -131,14 +131,14 @@ export function SettingsDialogProvider({
 		setShow(true);
 	}, [interactions, layerId]);
 	const close = useCallback((): CloseOutcome => { setShow(false); return "closed"; }, []);
-	useEffect(() => window.lh?.onOpenSettings?.((section) => open(section)), [open]);
+	useEffect(() => window.galileo?.onOpenSettings?.((section) => open(section)), [open]);
 	useEffect(() => {
 		const onPluginSettings = (event: Event) => {
 			const pluginId: unknown = (event as CustomEvent<unknown>).detail;
 			if (typeof pluginId === "string") open(`plugin:${pluginId}`);
 		};
-		window.addEventListener("lh:open-plugin-settings", onPluginSettings);
-		return () => window.removeEventListener("lh:open-plugin-settings", onPluginSettings);
+		window.addEventListener("galileo:open-plugin-settings", onPluginSettings);
+		return () => window.removeEventListener("galileo:open-plugin-settings", onPluginSettings);
 	}, [open]);
 	return (
 		<ChatGPTUIProvider><NativeSubscriptionUIProvider><WriteOrderContext.Provider value={writeOrder}><DialogContext.Provider value={{ open }}>

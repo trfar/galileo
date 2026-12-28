@@ -23,8 +23,8 @@
 
 import type { AssistantMessage, ToolResultMessage } from "@earendil-works/pi-ai";
 import type { ChatRecord, SideChatAnchor, SideChatMessage, SideChatThread } from "./contracts/chat.ts";
-import type { LhMarkerMessage, LhMessage } from "./native-messages.ts";
-import type { LhViewMessage, LhViewPart } from "./view.ts";
+import type { GalileoMarkerMessage, GalileoMessage } from "./native-messages.ts";
+import type { GalileoViewMessage, GalileoViewPart } from "./view.ts";
 import {
 	activeProblemOf,
 	failedOutputCallIds,
@@ -57,7 +57,7 @@ import { pluginProblemForCall, readPluginProblemSubmission } from "./plugin-prob
 /** Saved occurrence authority, never a current plugin/tool-name guess. This
  * also prevents reused native IDs and unauthenticated results from splitting
  * the helper conversation or supplying another question's Thinking. */
-function sidePluginQuestions(messages: readonly LhMessage[]) {
+function sidePluginQuestions(messages: readonly GalileoMessage[]) {
 	return messages.flatMap((message, messageIndex) => message.role !== "assistant" ? [] : message.content.flatMap((block, contentIndex) => {
 		if (block.type !== "toolCall") return [];
 		const annotation = readPluginQuestionMessageAnnotation(message, contentIndex);
@@ -70,7 +70,7 @@ function sidePluginQuestions(messages: readonly LhMessage[]) {
 
 /** Only a submission of the then-active saved plugin problem supplies common
  * Thinking. Opaque payload/submission/processing data is never rendered. */
-function sidePluginSubmission(messages: readonly LhMessage[], index: number, selectedPractice: ReturnType<typeof selectedPracticeHistoryOf>) {
+function sidePluginSubmission(messages: readonly GalileoMessage[], index: number, selectedPractice: ReturnType<typeof selectedPracticeHistoryOf>) {
 	const message = messages[index]!;
 	if (message.role !== "custom" || message.customType !== "plugin-problem-submission") return null;
 	if (isSelectedPracticeSubmission(message, selectedPractice)) return selectedPractice?.admittedAttempts.get(index)?.data ?? null;
@@ -81,7 +81,7 @@ function sidePluginSubmission(messages: readonly LhMessage[], index: number, sel
 		submission.typeId === problem.typeId && submission.contractVersion === problem.contractVersion ? submission : null;
 }
 
-function scanSideSegments(messages: readonly LhMessage[]) {
+function scanSideSegments(messages: readonly GalileoMessage[]) {
 	const pluginResults = new Set(sidePluginQuestions(messages).flatMap(question => question.result ? [question.result] : []));
 	const selectedPractice = selectedPracticeHistoryOf(messages);
 	let segment: string | null = null;
@@ -98,7 +98,7 @@ function scanSideSegments(messages: readonly LhMessage[]) {
 	}
 	return { byMessage, current: segment };
 }
-export function sideSegmentId(messages: readonly LhMessage[], sourceMessageId?: string): string | null {
+export function sideSegmentId(messages: readonly GalileoMessage[], sourceMessageId?: string): string | null {
 	const segments = scanSideSegments(messages);
 	return sourceMessageId ? segments.byMessage.get(sourceMessageId) ?? null : segments.current;
 }
@@ -106,9 +106,9 @@ export function sideSegmentId(messages: readonly LhMessage[], sourceMessageId?: 
 /** Native answer results do not break the continuous assistant view group.
  * Put one quiet entry at each segment boundary within that group, not merely
  * one at the group's end. The final entry is keyed by parts.length. */
-export function sideEntryPoints(messages: readonly LhMessage[], view: readonly LhViewMessage[]): ReadonlyMap<string, ReadonlyMap<number, string>> {
+export function sideEntryPoints(messages: readonly GalileoMessage[], view: readonly GalileoViewMessage[]): ReadonlyMap<string, ReadonlyMap<number, string>> {
 	const { byMessage } = scanSideSegments(messages);
-	const forParts = (parts: readonly LhViewPart[]) => {
+	const forParts = (parts: readonly GalileoViewPart[]) => {
 		const entries = new Map<number, string>();
 		let source: string | null = null;
 		let visible = false;
@@ -137,7 +137,7 @@ function replyState(message: SideChatMessage): string {
  * UI-thread cutoff. Recording text and its watermark is therefore one atomic
  * write. Full native history survives compaction, so these stay recoverable.
  * Legacy one-shot markers seed the same ledger without rewriting them. */
-function sideDeliveryLedger(messages: readonly LhMessage[]) {
+function sideDeliveryLedger(messages: readonly GalileoMessage[]) {
 	const delivered = new Map<string, Map<string, SideChatMessage>>();
 	const revisions = new Map<string, number>();
 	for (const message of messages) {
@@ -162,7 +162,7 @@ function sideDeliveryLedger(messages: readonly LhMessage[]) {
  * supplies current helper snapshots, including in-flight text, at a main
  * model-request or dismissal boundary. No helper completion waits and no changes to prior entries.
  * `after` includes newly appended tool results, keeping their adjacency. */
-export function sideConversationEntries(record: Pick<ChatRecord, "messages" | "sideChats">, after: readonly LhMessage[] = record.messages): LhMarkerMessage[] {
+export function sideConversationEntries(record: Pick<ChatRecord, "messages" | "sideChats">, after: readonly GalileoMessage[] = record.messages): GalileoMarkerMessage[] {
 	const { delivered, revisions } = sideDeliveryLedger(after);
 	const present = new Set(after.map((message) => message.id));
 	const changes: { threadId: string; message: SideChatMessage; previous?: SideChatMessage }[] = [];
@@ -320,7 +320,7 @@ export function newSideQuestion(text: string, quotes: readonly string[], at = ne
 
 /** Is `partId` real, settled teacher prose in this record? The anchor's
  *  message must be a non-failed assistant message with that text part. */
-export function anchorPointsAtProse(messages: readonly LhMessage[], anchor: SideChatAnchor): boolean {
+export function anchorPointsAtProse(messages: readonly GalileoMessage[], anchor: SideChatAnchor): boolean {
 	const message = messages.find((m) => m.id === anchor.messageId);
 	if (!message || message.role !== "assistant") return false;
 	const assistant = message as AssistantMessage;
@@ -459,7 +459,7 @@ function problemMarkdown(args: { statement?: unknown } | undefined, open: boolea
 /** The shared spoiler-safe lesson projection. Source indices let the native
  * transport budget whole turns without rescanning a cutoff slice for authority.
  * Only the visible state of a live assessment may cross the compaction cut. */
-function projectSideChatLesson(messages: readonly LhMessage[], conservativeCut = false) {
+function projectSideChatLesson(messages: readonly GalileoMessage[], conservativeCut = false) {
 	const blocks: { index: number; text: string; assessment?: boolean }[] = [];
 	const add = (index: number, text: string, assessment = false) => { blocks.push({ index, text, assessment }); };
 	let start = 0;
@@ -528,9 +528,9 @@ function projectSideChatLesson(messages: readonly LhMessage[], conservativeCut =
 				if (open) add(source, open, question.active);
 			}
 		}
-		if (m.role === "toolResult" && (m.lhPracticePose || m.lhPracticeClose)) {
+		if (m.role === "toolResult" && (m.galileoPracticePose || m.galileoPracticeClose)) {
 			const visible = selectedPractice?.publicResults.get(source);
-			if (visible?.kind === "Problem" && m.lhPracticePose?.snapshot.problemId === activeSelectedPose?.pluginProblem?.problemId) {
+			if (visible?.kind === "Problem" && m.galileoPracticePose?.snapshot.problemId === activeSelectedPose?.pluginProblem?.problemId) {
 				const problem = problemMarkdown(visible, true, blockedProblem);
 				if (problem) add(source, problem, true);
 			}
@@ -561,11 +561,11 @@ function projectSideChatLesson(messages: readonly LhMessage[], conservativeCut =
 		} else if (m.role === "toolResult") {
 			const result = m as ToolResultMessage;
 			if (result.isError) continue;
-			if (m.lhPracticePose || m.lhPracticeClose) {
+			if (m.galileoPracticePose || m.galileoPracticeClose) {
 				const visible = selectedPractice?.publicResults.get(source);
 				if (visible?.kind === "Concluded") add(source, `### Concluded\n\n${visible.statement}`);
 				else if (visible?.kind === "Problem") {
-					const active = m.lhPracticePose?.snapshot.problemId === activeSelectedPose?.pluginProblem?.problemId;
+					const active = m.galileoPracticePose?.snapshot.problemId === activeSelectedPose?.pluginProblem?.problemId;
 					const problem = problemMarkdown(visible, active, active && blockedProblem);
 					if (problem) add(source, problem, active);
 				}
@@ -589,7 +589,7 @@ function projectSideChatLesson(messages: readonly LhMessage[], conservativeCut =
 				if (md) add(source, md);
 			}
 		} else if (m.role === "custom") {
-			const marker = m as LhMarkerMessage;
+			const marker = m as GalileoMarkerMessage;
 			if (marker.customType === "selected-practice-dismissed" && selectedPractice?.dismissals.has(source)) {
 				add(source, "### Dismissed\n\nThe learner dismissed the problem.");
 			} else if (marker.customType === "plugin-problem-submission") {
@@ -604,12 +604,12 @@ function projectSideChatLesson(messages: readonly LhMessage[], conservativeCut =
 	return { start, blocks };
 }
 
-export function sideChatLessonDocument(messages: readonly LhMessage[]): string {
+export function sideChatLessonDocument(messages: readonly GalileoMessage[]): string {
 	return citationsToReadableText(projectSideChatLesson(messages).blocks.map(block => block.text).join("\n\n"));
 }
 
 /** Separate just the safe live assessment state from evictable archived prose. */
-export function sideChatLessonHandoff(messages: readonly LhMessage[]) {
+export function sideChatLessonHandoff(messages: readonly GalileoMessage[]) {
 	const { start, blocks } = projectSideChatLesson(messages, true);
 	return {
 		start,

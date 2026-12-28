@@ -1,10 +1,10 @@
-import type { PluginBadgeProps, PluginFrontendContext } from "learnharness-plugin-api";
+import type { PluginBadgeProps, PluginFrontendContext } from "galileo-plugin-api";
 import { mountDisclosure } from "./disclosure.ts";
 import type { CodingTestResult } from "./test-result.ts";
 
 export function testResultBadge({ status }: CodingTestResult): PluginBadgeProps {
-  if (status === "passed") return { text: "Tests passed", color: "var(--lh-success)" };
-  if (status === "failed") return { text: "Tests failed", color: "var(--lh-error)" };
+  if (status === "passed") return { text: "Tests passed", color: "var(--galileo-success)" };
+  if (status === "failed") return { text: "Tests failed", color: "var(--galileo-error)" };
   return { text: "Could not run tests" };
 }
 
@@ -13,11 +13,11 @@ export function mountTestResult(container: HTMLElement, ui: Pick<PluginFrontendC
   if (signal.aborted) return () => {};
   const document = container.ownerDocument;
   const root = document.createElement("div");
-  root.className = "lh-coding-test-result";
+  root.className = "galileo-coding-test-result";
   root.dataset.testStatus = result.status;
   const badgeRoot = legacyBadge ? document.createElement("span") : undefined;
   if (badgeRoot) {
-    badgeRoot.className = "lh-coding-test-result__badge";
+    badgeRoot.className = "galileo-coding-test-result__badge";
     badgeRoot.dataset.testStatus = result.status;
     (legacyBadge?.headerContainer ?? root).append(badgeRoot);
   }
@@ -51,9 +51,9 @@ export function mountTestResult(container: HTMLElement, ui: Pick<PluginFrontendC
         for (const [label, text, truncated] of [["Stdout", result.stdout, result.stdoutTruncated], ["Stderr", result.stderr, result.stderrTruncated]] as const) {
           if (text !== "") {
             const block = document.createElement("div");
-            block.className = "lh-coding-question";
+            block.className = "galileo-coding-question";
             const heading = document.createElement("div");
-            heading.className = "lh-coding-question__header";
+            heading.className = "galileo-coding-question__header";
             heading.textContent = label;
             const output = document.createElement("pre");
             output.textContent = text;

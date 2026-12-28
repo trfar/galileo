@@ -183,7 +183,7 @@ export function PluginSegmentedControl(props: PluginSelectProps & { report: Repo
 }
 function ChoiceLabel({ option, renderContent, descriptionId }: { option: PluginChoiceContent; renderContent: RenderContent; descriptionId: string }) {
 	return <>{option.content !== undefined ? <span inert>{renderContent(option.content)}</span> : option.markdown !== undefined ? <HostMarkdown text={option.markdown} passiveLinks /> : option.label}
-		{option.description !== undefined && <span id={descriptionId} className="lh-prose block text-xs text-muted-foreground"><HostMarkdown text={option.description} passiveLinks /></span>}
+		{option.description !== undefined && <span id={descriptionId} className="galileo-prose block text-xs text-muted-foreground"><HostMarkdown text={option.description} passiveLinks /></span>}
 	</>;
 }
 export function PluginOptionList({ props, current, report, renderContent }: { props: PluginOptionListProps; current(): PluginOptionListProps; report: Report; renderContent: RenderContent }) {

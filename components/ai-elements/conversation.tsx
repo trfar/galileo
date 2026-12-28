@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { LhViewMessage, LhViewPart } from "@/src/core";
+import type { GalileoViewMessage, GalileoViewPart } from "@/src/core";
 import { ArrowDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useCallback } from "react";
@@ -101,7 +101,7 @@ export const ConversationScrollButton = ({
   );
 };
 
-const getMessageText = (message: LhViewMessage): string =>
+const getMessageText = (message: GalileoViewMessage): string =>
   message.parts
     .filter((part) => part.type === "text")
     .map((part) => part.text)

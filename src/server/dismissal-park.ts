@@ -38,13 +38,13 @@ export type ParkedDismissal = unknown;
 
 type SessionCheck = (record: SavedChatRecord) => boolean;
 interface ParkedIntent { input: ParkedDismissal; canUseSession?: SessionCheck }
-interface LhGlobal {
-	__lhParkedDismissals?: Map<string, ParkedIntent>;
+interface GalileoGlobal {
+	__galileoParkedDismissals?: Map<string, ParkedIntent>;
 }
 
 function registry(): Map<string, ParkedIntent> {
-	const g = globalThis as typeof globalThis & LhGlobal;
-	return (g.__lhParkedDismissals ??= new Map<string, ParkedIntent>());
+	const g = globalThis as typeof globalThis & GalileoGlobal;
+	return (g.__galileoParkedDismissals ??= new Map<string, ParkedIntent>());
 }
 
 /** Park (or overwrite) the chat's dismissal intent. Called by the dismiss

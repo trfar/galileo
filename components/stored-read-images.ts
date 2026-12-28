@@ -1,14 +1,14 @@
 import type { ImageContent, ToolResultMessage } from "@earendil-works/pi-ai";
-import { isNeutralTailMarker, type LhMessage, type LhViewMessage } from "@/src/core";
+import { isNeutralTailMarker, type GalileoMessage, type GalileoViewMessage } from "@/src/core";
 
 type Content = ToolResultMessage["content"];
-type SavedResult = LhMessage & ToolResultMessage;
+type SavedResult = GalileoMessage & ToolResultMessage;
 type Pair = { input: unknown; result: SavedResult };
 
 // Neither an enumerable transcript field nor part of the SDK: only the
 // built-in READ renderer receives the original part used as this key.
 const storedReadContents = new WeakMap<object, Content>();
-const canonicalIndex = new WeakMap<readonly LhMessage[], Map<Content, Pair>>();
+const canonicalIndex = new WeakMap<readonly GalileoMessage[], Map<Content, Pair>>();
 
 export function storedReadContent(part: object): Content | undefined {
 	return storedReadContents.get(part);
@@ -16,7 +16,7 @@ export function storedReadContent(part: object): Content | undefined {
 
 /** Classify record authority, not display order. Unlike delayed question
  * answers, READ results must belong to their own native assistant batch. */
-function indexStoredReads(canonical: readonly LhMessage[]): Map<Content, Pair> {
+function indexStoredReads(canonical: readonly GalileoMessage[]): Map<Content, Pair> {
 	const indexed = canonicalIndex.get(canonical);
 	if (indexed) return indexed;
 	const candidates = new Map<Content, Pair>();
@@ -57,7 +57,7 @@ function indexStoredReads(canonical: readonly LhMessage[]): Map<Content, Pair> {
 /** Bind fresh projected parts to their exact canonical call and final result.
  * `projectView` retains the argument, content and details references. If the
  * fold selected another occurrence/result (including a live one), do not guess. */
-export function bindStoredReadContents(view: readonly LhViewMessage[], canonical: readonly LhMessage[]): void {
+export function bindStoredReadContents(view: readonly GalileoViewMessage[], canonical: readonly GalileoMessage[]): void {
 	const candidates = indexStoredReads(canonical);
 	if (candidates.size === 0) return;
 	for (const message of view) for (const part of message.parts) {

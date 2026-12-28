@@ -1,4 +1,4 @@
-import type { PluginFrontendContext, PluginSurfaceTarget, PluginUi, PluginWidgetHandle, PluginButtonProps } from "learnharness-plugin-api";
+import type { PluginFrontendContext, PluginSurfaceTarget, PluginUi, PluginWidgetHandle, PluginButtonProps } from "galileo-plugin-api";
 import { createDocuments, type DocumentState, type NoteDocument } from "./documents.ts";
 import { mountEditor } from "./editor.ts";
 import type { NoteSnapshot, SaveResult } from "./storage.ts";
@@ -11,7 +11,7 @@ function draftDialog(ui: PluginUi, note: NoteDocument, draft: string, signal: Ab
   const title = load ? "Load saved note?" : "Copy unsaved draft";
   const dialog = ui.openDialog({ title, content(container, childSignal) {
     const doc = container.ownerDocument;
-    const body = doc.createElement("div"); body.className = "lh-session-notes-recovery";
+    const body = doc.createElement("div"); body.className = "galileo-session-notes-recovery";
     const heading = doc.createElement("h2"); heading.textContent = title;
     const description = doc.createElement("p");
     description.textContent = load ? "Copy anything you want to keep. Loading the saved note replaces only this unsaved draft; it does not write to the file."
@@ -32,11 +32,11 @@ function mountNotes(container: HTMLElement, ui: PluginUi, note: NoteDocument, si
   if (signal.aborted) return;
   const doc = container.ownerDocument;
   const root = doc.createElement("div");
-  root.className = "lh-session-notes";
+  root.className = "galileo-session-notes";
   const surface = doc.createElement("div");
-  surface.className = "lh-session-notes-editor";
+  surface.className = "galileo-session-notes-editor";
   const status = doc.createElement("div");
-  status.className = "lh-session-notes-error";
+  status.className = "galileo-session-notes-error";
   status.hidden = true;
   const feedback = doc.createElement("p");
   feedback.setAttribute("role", "status");
@@ -62,7 +62,7 @@ function mountNotes(container: HTMLElement, ui: PluginUi, note: NoteDocument, si
       if (!signal.aborted && doc.hasFocus() && surface.isConnected && !surface.closest("[hidden], [inert]")) editor?.focus();
     });
   };
-  controls.className = "lh-session-notes-controls";
+  controls.className = "galileo-session-notes-controls";
   const buttons = new Map<string, PluginWidgetHandle<PluginButtonProps>>();
   let reset = 0;
   let disposed = false;

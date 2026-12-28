@@ -14,7 +14,7 @@ const lineClass = "flex w-full items-center gap-2 font-ui text-xs";
 export const transcriptLearnerSurfaceClass = "border-l-[calc(3ch-14px)] border-muted-foreground/30 bg-card";
 
 /** Buttons and native summaries share the look, not each other's behavior. */
-export const transcriptDisclosureTriggerClass = `${lineClass} cursor-pointer text-left text-(--lh-transcript-heading) transition-colors hover:text-foreground focus-visible:text-foreground`;
+export const transcriptDisclosureTriggerClass = `${lineClass} cursor-pointer text-left text-(--galileo-transcript-heading) transition-colors hover:text-foreground focus-visible:text-foreground`;
 
 export function TranscriptSummary({ className, onClick, ...props }: ComponentProps<"summary">) {
 	return <summary
@@ -30,7 +30,7 @@ export function TranscriptSummary({ className, onClick, ...props }: ComponentPro
 
 /** Native details and controlled buttons each provide their own open state. */
 export function TranscriptChevron({ className }: { className?: string }) {
-	return <ChevronRightIcon aria-hidden="true" className={cn("lh-transcript-chevron size-3.5 shrink-0 motion-safe:transition-transform", className)} />;
+	return <ChevronRightIcon aria-hidden="true" className={cn("galileo-transcript-chevron size-3.5 shrink-0 motion-safe:transition-transform", className)} />;
 }
 
 export function TranscriptNote({ align = "left", children, className, testId }: {
@@ -39,7 +39,7 @@ export function TranscriptNote({ align = "left", children, className, testId }: 
 	className?: string;
 	testId?: string;
 }) {
-	return <div data-testid={testId} className={cn(lineClass, align === "center" ? "justify-center py-1 text-(--lh-transcript-quiet)" : "text-muted-foreground", className)}>{children}</div>;
+	return <div data-testid={testId} className={cn(lineClass, align === "center" ? "justify-center py-1 text-(--galileo-transcript-quiet)" : "text-muted-foreground", className)}>{children}</div>;
 }
 
 /** The same animated label fits a transcript notice or a thinking disclosure. */
@@ -56,7 +56,7 @@ export function TranscriptWorkingNote({ label }: { label: string }) {
 
 /** Plain and named rules consume the same entire seam, including whitespace. */
 function TranscriptDivider({ children, testId }: { children: ReactNode; testId: string }) {
-	return <div data-testid={testId} className="lh-transcript-divider flex w-full flex-none items-center gap-3">{children}</div>;
+	return <div data-testid={testId} className="galileo-transcript-divider flex w-full flex-none items-center gap-3">{children}</div>;
 }
 
 export function TranscriptRule() {

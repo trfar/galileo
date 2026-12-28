@@ -87,10 +87,10 @@ export function useChainNavigation(rootRef: RefObject<HTMLDivElement | null>, se
 				readRows().find((row) => row.key === result.toggle)?.element.querySelector<HTMLButtonElement>("button[aria-expanded]")?.click();
 			}
 		};
-		window.addEventListener("lh:kbd-find", onFind);
+		window.addEventListener("galileo:kbd-find", onFind);
 		document.addEventListener("keydown", onKeyDown);
 		root?.addEventListener("pointerdown", onPointerDown);
-		return () => { window.removeEventListener("lh:kbd-find", onFind); document.removeEventListener("keydown", onKeyDown); root?.removeEventListener("pointerdown", onPointerDown); };
+		return () => { window.removeEventListener("galileo:kbd-find", onFind); document.removeEventListener("keydown", onKeyDown); root?.removeEventListener("pointerdown", onPointerDown); };
 	});
 	useEffect(() => { if (enabled && isInteractionScopeEligible(rootRef.current, controller)) rootRef.current?.focus({ preventScroll: true }); }, [enabled, rootRef, controller]);
 	return { focusRow(parts: string[]) {

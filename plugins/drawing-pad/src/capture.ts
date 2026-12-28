@@ -66,10 +66,10 @@ function shrinkWide(root: HTMLElement): void {
     if (end < tag.getBoundingClientRect().left) continue;
     tag.style.position = "static"; tag.style.paddingLeft = "1em";
   }
-  // The app keeps a formula and the punctuation touching it in one .lh-nobreak group.
-  for (const unit of root.querySelectorAll<HTMLElement>(".katex-display, .lh-nobreak, .katex, pre, table, img, svg")) {
+  // The app keeps a formula and the punctuation touching it in one .galileo-nobreak group.
+  for (const unit of root.querySelectorAll<HTMLElement>(".katex-display, .galileo-nobreak, .katex, pre, table, img, svg")) {
     // The parts of a group, formula or drawing shrink with the whole.
-    if (unit.parentElement?.closest(".lh-nobreak, .katex, .katex-display, svg")) continue;
+    if (unit.parentElement?.closest(".galileo-nobreak, .katex, .katex-display, svg")) continue;
     for (let pass = 0; pass < 2; pass++) {
       const ratio = overflowRatio(unit);
       if (ratio >= 1) break;

@@ -14,7 +14,7 @@ export function subscriptionRequestOrigin(request: Request): string | undefined 
 }
 
 /** DNS rebinding needs an attacker-owned DNS name, so localhost names and IP
- * literals are always safe. Any other name must be listed in LH_ALLOWED_HOSTS
+ * literals are always safe. Any other name must be listed in GALILEO_ALLOWED_HOSTS
  * (comma-separated, case-insensitive, port ignored). */
 export function browserHostAllowed(host: string | null, env: Record<string, string | undefined> = process.env): boolean {
 	if (!host) return false;
@@ -26,7 +26,7 @@ export function browserHostAllowed(host: string | null, env: Record<string, stri
 	}
 	if (hostname === "localhost" || hostname.endsWith(".localhost")) return true;
 	if (isIP(hostname.replace(/^\[|\]$/g, "")) !== 0) return true;
-	const allowed = (env.LH_ALLOWED_HOSTS ?? "").split(",").map((name) => name.trim().toLowerCase()).filter(Boolean);
+	const allowed = (env.GALILEO_ALLOWED_HOSTS ?? "").split(",").map((name) => name.trim().toLowerCase()).filter(Boolean);
 	return allowed.includes(hostname);
 }
 
@@ -43,12 +43,12 @@ const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  * clients and are allowed. Returns the refusal, if any. */
 export function browserAPIRefusal(request: Request, env: Record<string, string | undefined> = process.env): string | undefined {
 	if (!browserHostAllowed(request.headers.get("host") ?? new URL(request.url).host, env)) {
-		return "This host name is not allowed. Use localhost or an IP address, or add the name to LH_ALLOWED_HOSTS.";
+		return "This host name is not allowed. Use localhost or an IP address, or add the name to GALILEO_ALLOWED_HOSTS.";
 	}
 	if (READ_METHODS.has(request.method.toUpperCase())) return;
 	const site = request.headers.get("sec-fetch-site");
 	const origin = request.headers.get("origin");
 	if ((site !== null && site !== "same-origin") || (origin !== null && origin !== subscriptionRequestOrigin(request))) {
-		return "Cross-site requests to the LearnHarness API are not allowed.";
+		return "Cross-site requests to the Galileo API are not allowed.";
 	}
 }

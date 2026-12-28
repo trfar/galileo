@@ -1,9 +1,9 @@
 ---
-name: learnharness-plugins
-description: Build, inspect, debug, or package trusted-local LearnHarness plugins using the public API. Covers views/actions/settings, host UI, session extensions, learning-data readers, model calls, plugin lifecycle, release ZIP preflight, and automatic Community catalog discovery.
+name: galileo-plugins
+description: Build, inspect, debug, or package trusted-local Galileo plugins using the public API. Covers views/actions/settings, host UI, session extensions, learning-data readers, model calls, plugin lifecycle, release ZIP preflight, and automatic Community catalog discovery.
 ---
 
-# LearnHarness plugin authoring
+# Galileo plugin authoring
 
 ## Read the matching contract
 
@@ -79,7 +79,7 @@ for exact name, path and archive limits. Before publishing:
    the skill includes no catalog validator.
 3. Publish a public GitHub Release (not a draft or prerelease) tagged to match `version`
    (`v1.2.3` or `1.2.3`, not both). Upload **one** tested `.zip` asset, not the generated
-   Source code archives. Add the **`learnharness-plugin` repository topic** and keep it for
+   Source code archives. Add the **`galileo-plugin` repository topic** and keep it for
    future releases. To update, keep the same repo and ID, bump the version and publish
    a new matching tag, release and ZIP rather than replacing old bytes.
 
@@ -101,7 +101,7 @@ Publishing is separate from preparing and testing. Get the author’s explicit a
 before taking release actions, including pushing a release tag.
 
 **Icon:** Add a Lucide name such as `"icon": "book-open"` to `manifest.json` on
-LearnHarness 0.9.0 or later. Missing, invalid or unavailable names fall back to Puzzle.
+Galileo 0.9.0 or later. Missing, invalid or unavailable names fall back to Puzzle.
 Optional action icons are trusted SVG in the action registration, not a manifest name.
 Test the [installed icon](../../docs/plugin-authoring.md#choose-a-plugin-icon). Browse
 reads an optional icon from the listed release; discovery does not copy the manifest

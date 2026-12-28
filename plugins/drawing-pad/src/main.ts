@@ -1,4 +1,4 @@
-import type { PluginAction, PluginActionContext, PluginFrontendContext, PluginPageWindowRegistration, PluginSettingsSchema, PluginSidePanelContext, PluginSurfaceProps, PluginSurfaceTarget, PluginWidgetHandle } from "learnharness-plugin-api";
+import type { PluginAction, PluginActionContext, PluginFrontendContext, PluginPageWindowRegistration, PluginSettingsSchema, PluginSidePanelContext, PluginSurfaceProps, PluginSurfaceTarget, PluginWidgetHandle } from "galileo-plugin-api";
 import { abortable } from "./abort.ts";
 import { exportSheet } from "./capture.ts";
 import { acceptedPoseKeys, observedPose, parsePoseResponse } from "./poses.ts";
@@ -97,7 +97,7 @@ export async function activate(ctx: PluginFrontendContext): Promise<() => void> 
   }
   function toggle(context: SessionAction): void {
     if (context.kind !== "teaching" && context.kind !== "practice") return;
-    if (!context.view) throw new Error("This LearnHarness build does not expose the session view context required by Drawing Pad.");
+    if (!context.view) throw new Error("This Galileo build does not expose the session view context required by Drawing Pad.");
     if (pageWindow) {
       const target = context.surfaceTarget;
       if (pendingOpens.has(target) || livePagePad(target)) closeOpening(target);

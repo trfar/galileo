@@ -19,7 +19,7 @@ const DEADLINE_MS = 5_000;
 
 // Next can load separate copies of the runtime in different route bundles.
 // Share admission within the server and keep the slot until the child exits.
-const state = globalThis as typeof globalThis & { __lhSessionSqlBusy?: boolean };
+const state = globalThis as typeof globalThis & { __galileoSessionSqlBusy?: boolean };
 
 function workerEnv(): NodeJS.ProcessEnv {
 	const env: Record<string, string | undefined> = {};
@@ -56,8 +56,8 @@ async function runEvidenceWorker<Result>(
 ): Promise<Result> {
 	const operation = initialize.type === "initialize_grep" ? "Session search" : "Session query";
 	if (signal?.aborted) throw new Error(`${operation} cancelled`);
-	if (state.__lhSessionSqlBusy) throw new Error("Another session query is already running");
-	state.__lhSessionSqlBusy = true;
+	if (state.__galileoSessionSqlBusy) throw new Error("Another session query is already running");
+	state.__galileoSessionSqlBusy = true;
 	const deadline = AbortSignal.timeout(deadlineMs);
 	const bounded = signal ? AbortSignal.any([signal, deadline]) : deadline;
 	const stopped = () => new Error(`${operation} ${deadline.aborted ? "timed out" : "cancelled"}`);
@@ -127,6 +127,6 @@ async function runEvidenceWorker<Result>(
 			await closed;
 		}
 	} finally {
-		state.__lhSessionSqlBusy = false;
+		state.__galileoSessionSqlBusy = false;
 	}
 }

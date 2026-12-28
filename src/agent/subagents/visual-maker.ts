@@ -76,7 +76,7 @@ export interface VisualMakerOptions {
 	/** Money channel: one call per loop iteration (streamSimple), folded
 	 * into JobRecord.usage. */
 	onUsage?: (usage: Usage) => void;
-	/** Debug: raw provider-event recording key (LH_PROVIDER_EVENTS=1). */
+	/** Debug: raw provider-event recording key (GALILEO_PROVIDER_EVENTS=1). */
 	chatId?: string;
 	/** Test seam for Antigravity ACP visual-maker runs. */
 	runAcp?: RunAcpBinary;

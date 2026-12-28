@@ -10,8 +10,8 @@
  * - Escape reaches dictation cancellation / turn abort only if no original
  *   layer or leaf editor owned it. Closing a layer never exposes this
  *   fallback to the same physical key.
- * - Global actions dispatch lh:kbd-<action> window events; surfaces that are
- *   mounted listen (the lh:chat-renamed pattern). A surface that isn't
+ * - Global actions dispatch galileo:kbd-<action> window events; surfaces that are
+ *   mounted listen (the galileo:chat-renamed pattern). A surface that isn't
  *   mounted simply doesn't listen — an F2 on the graph view is a no-op, not
  *   an error. Actions live in src/core/keyboard.ts (registry + persisted
  *   overrides), the ONE table the settings milestone will render as its
@@ -90,13 +90,13 @@ export function KeyboardShortcuts() {
 					if (!e.metaKey && !e.altKey && !controller?.getEventOwner(e)) {
 						if (e.ctrlKey) cycleRightPanelTabs(e.target, e.shiftKey);
 						else if (e.shiftKey && !dispatchFocusedPluginShortcut("cycle-thinking", controller))
-							window.dispatchEvent(new CustomEvent("lh:kbd-cycle-thinking"));
+							window.dispatchEvent(new CustomEvent("galileo:kbd-cycle-thinking"));
 					}
 					return;
 				}
 				if (e.shiftKey) {
 					if (!dispatchFocusedPluginShortcut("cycle-thinking", controller))
-						window.dispatchEvent(new CustomEvent("lh:kbd-cycle-thinking"));
+						window.dispatchEvent(new CustomEvent("galileo:kbd-cycle-thinking"));
 				}
 				// Plain Tab cycles the active surface's text fields (owner,
 				// keyboard round 2026-10-06) — forward-only, wrapping; each
@@ -104,7 +104,7 @@ export function KeyboardShortcuts() {
 				// dock's rows↔thinking claim stops propagation at document
 				// level, so a claimed Tab never reaches this dispatch.
 				else if (!e.metaKey && !e.ctrlKey && !e.altKey)
-					window.dispatchEvent(new CustomEvent("lh:kbd-cycle-fields"));
+					window.dispatchEvent(new CustomEvent("galileo:kbd-cycle-fields"));
 				return;
 			}
 
@@ -127,10 +127,10 @@ export function KeyboardShortcuts() {
 				// honestly stoppable, layered by escAbortTarget).
 				if (isDictationActive()) {
 					e.preventDefault();
-					window.dispatchEvent(new CustomEvent("lh:kbd-cancel-dictation"));
+					window.dispatchEvent(new CustomEvent("galileo:kbd-cancel-dictation"));
 					return;
 				}
-				window.dispatchEvent(new CustomEvent("lh:kbd-abort-turn"));
+				window.dispatchEvent(new CustomEvent("galileo:kbd-abort-turn"));
 				return;
 			}
 

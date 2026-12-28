@@ -121,7 +121,7 @@ Final verification passed:
 - Product checks passed **five unit/catalog tests** plus the real Chrome component-browser
   scenario; these do not broaden the host API or grading contract.
 
-Final full-native evidence: `/private/tmp/lh-coding-native-7HLV1v`. Navigation evidence
+Final full-native evidence: `/private/tmp/galileo-coding-native-7HLV1v`. Navigation evidence
 run identifiers: production **nav-oE0g2v**, development **nav-aHcEYr**.
 
 Composition guards were exercised synthetically, not with actual OS IME. React Activity
@@ -177,7 +177,7 @@ Actual browser proofs included:
 - Nested surfaces, menus, dialogs and Settings retained content/state, obeyed one-Escape
   ownership and eligible focus return, and cleaned up on navigation or plugin disable.
 
-Evidence: `/private/tmp/lh-ui-showcase-native-ssfmL3/result.json` and its nine screenshots.
+Evidence: `/private/tmp/galileo-ui-showcase-native-ssfmL3/result.json` and its nine screenshots.
 Verified host digest: `e5ae5cf654326c8c9615d60e70ad753f92cefd09855c5921549034c36193867c`.
 The **18,421-byte** built/installed showcase frontend matched digest
 `d8140d04fbb174c97450b50cde1408528e236a94f1c12fb22b130c27c90c3daa`.
@@ -229,8 +229,8 @@ adoption during the owning POST, then makes a fresh canonical read on success, r
 or lost acknowledgment, preserving drafts without guessed observers. **Eleven permanent
 causal regressions** cover the fix; the independent delta audit was clear.
 
-Final browser log: `/tmp/lh-session-browser-7.log`. Evidence:
-`/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/lh-plugin-browser-evidence-8jOHFr/plugin-browser-evidence.json`.
+Final browser log: `/tmp/galileo-session-browser-7.log`. Evidence:
+`/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/galileo-plugin-browser-evidence-8jOHFr/plugin-browser-evidence.json`.
 These fixture/loopback proofs do not establish real-provider quality/entitlement, actual
 OS microphone/IME interaction, signed-installer behavior, a full Electron-window run or
 Windows/Linux runtime behavior. The previously recorded wheel-over-native-prose follow-up
@@ -271,10 +271,10 @@ IME interaction are **not browser-proof claims**; focused causal tests cover fin
 IME, replacement and related ownership paths. See the
 authoritative question contract (historical destination: `plugin-question-contract.md`) for scope and verification limits.
 
-Artifacts: `/tmp/lh-question-final-gates-Q7Hu4L/*-v3.log`;
-`/tmp/lh-question-isolated-package-MH6M2n/build-v3.log`, `final-sdk-v3.log`,
+Artifacts: `/tmp/galileo-question-final-gates-Q7Hu4L/*-v3.log`;
+`/tmp/galileo-question-isolated-package-MH6M2n/build-v3.log`, `final-sdk-v3.log`,
 `final-payload-audit.json` and `browser-v3-script-reading-field.log`; browser evidence
-`/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/lh-plugin-browser-evidence-20Ls0y`.
+`/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/galileo-plugin-browser-evidence-20Ls0y`.
 These are fixture/runtime proofs, not real-provider quality/entitlement, signed-installer,
 full Electron-window or Windows/Linux runtime guarantees.
 
@@ -303,8 +303,8 @@ with no production fix or API/UX change required.
 The same packaged run passed existing picker/source rename/folder/drag, nested painted/inert
 parents, passive-tooltip Escape, native incomplete `1e` retention, canonical `3.0 → 3` /
 `-5 → 12`, and admission regression checks. Local packaging/browser artifacts are under
-`/tmp/lh-markdown-isolated-package-6sHn16`, including `browser-retest.log` and browser
-evidence `lh-plugin-browser-evidence-bX4qCm`. This does not establish signed/notarized
+`/tmp/galileo-markdown-isolated-package-6sHn16`, including `browser-retest.log` and browser
+evidence `galileo-plugin-browser-evidence-bX4qCm`. This does not establish signed/notarized
 installer behavior, a full Electron-window run, Windows/Linux runtime behavior or real
 provider generation. The **3,665-test** migration checkpoint `792671e` below remains
 separate historical evidence, not verification of the later Markdown API.
@@ -334,8 +334,8 @@ fallback required. Existing field-specific canonical normalization (**`3.0 → 3
 and panel END cancellation with **zero completed mock responses**, not paid-provider or
 real-model generation.
 
-Local artifacts: tests under `/tmp/lh-overlay-final-suite-kS7nJV`; packaged browser log
-`/tmp/lh-overlay-isolated-package-tq6SQm/final-browser.log`, evidence `evidence-A6JwY3`.
+Local artifacts: tests under `/tmp/galileo-overlay-final-suite-kS7nJV`; packaged browser log
+`/tmp/galileo-overlay-isolated-package-tq6SQm/final-browser.log`, evidence `evidence-A6JwY3`.
 These results do not establish signed/notarized installer behavior, a full Electron-window
 run, Windows/Linux runtime behavior or real-provider inference. The older checkpoints below
 remain separate historical evidence; none of these checkpoints verifies the later static Markdown API.
@@ -378,9 +378,9 @@ fix and passed afterward.
 
 Local verification artifacts (temporary paths):
 
-- Tests: `/tmp/lh-admission-verified-tests-bfXAdL/tests.log`.
-- Isolated packaging: `/tmp/lh-admission-isolated-package-ovfxV0/final-package.log`.
-- Browser evidence: `/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/lh-plugin-browser-evidence-dVX3ym`.
+- Tests: `/tmp/galileo-admission-verified-tests-bfXAdL/tests.log`.
+- Isolated packaging: `/tmp/galileo-admission-isolated-package-ovfxV0/final-package.log`.
+- Browser evidence: `/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/galileo-plugin-browser-evidence-dVX3ym`.
 
 These results do not establish signed/notarized installer behavior, a full Electron-window
 run, Windows/Linux runtime behavior or real-provider inference.
@@ -495,7 +495,7 @@ Preserve the verified Markdown increment and peer-owned product paths. Implement
 - The packaged server ran under Electron's Node runtime outside the checkout and passed the live Chrome smoke with a public external plugin and loopback-only mock provider. Genuine native turns proved mixed failed/successful prediction posing, canonical editor admission, exact answer whitespace and separate host thinking, ordinary teacher review, natural fold/mount/selection retention, editing Tab/newlines and host Mod+Enter, check reading/reveal, a visible disabled microphone without answer-dictation opt-in, disabled-plugin fallback and silent occurrence-bound dismissal. Existing Markdown, overlays, native number-input and admission checks also passed.
 - CDP captured all three question streams through `[DONE]`; only exact matching HTTP-200 terminal cancellations were classified as expected. There were no page errors or off-origin requests. Final STT delivery, IME/229 and missing/replaced-renderer behavior have focused causal coverage; this is not a claim of real microphone capture or OS IME verification.
 
-Evidence: `/tmp/lh-question-final-gates-Q7Hu4L/`; isolated package and build/SDK/payload/browser logs under `/tmp/lh-question-isolated-package-MH6M2n/`; browser screenshots and `plugin-browser-evidence.json` under `/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/lh-plugin-browser-evidence-20Ls0y/`.
+Evidence: `/tmp/galileo-question-final-gates-Q7Hu4L/`; isolated package and build/SDK/payload/browser logs under `/tmp/galileo-question-isolated-package-MH6M2n/`; browser screenshots and `plugin-browser-evidence.json` under `/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/galileo-plugin-browser-evidence-20Ls0y/`.
 
 Observed follow-up, left unchanged: trusted upward wheels over an ordinary transcript prose wrapper did not move the transcript, whereas wheels over its blank margin did and naturally folded the dock. No intentional wheel-owning surface was identified; the cause and whether this pre-existed or depends on the question state remain causally unresolved. The browser proof uses the working natural blank-margin interaction and does not establish that all transcript wheel targets behave correctly.
 
@@ -508,7 +508,7 @@ The human approved a bounded presentation correction after reviewing coding ques
 - The extended public coding-plugin packaged proof passed using Electron's Node runtime and Chrome, disposable data, the unchanged built coding plugin and a loopback-only provider. It now genuinely **submits** a teach check, rather than stopping at reveal. Exact code, reading thinking and answer thinking were preserved in the POST, canonical result and next teacher request. Native DOM checks proved reading above/default-open and answer thinking inside/inCard/default-closed, with trusted clicks exposing the exact text. Defined blank/whitespace preservation and image layout have separate offline regressions.
 - Pending fields matched canonical native classes and computed background/border styles; healthy questions exposed no Dismiss. A fresh second check used a unique occurrence, then backend disable retained both earlier answers and exposed only recovery dismissal. Dismissal canceled only that pending check without another answer, chat POST, turn or provider request. All **five expected loopback request/stream phases** completed; no page errors, off-origin requests or microphone attempts occurred. The verified payload remained byte-identical during the proof.
 
-Evidence: `/tmp/lh-question-cards-tests-final.log`, `/tmp/lh-question-cards-build.log`, `/tmp/lh-question-cards-sdk-strict.log`, `/tmp/lh-question-cards-isolated-package-NUCzsG/`, and `/private/tmp/lh-coding-native-3tz94a/evidence.json` with pending/submitted/recovery screenshots. No real learner profile, paid provider, microphone recording, OS IME, code execution, staging or commit is claimed. The earlier wheel-over-prose follow-up remains outside this correction.
+Evidence: `/tmp/galileo-question-cards-tests-final.log`, `/tmp/galileo-question-cards-build.log`, `/tmp/galileo-question-cards-sdk-strict.log`, `/tmp/galileo-question-cards-isolated-package-NUCzsG/`, and `/private/tmp/galileo-coding-native-3tz94a/evidence.json` with pending/submitted/recovery screenshots. No real learner profile, paid provider, microphone recording, OS IME, code execution, staging or commit is claimed. The earlier wheel-over-prose follow-up remains outside this correction.
 
 ## 14. Native-default and reconnection checkpoint — 2026-11-03
 
@@ -523,13 +523,13 @@ The subsequent human-approved increment is **implemented and verified, uncommitt
 - Final production **and** development browser navigation each passed **10 healthy returns/mounts**, including fresh-document mounts and held canonical reads: **no Retry clicks, false sync errors, false unavailable state, healthy Dismiss or navigation-induced model requests**. Held reads showed `Preparing question…`. Empty inputs measured **40px actual height** at factory 16px prose size; three-line thinking grew to **76px**, retaining a **192px maximum**; its frame grew from **109.39px to 145.39px**.
 - Payload audit passed **96 tracing manifests / 277,497 entries / zero private-root hits**, with **410 byte-identical production files**. All three browser runs preserved the exact approved host digest; their byte comparisons retained **5,535 runtime files** and all **130 installed coding-plugin files**. No page errors, off-origin requests or recording attempts occurred.
 
-Evidence: full Native `/private/tmp/lh-coding-native-7HLV1v/`; production navigation `/private/tmp/lh-coding-native-oE0g2v/`; development navigation `/private/tmp/lh-coding-native-aHcEYr/`; final host gates `/tmp/lh-question-defaults-final-{tests,types,lint,build}.log`; isolated build `/tmp/lh-question-defaults-final-isolated-package-kxuVdF/`. These use disposable profiles and a loopback-only provider, not real learner data, paid providers, OS IME or learner-code execution. The coding package was rebuilt at `plugins/coding-questions/dist/coding-questions`; updating a real installed copy is a separate action and was not performed. No staging, commit, push or release is implied.
+Evidence: full Native `/private/tmp/galileo-coding-native-7HLV1v/`; production navigation `/private/tmp/galileo-coding-native-oE0g2v/`; development navigation `/private/tmp/galileo-coding-native-aHcEYr/`; final host gates `/tmp/galileo-question-defaults-final-{tests,types,lint,build}.log`; isolated build `/tmp/galileo-question-defaults-final-isolated-package-kxuVdF/`. These use disposable profiles and a loopback-only provider, not real learner data, paid providers, OS IME or learner-code execution. The coding package was rebuilt at `plugins/coding-questions/dist/coding-questions`; updating a real installed copy is a separate action and was not performed. No staging, commit, push or release is implied.
 
 ## 15. Continuous question opening — 2026-11-04
 
 The human approved a bounded host-only animation correction after frame-level investigation reproduced a two-phase first opening. It is **implemented and verified, uncommitted on `feature/plugin-architecture`, not released**. No plugin API, editor lifecycle, saved data, keyboard or dictation changes are included.
 
-Before the correction, production and development traces showed the host measuring a **211.78px** height destination before the coding editor existed. Thinking was already mounted. Editor insertion increased natural height to **357.56px**, but the stale fixed-height animation clipped the whole **109.39px** footer until completion, then jumped about **146px** in one sampled frame. Warm reopens retained the editor and were smooth; asynchronous highlighting was separately ruled out. Investigation evidence: `/private/tmp/lh-coding-native-FNDJPu/` and `/private/tmp/lh-coding-native-hZnPXi/`.
+Before the correction, production and development traces showed the host measuring a **211.78px** height destination before the coding editor existed. Thinking was already mounted. Editor insertion increased natural height to **357.56px**, but the stale fixed-height animation clipped the whole **109.39px** footer until completion, then jumped about **146px** in one sampled frame. Warm reopens retained the editor and were smooth; asynchronous highlighting was separately ruled out. Investigation evidence: `/private/tmp/galileo-coding-native-FNDJPu/` and `/private/tmp/galileo-coding-native-hZnPXi/`.
 
 A private height-only controller now retargets the same live opening animation when post-constraint layout observations detect changed natural height. It starts from the current visible height and consumes only the remaining original **document-timeline** animation time, including pending starts; no wall-clock timeout, added delay or full-duration restart is used. Temporary natural-height measurement restores the exact prior inline height/priority and retains CSS clamps. Existing 120ms height morphs, 160ms content fades, initial instant appearance, ordinary unanimated typing growth, closing behavior, reserve policy and retained editors remain intact. Cleanup disposes only the owned height animation and rejects queued obsolete observers.
 
@@ -540,9 +540,9 @@ A private height-only controller now retargets the same live opening animation w
 - Warm reopens retained both editor and Thinking DOM identities and needed no retarget. Settled code/Thinking typing produced **zero height animations**. At a **540px** viewport, the existing shared cap remained **392px**, with correct whole-content scrolling.
 - The unchanged full five-phase Native regression passed Enter/Shift+Enter, synthetic composition guards, exact answer/thinking channels, history and fresh disabled recovery. Production and development navigation each passed **10 healthy returns/mounts**, with no Retry, false unavailable or healthy Dismiss. All five runs preserved the approved digest and **5,537-file payload**, with all **130 coding-plugin files** byte-identical to the frozen product. No page errors, off-origin requests or recording attempts occurred.
 
-Final browser evidence: production opening `/private/tmp/lh-coding-native-7xTVux/`; development opening `/private/tmp/lh-coding-native-buhm3z/`; full Native `/private/tmp/lh-coding-native-XlX2w6/`; production navigation `/private/tmp/lh-coding-native-GWerVN/`; development navigation `/private/tmp/lh-coding-native-sPEMjv/`. Opening directories include `opening-afterfix-summary.json`, per-frame/mutation/animation traces and screenshots; all five include `final-byte-comparison.json`. These are disposable-profile, loopback-provider proofs, not actual microphone, OS IME, paid-provider or learner-code execution checks.
+Final browser evidence: production opening `/private/tmp/galileo-coding-native-7xTVux/`; development opening `/private/tmp/galileo-coding-native-buhm3z/`; full Native `/private/tmp/galileo-coding-native-XlX2w6/`; production navigation `/private/tmp/galileo-coding-native-GWerVN/`; development navigation `/private/tmp/galileo-coding-native-sPEMjv/`. Opening directories include `opening-afterfix-summary.json`, per-frame/mutation/animation traces and screenshots; all five include `final-byte-comparison.json`. These are disposable-profile, loopback-provider proofs, not actual microphone, OS IME, paid-provider or learner-code execution checks.
 
-Host gates: `/tmp/lh-question-opening-{tests,types,lint,build,sdk}.log`; isolated build: `/tmp/lh-question-opening-isolated-package-vDB0QD/`. This remains uncommitted on `feature/plugin-architecture`, not released. No real-profile installation, staging, commit or push is authorized by this correction.
+Host gates: `/tmp/galileo-question-opening-{tests,types,lint,build,sdk}.log`; isolated build: `/tmp/galileo-question-opening-isolated-package-vDB0QD/`. This remains uncommitted on `feature/plugin-architecture`, not released. No real-profile installation, staging, commit or push is authorized by this correction.
 
 
 ## Session-extension checkpoints
@@ -598,12 +598,12 @@ The fresh packaged Electron + Chrome smoke passed **23 assertion groups** across
 
 ### Evidence and boundaries
 
-- Isolated source and payload: `/tmp/lh-session-isolated-package-0Vu03a/source`.
-- Full tests: `/tmp/lh-session-full-tests-final.log`.
-- Production/standalone build: `/tmp/lh-session-build-final.log`.
-- Strict SDK and payload audit: `/tmp/lh-session-isolated-package-0Vu03a/final-sdk.log` and `final-payload-audit.json`.
-- Passing packaged run: `/tmp/lh-session-browser-7.log`.
-- Browser JSON and screenshots: `/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/lh-plugin-browser-evidence-8jOHFr/` (`plugin-browser-evidence.json`).
+- Isolated source and payload: `/tmp/galileo-session-isolated-package-0Vu03a/source`.
+- Full tests: `/tmp/galileo-session-full-tests-final.log`.
+- Production/standalone build: `/tmp/galileo-session-build-final.log`.
+- Strict SDK and payload audit: `/tmp/galileo-session-isolated-package-0Vu03a/final-sdk.log` and `final-payload-audit.json`.
+- Passing packaged run: `/tmp/galileo-session-browser-7.log`.
+- Browser JSON and screenshots: `/var/folders/3x/m0pk52v160jcprrhcb6qkd340000gn/T/galileo-plugin-browser-evidence-8jOHFr/` (`plugin-browser-evidence.json`).
 
 Verification used isolated temporary storage and loopback fixtures, not paid providers or real learner data. The earlier wheel-over-transcript-prose follow-up is not claimed fixed by this increment. Broader UI placements, a native send/steer API, model-context hooks and additional surface coverage regions remain deferred. Nothing is staged, committed, pushed or released by this verification.
 
@@ -620,7 +620,7 @@ Native proofs include accessible-only overlay titles, pinned floating X controls
 
 The unchanged knowledge-picker API now uses actual invocation ownership: page/session-surface origins get a main-pane view with interactive sidebar; modal origins retain a full-viewport modal. Eleven native origin/geometry cases cover sidebar configurations, native-control clearance simulations and route expiry. A global-modal picker belongs to its actual owner/widget, **not an unrelated background route**; a causal review finding here was fixed with pending/open regressions and independently re-reviewed. Covered-source retention is proved by hit-testing, unchanged DOM/draft/owner and trusted Tab/Shift+Tab/Find isolation—not by assuming that every cross-region view sets DOM `inert`. Existing modal and session-surface inertness policies remain intact. Reverse programmatic surface-over-picker ordering is a host-integration proof, not a claimed visible browser flow.
 
-Evidence: `/tmp/lh-ui-polish-isolated-package-rPMHuU/source`, `/tmp/lh-ui-polish-tests-final.log`, `/tmp/lh-ui-polish-build.log`, `/tmp/lh-ui-polish-sdk-strict.log`, and `/private/tmp/lh-ui-showcase-native-ssfmL3/result.json` with nine viewport screenshots. Independent source/delta audits reported no remaining confirmed P1/P2. Windows/Linux checks simulate CSS window-control geometry; physical OS chrome, real microphone capture, OS IME, signed installers, paid providers and real-profile installation are not claimed. The separate proposed coding-question UI changes are not part of this checkpoint.
+Evidence: `/tmp/galileo-ui-polish-isolated-package-rPMHuU/source`, `/tmp/galileo-ui-polish-tests-final.log`, `/tmp/galileo-ui-polish-build.log`, `/tmp/galileo-ui-polish-sdk-strict.log`, and `/private/tmp/galileo-ui-showcase-native-ssfmL3/result.json` with nine viewport screenshots. Independent source/delta audits reported no remaining confirmed P1/P2. Windows/Linux checks simulate CSS window-control geometry; physical OS chrome, real microphone capture, OS IME, signed installers, paid providers and real-profile installation are not claimed. The separate proposed coding-question UI changes are not part of this checkpoint.
 
 ## 12. Generalized page-body surfaces — implemented and verified
 
@@ -640,7 +640,7 @@ UI Showcase's **Surfaces** family now has a direct **Open surface** gallery butt
 
 ### Packaged browser proof
 
-The literal `npm run test:native` entrypoint exited **0** at `/private/tmp/lh-ui-showcase-native-knRqpm`, passing **15 assertion groups** with **29 screenshots**:
+The literal `npm run test:native` entrypoint exited **0** at `/private/tmp/galileo-ui-showcase-native-knRqpm`, passing **15 assertion groups** with **29 screenshots**:
 
 - Direct gallery invocation and the existing explicit native-target demo; retained nested/background/menu/dialog behavior, covered drafts and focus return.
 - Seven page variants: Home graph/minimal, teaching/practice Drafts, settled native teaching/practice sessions and plugin route. Exact body bounds, covered controls, usable sidebar/floating chrome or native/plugin top bar, navigation abort, once-only late cleanup and inert expired callbacks/updates.
@@ -653,8 +653,8 @@ Prior complete runs `CMWNKt` and `Bh11JN` also passed all 15 UI groups but exite
 
 ### Evidence, bytes and limits
 
-- Native artifacts: `knRqpm/{result.json,proof-summary.json,final-byte-comparison.json}` and screenshots; consolidated report `/tmp/lh-page-surfaces-bounded-guard-evidence.json`.
-- Host build: `/tmp/lh-page-surfaces-isolated-package-dRJrno/source/.next/standalone`; gate logs `/tmp/lh-page-surfaces-final-{build,tests,types,lint}.log`; payload audit `/tmp/lh-page-surfaces-final-payload-audit.json`.
+- Native artifacts: `knRqpm/{result.json,proof-summary.json,final-byte-comparison.json}` and screenshots; consolidated report `/tmp/galileo-page-surfaces-bounded-guard-evidence.json`.
+- Host build: `/tmp/galileo-page-surfaces-isolated-package-dRJrno/source/.next/standalone`; gate logs `/tmp/galileo-page-surfaces-final-{build,tests,types,lint}.log`; payload audit `/tmp/galileo-page-surfaces-final-payload-audit.json`.
 - Native-tested host digest: `5405def55db9712c5a5c8bf9eadb52540da6943dbe52dcaabb19307ac2668c33`; product digest: `a4493b43fa2883d9db7d4bbbe3fdaf630591e1adb1f37a07fcdbb03822bbb132`; test-fixture digest: `69ef0efb5eaacb4b2d87402c77743323bdb25131a561bac606f5884bc759a4b3`.
 - All **5,547 host files / 5 product files** matched before/after the browser run with zero missing, extra or mismatched entries. These digests identify the native-tested snapshots; subsequent documentation-only curation must preserve tested runtime bytes.
 
@@ -675,9 +675,9 @@ not released or installed**. This is separate from all earlier checkpoints.
   passed: 47 Flashcards, 5 coding, 17 showcase; this is not a product migration.
 - Privacy audit: **96 NFT manifests / 278,169 entries**, zero private-root hits;
   **415 production files**, zero missing files or mismatches.
-- Final native proof: `/private/tmp/lh-tree-proof-native-4Z9LS1`, including
+- Final native proof: `/private/tmp/galileo-tree-proof-native-4Z9LS1`, including
   `proof-summary.json` and `result.json`; baseline:
-  `/private/tmp/lh-tree-proof-native-YZurqn`. All **eight native states** had exact
+  `/private/tmp/galileo-tree-proof-native-YZurqn`. All **eight native states** had exact
   geometry and computed-style equality, without tolerances; native arrows and Space
   passed. Four screenshots were pixel-identical. Other raster variance also occurred
   between repeats of the old payload: **universal pixel identity is not claimed**.

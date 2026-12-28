@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import type { PluginAction, PluginActionContext, PluginFrontendContext, PluginNotification, PluginRegisteredPageWindow, PluginSettingsSchema, PluginSurfaceProps, PluginSurfaceTarget, PluginWidgetOptions } from "learnharness-plugin-api";
+import type { PluginAction, PluginActionContext, PluginFrontendContext, PluginNotification, PluginRegisteredPageWindow, PluginSettingsSchema, PluginSurfaceProps, PluginSurfaceTarget, PluginWidgetOptions } from "galileo-plugin-api";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -375,9 +375,9 @@ function pluginKindPoses(saved: () => unknown[]) {
 function pluginProblem(protocolVersion: 1 | 2, id: string, rejected = false) {
   const occurrence = { messageId: `m-${id}`, contentIndex: 0, toolCallId: id, toolName: "code_problem" };
   const snapshot = { protocolVersion, problemId: id, pluginId: "fixture", typeId: "code" };
-  const marker = protocolVersion === 1 ? { details: { pluginProblem: snapshot } } : { details: {}, lhPracticePose: { occurrence, snapshot } };
+  const marker = protocolVersion === 1 ? { details: { pluginProblem: snapshot } } : { details: {}, galileoPracticePose: { occurrence, snapshot } };
   return { occurrence, messages: [
-    { role: "assistant", id: occurrence.messageId, content: [{ type: "toolCall", id, name: "code_problem" }], ...(protocolVersion === 2 ? { lhPracticePoseAttempts: [0] } : {}) },
+    { role: "assistant", id: occurrence.messageId, content: [{ type: "toolCall", id, name: "code_problem" }], ...(protocolVersion === 2 ? { galileoPracticePoseAttempts: [0] } : {}) },
     { role: "toolResult", toolCallId: id, toolName: "code_problem", ...(rejected ? { isError: true, details: {} } : marker) },
   ] };
 }

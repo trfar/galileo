@@ -33,7 +33,7 @@ import { nativeSubscriptionStream } from "./subscription-stream.ts";
 /** App identity is immutable and shared by Models and every native Agent.
  * Agent's default Pi attribution otherwise overrides the Models identity. */
 export const APP_IDENTITY = Object.freeze({
-	userAgent: Object.freeze({ custom: `learnharness/${packageMetadata.version}` }),
+	userAgent: Object.freeze({ custom: `galileo/${packageMetadata.version}` }),
 	attribution: Object.freeze({ name: packageMetadata.name, url: packageMetadata.homepage }),
 });
 
@@ -70,7 +70,7 @@ export type { ThinkingLevel };
 
 // Route handlers can have separate module instances in Next.js. All of
 // their collections see the same validated overlay without changing auth.
-const CATALOG_KEY = Symbol.for("lh.model-catalog-overlay");
+const CATALOG_KEY = Symbol.for("galileo.model-catalog-overlay");
 const catalogGlobal = globalThis as typeof globalThis & { [CATALOG_KEY]?: ReadonlyMap<string, readonly Model<Api>[]> };
 
 export function setModelCatalogOverlay(models: ReadonlyMap<string, readonly Model<Api>[]>): void {

@@ -2,7 +2,7 @@
 import type { Static, TSchema } from "typebox";
 import type { PluginCleanup } from "./plugins.ts";
 import type { PluginBadgeProps } from "./plugin-ui.ts";
-import type { LhMessage } from "./native-messages.ts";
+import type { GalileoMessage } from "./native-messages.ts";
 import { preparePluginProblemSubmissionImages, type PluginProblemSubmissionImages } from "./plugin-submissions.ts";
 import {
   clonePluginQuestionJson, freezePluginQuestionValue, preparePluginQuestionType, preparePluginQuestionSchema, createPluginQuestionParameters,
@@ -374,7 +374,7 @@ export function matchesPluginProblemAvailability(snapshot: PluginSavedProblemSna
   return (snapshot.protocolVersion === 2) === (definition.availability === "selected");
 }
 
-export function pluginProblemById(messages: readonly LhMessage[], problemId: string): PluginSavedProblemSnapshot | null {
+export function pluginProblemById(messages: readonly GalileoMessage[], problemId: string): PluginSavedProblemSnapshot | null {
   for (const message of messages) if (message.role === "assistant") for (const [contentIndex, call] of message.content.entries()) {
     if (call.type !== "toolCall") continue;
     const snapshot = pluginProblemForCall(messages, { messageId: message.id, contentIndex, toolCallId: call.id, toolName: call.name });
@@ -386,7 +386,7 @@ export function pluginProblemById(messages: readonly LhMessage[], problemId: str
 /** Associate only the actual result batch belonging to this physical call occurrence.
  * Pose ACKs persist in practice, so no second annotation/stream-ledger protocol is needed.
  */
-export function pluginProblemForCall(messages: readonly LhMessage[], occurrence: PluginQuestionOccurrence): PluginSavedProblemSnapshot | null {
+export function pluginProblemForCall(messages: readonly GalileoMessage[], occurrence: PluginQuestionOccurrence): PluginSavedProblemSnapshot | null {
   const mi = messages.findIndex(message => message.id === occurrence.messageId && message.role === "assistant");
   if (mi < 0) return null;
   const owner = messages[mi] as { content: { type: string; id?: string; name?: string }[] };
@@ -394,7 +394,7 @@ export function pluginProblemForCall(messages: readonly LhMessage[], occurrence:
   if (call?.type !== "toolCall" || call.id !== occurrence.toolCallId || call.name !== occurrence.toolName) return null;
   const exact = practiceResultOccurrence(messages, mi, occurrence);
   if (exact) {
-    const marker = exact.message.lhPracticePose;
+    const marker = exact.message.galileoPracticePose;
     if (marker?.occurrence && samePluginQuestionOccurrence(marker.occurrence, occurrence)) {
       const snapshot = readPluginProblemSnapshot(marker.snapshot);
       if (snapshot?.protocolVersion === 2) return snapshot;
@@ -413,13 +413,13 @@ export function pluginProblemForCall(messages: readonly LhMessage[], occurrence:
 }
 
 /** A unique clean result in the physical batch, not merely an id from the tail. */
-export function practiceResultOccurrence(messages: readonly LhMessage[], ownerIndex: number, occurrence: PluginQuestionOccurrence) {
+export function practiceResultOccurrence(messages: readonly GalileoMessage[], ownerIndex: number, occurrence: PluginQuestionOccurrence) {
   const owner = messages[ownerIndex];
   if (owner?.role !== "assistant" || owner.stopReason !== "toolUse" || owner.id !== occurrence.messageId) return null;
   const call = owner.content[occurrence.contentIndex];
   if (call?.type !== "toolCall" || call.id !== occurrence.toolCallId || call.name !== occurrence.toolName ||
     owner.content.filter(block => block.type === "toolCall" && block.id === call.id).length !== 1) return null;
-  let found: { index: number; message: Extract<LhMessage, { role: "toolResult" }> } | null = null;
+  let found: { index: number; message: Extract<GalileoMessage, { role: "toolResult" }> } | null = null;
   for (let index = ownerIndex + 1; index < messages.length; index++) {
     const message = messages[index]!;
     if (message.role === "assistant" || message.role === "user" || message.role === "custom") break;

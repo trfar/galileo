@@ -21,7 +21,7 @@ export interface SavedView {
 	size: number;
 }
 export type Views = Map<string, SavedView>;
-export const RIGHT_PANEL_LAYOUT_KEY: "lh:right-panel-layout";
+export const RIGHT_PANEL_LAYOUT_KEY: "galileo:right-panel-layout";
 export const MAX_BYTES: number, MAX_VIEWS: number, MAX_INTENTS: number;
 export const PREFIX: string, SUFFIX: string;
 export function panelIdentityKey(id: PanelIdentity): string;

@@ -1,10 +1,10 @@
-import type { PluginFrontendContext } from "learnharness-plugin-api";
+import type { PluginFrontendContext } from "galileo-plugin-api";
 
 /** Render the saved prompt through the same host Markdown pipeline as the pending card. */
 export function mountSavedQuestion(container: HTMLElement, ui: Pick<PluginFrontendContext["ui"], "mountMarkdown">, question: string, signal: AbortSignal): () => void {
   if (signal.aborted) return () => {};
   const root = container.ownerDocument.createElement("div");
-  root.className = "lh-coding-prompt";
+  root.className = "galileo-coding-prompt";
   container.append(root);
   let markdown: ReturnType<PluginFrontendContext["ui"]["mountMarkdown"]> | undefined;
   let disposed = false;

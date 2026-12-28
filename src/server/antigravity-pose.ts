@@ -3,7 +3,7 @@ import { closeLiveAcpSession, commitLiveAcpSession, verifyAcpResumePrefix } from
 import { sameAntigravityResume, type StoredChatRecord } from "../core/antigravity-resume.ts";
 import { ANTIGRAVITY_PROVIDER, ANTIGRAVITY_POSE_UNSYNCHRONIZED, antigravityPoseErrorId } from "../core/contracts/antigravity.ts";
 import { hasPendingAcpLearnerWriteFailure } from "../core/input-events.ts";
-import { nativePoseBlocked, nativePoseSources, pendingPluginQuestionOf, type LhMessage } from "../core/native-messages.ts";
+import { nativePoseBlocked, nativePoseSources, pendingPluginQuestionOf, type GalileoMessage } from "../core/native-messages.ts";
 import type { ChatStore } from "../core/ports.ts";
 import { isTurnRunning } from "./turn-liveness.ts";
 import { nativeTurnFailure, rememberTurnFailure, type NativeSettlementFailure } from "./turn-runs.ts";
@@ -26,7 +26,7 @@ export function nativePoseError(record: StoredChatRecord): string | undefined {
 
 /** A deterministic ordinary terminal error per exact saved assistant. Never
  * manufacture a tool result, remove the historical call, or reveal its key. */
-function blockedPoseMessages(record: StoredChatRecord, failures: readonly NativeSettlementFailure[]): LhMessage[] {
+function blockedPoseMessages(record: StoredChatRecord, failures: readonly NativeSettlementFailure[]): GalileoMessage[] {
 	const terminal = failures.flatMap(failure => {
 		const pose = record.messages.find(message => message.id === failure.messageId);
 		if (pose?.role !== "assistant" || pose.provider !== ANTIGRAVITY_PROVIDER || record.messages.some(message => message.id === antigravityPoseErrorId(pose.id))) return [];
@@ -41,14 +41,14 @@ function blockedPoseMessages(record: StoredChatRecord, failures: readonly Native
 
 /** Pure read. A missing, cold or incompatible native hint is not a failed
  * response. Only known live settlement failures supplement durable history. */
-export function projectNativePoseMessages(record: StoredChatRecord, busy = isTurnRunning(record.id)): LhMessage[] {
+export function projectNativePoseMessages(record: StoredChatRecord, busy = isTurnRunning(record.id)): GalileoMessage[] {
 	return busy ? record.messages : blockedPoseMessages(record, liveNativeFailures(record));
 }
 
 /** The full-record GET and page seed share this client projection. POST still
  * recognizes the canonical question for a local dismissal. Omit only its
  * synthetic blocker, never a saved one or one blocking sibling calls. */
-export function projectChatClientMessages(record: StoredChatRecord, busy = isTurnRunning(record.id)): { messages: LhMessage[]; dismissOnly: boolean } {
+export function projectChatClientMessages(record: StoredChatRecord, busy = isTurnRunning(record.id)): { messages: GalileoMessage[]; dismissOnly: boolean } {
 	const projected = projectNativePoseMessages(record, busy);
 	const target = hasPendingAcpLearnerWriteFailure(record.messages) ? pendingPluginQuestionOf(record.messages) : undefined;
 	const owner = target && record.messages.find(message => message.id === target.occurrence.messageId);
@@ -74,7 +74,7 @@ function recordNativeFailures(store: ChatStore, record: StoredChatRecord, failur
 
 /** Settlement may only mark poses authored by this attempt, never an old
  * pending call encountered while continuing from canonical history. */
-export function markUnsynchronizedNativePose(store: ChatStore, id: string, turnMessages: readonly LhMessage[]): { marked: boolean; nativeFailures: readonly NativeSettlementFailure[] } {
+export function markUnsynchronizedNativePose(store: ChatStore, id: string, turnMessages: readonly GalileoMessage[]): { marked: boolean; nativeFailures: readonly NativeSettlementFailure[] } {
 	const saved = store.getChat(id);
 	if (!saved || !turnMessages.length) return { marked: false, nativeFailures: [] };
 	const currentIds = new Set(turnMessages.map(message => message.id));
@@ -82,7 +82,7 @@ export function markUnsynchronizedNativePose(store: ChatStore, id: string, turnM
 	return { marked: failures.length > 0, nativeFailures: recordNativeFailures(store, saved, failures) };
 }
 
-export function settleNativeResume(store: ChatStore, id: string, selection: { modelId: string; thinkingLevel: ThinkingLevel }, aborted: boolean, turnMessages: readonly LhMessage[], discardReference = false): void {
+export function settleNativeResume(store: ChatStore, id: string, selection: { modelId: string; thinkingLevel: ThinkingLevel }, aborted: boolean, turnMessages: readonly GalileoMessage[], discardReference = false): void {
 	const saved = store.getChat(id);
 	const latest = turnMessages.findLast(message => message.role === "assistant");
 	const successful = !aborted && latest?.role === "assistant" && latest.stopReason !== "error" && latest.stopReason !== "aborted";

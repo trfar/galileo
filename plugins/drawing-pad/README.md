@@ -1,6 +1,6 @@
 # Drawing Pad
 
-A trusted-local Core LearnHarness plugin for drawing, optionally over a read-only question reference.
+A trusted-local Core Galileo plugin for drawing, optionally over a read-only question reference.
 Requires the public [session-view context](../../docs/plugin-view-context.md),
 [scoped action shortcuts](../../docs/plugin-authoring.md#action-shortcuts), surfaces
 and learner-submission interception APIs. A version number alone does not establish
@@ -229,7 +229,7 @@ mkdir -p .sdk
 cp -R ../../types/. .sdk/
 ```
 
-In a LearnHarness source checkout instead, `npm run sdk` generates `.sdk/` via
+In a Galileo source checkout instead, `npm run sdk` generates `.sdk/` via
 `../../scripts/build-plugin-types.mjs`. It is **checkout-only**, not a command available
 in the extracted kit. Runtime code does not import the SDK.
 

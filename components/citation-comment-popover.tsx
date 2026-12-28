@@ -64,7 +64,7 @@ export function CitationCommentPopover({ target, transcript, composer, onClose, 
 	// The cited words stay highlighted while the comment is being written.
 	useEffect(() => {
 		const range = sourceRange();
-		return range ? highlightRange("lh-citation-comment", range) : undefined;
+		return range ? highlightRange("galileo-citation-comment", range) : undefined;
 	}, [transcript, target]);
 
 	const getAnchorRect = () => {

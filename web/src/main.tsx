@@ -20,11 +20,11 @@ import { AuthGate } from "./AuthGate";
 
 declare global {
 	interface Window {
-		__LH_THEME_BOOT__?: { appearance?: AppearanceSettings | null; theme: Theme };
+		__GALILEO_THEME_BOOT__?: { appearance?: AppearanceSettings | null; theme: Theme };
 	}
 }
 
-const boot = window.__LH_THEME_BOOT__;
+const boot = window.__GALILEO_THEME_BOOT__;
 
 createRoot(document.getElementById("root")!).render(
 	<StrictMode>

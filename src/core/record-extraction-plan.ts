@@ -2,17 +2,17 @@
 import { createHash } from "node:crypto";
 import type { CoverageEntry } from "./contracts/graph.ts";
 import { copyImmutableData } from "./immutable-data.ts";
-import { selectedPracticeHistoryOf, type LhMessage } from "./native-messages.ts";
+import { selectedPracticeHistoryOf, type GalileoMessage } from "./native-messages.ts";
 import type { PluginRecordBatch, PluginRecordPracticeProblem } from "./plugins.ts";
 
 interface TranscriptSlot {
-	readonly message: LhMessage;
+	readonly message: GalileoMessage;
 	readonly fingerprint: string;
 	readonly tokens: number;
 }
 
 export interface RecordTranscript {
-	readonly messages: readonly LhMessage[];
+	readonly messages: readonly GalileoMessage[];
 	readonly slots: readonly TranscriptSlot[];
 	readonly practiceProblems: readonly PluginRecordPracticeProblem[];
 }
@@ -31,7 +31,7 @@ function canonicalJson(value: unknown): string {
 
 /** Saved meaning, not provider bookkeeping. Strip opaque transport signatures
  * only from native blocks, never from tool arguments, details or annotations. */
-export function fingerprintRecordMessage(message: LhMessage): string {
+export function fingerprintRecordMessage(message: GalileoMessage): string {
 	const { id, role, timestamp } = message;
 	const content = Array.isArray(message.content) ? message.content.map(block => {
 		switch (block?.type) {
@@ -44,13 +44,13 @@ export function fingerprintRecordMessage(message: LhMessage): string {
 	const base = { id, role, timestamp, content };
 	switch (role) {
 		case "custom": return digest(canonicalJson({ ...base, customType: message.customType, display: message.display, details: message.details,
-			lhPracticeAttempt: message.lhPracticeAttempt }));
+			galileoPracticeAttempt: message.galileoPracticeAttempt }));
 		case "toolResult": return digest(canonicalJson({ ...base, toolCallId: message.toolCallId, toolName: message.toolName, isError: message.isError,
-			details: message.details, lhQuestionOccurrence: message.lhQuestionOccurrence, lhPracticeTarget: message.lhPracticeTarget,
-			lhPracticePose: message.lhPracticePose, lhPracticeClose: message.lhPracticeClose,
+			details: message.details, galileoQuestionOccurrence: message.galileoQuestionOccurrence, galileoPracticeTarget: message.galileoPracticeTarget,
+			galileoPracticePose: message.galileoPracticePose, galileoPracticeClose: message.galileoPracticeClose,
 			nestedCalls: message.nestedCalls && { complete: message.nestedCalls.complete, calls: message.nestedCalls.calls.map(({ durationMs: _timing, ...call }) => call) } }));
-		case "assistant": return digest(canonicalJson({ ...base, stopReason: message.stopReason, errorMessage: message.errorMessage, lhQuestions: message.lhQuestions,
-			lhPracticePoseAttempts: message.lhPracticePoseAttempts, lhPracticeCloseAttempts: message.lhPracticeCloseAttempts }));
+		case "assistant": return digest(canonicalJson({ ...base, stopReason: message.stopReason, errorMessage: message.errorMessage, galileoQuestions: message.galileoQuestions,
+			galileoPracticePoseAttempts: message.galileoPracticePoseAttempts, galileoPracticeCloseAttempts: message.galileoPracticeCloseAttempts }));
 		default: return digest(canonicalJson(base));
 	}
 }
@@ -58,7 +58,7 @@ export function fingerprintRecordMessage(message: LhMessage): string {
 /** Capture the saved wire messages, unfiltered. Estimate cost from raw
  * content length/4 separately from the semantic revision. Capture is data,
  * not authority to commit after the transcript changes. */
-export function captureRecordTranscript(savedMessages: readonly LhMessage[]): RecordTranscript {
+export function captureRecordTranscript(savedMessages: readonly GalileoMessage[]): RecordTranscript {
 	// Give the ownership helper a fresh root so even an already shallow-frozen
 	// input cannot be mistaken for success if the helper falls back.
 	const messages = copyImmutableData([...savedMessages]);
@@ -86,7 +86,7 @@ export function captureRecordTranscript(savedMessages: readonly LhMessage[]): Re
 
 /** An append can invalidate a previously exact acknowledgment (for example by
  * duplicating its message ID). Ordinary appends still leave the lease intact. */
-export function recordTranscriptStillCurrent(captured: RecordTranscript, current: readonly LhMessage[], recordOwner?: string): boolean {
+export function recordTranscriptStillCurrent(captured: RecordTranscript, current: readonly GalileoMessage[], recordOwner?: string): boolean {
 	if (current.length < captured.slots.length || captured.slots.some(({ message, fingerprint }, index) => {
 		const next = current[index];
 		return next?.id !== message.id || fingerprintRecordMessage(next) !== fingerprint;
@@ -95,7 +95,7 @@ export function recordTranscriptStillCurrent(captured: RecordTranscript, current
 	// Compare what the fold admits from the captured prefix. Evidence in the suffix is
 	// ordinary progress; the prefix gaining or losing evidence isn't, because this run
 	// would cover those messages without the relation a fresh capture has.
-	const admitted = (messages: readonly LhMessage[]) => {
+	const admitted = (messages: readonly GalileoMessage[]) => {
 		const inPrefix = (index: number) => index < captured.slots.length;
 		return JSON.stringify((selectedPracticeHistoryOf(messages)?.problems ?? [])
 			.filter(({ pose, poseResultIndex }) => pose.snapshot.pluginId === recordOwner && inPrefix(poseResultIndex))
@@ -113,7 +113,7 @@ const callKey = (id: string, name: string) => JSON.stringify([id, name]);
  * answer/cancellation can match an older occurrence by message/position/id/name.
  * No guessing through an ambiguous or contradictory link; the context still
  * holds the evidence. Grouping doesn't decide whether a result was successful. */
-function callSpans(messages: readonly LhMessage[], uncovered: ReadonlySet<number>): Map<number, number> {
+function callSpans(messages: readonly GalileoMessage[], uncovered: ReadonlySet<number>): Map<number, number> {
 	const assistants = new Map<string, number | null>();
 	const calls = new Map<string, number | null>();
 	const ends = new Map<number, number>();
@@ -136,8 +136,8 @@ function callSpans(messages: readonly LhMessage[], uncovered: ReadonlySet<number
 		}
 		if (message.role !== "toolResult" || !uncovered.has(index)) continue;
 		let callIndex: number | undefined;
-		if (message.lhQuestionOccurrence !== undefined) {
-			const occurrence = message.lhQuestionOccurrence;
+		if (message.galileoQuestionOccurrence !== undefined) {
+			const occurrence = message.galileoQuestionOccurrence;
 			const bound = occurrence && assistants.get(occurrence.messageId);
 			if (typeof bound === "number") {
 				const assistant = messages[bound];

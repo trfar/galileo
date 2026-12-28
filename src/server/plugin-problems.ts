@@ -1,5 +1,5 @@
 import { ChatInputError, type PluginProblemSubmissionInput } from "../core/input-events.ts";
-import { activeProblemOf, activeProblemOccurrenceOf, newMessageId, type LhMessage } from "../core/native-messages.ts";
+import { activeProblemOf, activeProblemOccurrenceOf, newMessageId, type GalileoMessage } from "../core/native-messages.ts";
 import { clonePluginQuestionJson, freezePluginQuestionValue, samePluginQuestionOccurrence } from "../core/plugin-questions.ts";
 import { preparePluginProblemSubmissionImages } from "../core/plugin-submissions.ts";
 import { validatePluginProblemSubmission, readPluginProblemSubmission, matchesPluginProblemAvailability, type PluginSavedProblemSnapshot, type PluginProblemProcessingOutcome, type PluginProblemSubmission } from "../core/plugin-problems.ts";
@@ -7,7 +7,7 @@ import type { PluginProblemResolution } from "./plugin-host.ts";
 import { shapeOfRecord, type ShapedRecord } from "../core/session-kinds.ts";
 
 export type ProblemTypeResolver = (pluginId: string, typeId: string, contractVersion: number) => PluginProblemResolution;
-export function requirePluginProblemTarget(record: ShapedRecord & { messages: readonly LhMessage[] }, input: Pick<PluginProblemSubmissionInput, "problemId" | "occurrence">): PluginSavedProblemSnapshot {
+export function requirePluginProblemTarget(record: ShapedRecord & { messages: readonly GalileoMessage[] }, input: Pick<PluginProblemSubmissionInput, "problemId" | "occurrence">): PluginSavedProblemSnapshot {
   const active = activeProblemOf(record.messages), occurrence = activeProblemOccurrenceOf(record.messages);
   if (shapeOfRecord(record) !== "practice" || !active?.pluginProblem || active.pluginProblem.problemId !== input.problemId || !occurrence || !samePluginQuestionOccurrence(occurrence, input.occurrence))
     throw new ChatInputError("This problem is no longer active. Sync the saved session before trying again.");
@@ -17,10 +17,10 @@ export interface PreparedPluginProblemSubmission {
   snapshot: PluginSavedProblemSnapshot;
   signal: AbortSignal;
   process?: (signal: AbortSignal) => Promise<PluginProblemProcessingOutcome>;
-  finish(record: { id: string; messages: LhMessage[] } & ShapedRecord, processing?: PluginProblemProcessingOutcome): LhMessage[];
+  finish(record: { id: string; messages: GalileoMessage[] } & ShapedRecord, processing?: PluginProblemProcessingOutcome): GalileoMessage[];
 }
 /** VALIDATE → optional PROCESS → SAVE → CONTINUE. Processing never concludes a problem. */
-export function preparePluginProblemSubmission(record: { id: string; messages: LhMessage[] } & ShapedRecord, input: PluginProblemSubmissionInput, resolve: ProblemTypeResolver): PreparedPluginProblemSubmission {
+export function preparePluginProblemSubmission(record: { id: string; messages: GalileoMessage[] } & ShapedRecord, input: PluginProblemSubmissionInput, resolve: ProblemTypeResolver): PreparedPluginProblemSubmission {
   const snapshot = requirePluginProblemTarget(record, input), chatId = record.id, captured = JSON.stringify(snapshot);
   const target = { problemId: snapshot.problemId, occurrence: freezePluginQuestionValue(clonePluginQuestionJson(input.occurrence)) as unknown as PluginProblemSubmissionInput["occurrence"] };
   const resolution = resolve(snapshot.pluginId, snapshot.typeId, snapshot.contractVersion);
@@ -74,12 +74,12 @@ export function preparePluginProblemSubmission(record: { id: string; messages: L
       if (!envelope) throw new ChatInputError("Invalid problem submission outcome");
       return [{ id: newMessageId(), role: "custom", customType: "plugin-problem-submission", display: true,
         content: JSON.stringify({ ...envelope, images: undefined }), details: envelope, timestamp: Date.now(),
-        ...(snapshot.protocolVersion === 2 ? { lhPracticeAttempt: target.occurrence } : {}) }];
+        ...(snapshot.protocolVersion === 2 ? { galileoPracticeAttempt: target.occurrence } : {}) }];
     },
   };
 }
 /** Response-only readiness; disabled/missing/incompatible types never fall back to native thinking. */
-export function pluginProblemAvailabilityOf(record: { messages: readonly LhMessage[] }, resolve?: ProblemTypeResolver): { problemId: string; status: "available" | "unavailable" } | undefined {
+export function pluginProblemAvailabilityOf(record: { messages: readonly GalileoMessage[] }, resolve?: ProblemTypeResolver): { problemId: string; status: "available" | "unavailable" } | undefined {
   const snapshot = activeProblemOf(record.messages)?.pluginProblem;
   if (!snapshot) return undefined;
   let available = false;

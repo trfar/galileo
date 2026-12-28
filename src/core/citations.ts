@@ -16,11 +16,11 @@ export const CITATION_MAX_COMMENT_LENGTH = 8_000;
 export const CITATION_CONTEXT_LENGTH = 32;
 export const CITATION_LABEL = "Tutor quote";
 
-const SCHEME = "lh-citation:";
+const SCHEME = "galileo-citation:";
 const MAX_ID_LENGTH = 512;
 // Worst case: every character percent-encoded as UTF-8 (≤ 9 bytes of %XX).
 const MAX_HREF_LENGTH = 9 * (CITATION_MAX_TEXT_LENGTH + CITATION_MAX_COMMENT_LENGTH) + 16_000;
-const LINK = new RegExp(`\\[${CITATION_LABEL}\\]\\((lh-citation://v1/[^\\s)]{1,${MAX_HREF_LENGTH}})\\)`, "g");
+const LINK = new RegExp(`\\[${CITATION_LABEL}\\]\\((galileo-citation://v1/[^\\s)]{1,${MAX_HREF_LENGTH}})\\)`, "g");
 const REQUIRED = ["text", "start", "end", "prefix", "suffix"] as const;
 
 export interface TextSelector {
@@ -61,7 +61,7 @@ export function serializeCitation(c: TutorCitation): string {
 	];
 	if (c.comment) fields.push(["comment", c.comment]);
 	const query = fields.map(([key, value]) => `${key}=${encodePart(value)}`).join("&");
-	return `[${CITATION_LABEL}](lh-citation://v1/${encodePart(c.chatId)}/${encodePart(c.messageId)}?${query})`;
+	return `[${CITATION_LABEL}](galileo-citation://v1/${encodePart(c.chatId)}/${encodePart(c.messageId)}?${query})`;
 }
 
 function validId(id: string): boolean {

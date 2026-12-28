@@ -19,8 +19,8 @@ type PreviewNode = {
 };
 // Carry link labels through the shared sanitizer without relaxing its schema.
 // The local span renderer consumes this marker; it never becomes a tooltip.
-const linkLabelMarker = "lh-question-preview-link";
-const cutMarker = "lh-question-preview-cut";
+const linkLabelMarker = "galileo-question-preview-link";
+const cutMarker = "galileo-question-preview-cut";
 
 function remarkQuestionPreviewPrefix({ cutBeforeMath }: { cutBeforeMath: number | null }) {
 	return (tree: { children: PreviewNode[] }) => {
@@ -128,7 +128,7 @@ function MeasuredQuestionPreview({ source }: { source: string }) {
 		// nodes. Measure actual typesetting, not a list of guessed TeX commands.
 		const math = [...slot.querySelectorAll<HTMLElement>(".katex, .katex-error")];
 		const tall = math.findIndex((node) => node.getBoundingClientRect().height > height);
-		const content = slot.querySelector<HTMLElement>(".lh-prose");
+		const content = slot.querySelector<HTMLElement>(".galileo-prose");
 		// Nested math can hide overflow from the line's scrollWidth. Compare
 		// against the remaining SLOT, not its intrinsic box: small font overhangs
 		// inside an otherwise roomy line must not produce spurious dots.
@@ -177,7 +177,7 @@ function MeasuredQuestionPreview({ source }: { source: string }) {
 					components={previewComponents}
 					controls={false}
 					skipHtml
-					className="lh-prose w-max min-w-0 max-w-full shrink overflow-hidden whitespace-nowrap text-[length:inherit]! leading-[inherit]! [&_.katex]:inline-block [&_.katex]:max-w-full [&_.katex]:overflow-hidden [&_.katex]:align-middle [&_.katex]:leading-[0]!"
+					className="galileo-prose w-max min-w-0 max-w-full shrink overflow-hidden whitespace-nowrap text-[length:inherit]! leading-[inherit]! [&_.katex]:inline-block [&_.katex]:max-w-full [&_.katex]:overflow-hidden [&_.katex]:align-middle [&_.katex]:leading-[0]!"
 				>
 					{transformMathDelimiters(repairMathForDisplay(source))}
 				</Streamdown>

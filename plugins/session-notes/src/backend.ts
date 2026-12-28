@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, open, rename, rm } from "node:fs/promises";
 import path from "node:path";
-import type { PluginBackendContext } from "learnharness-plugin-api";
+import type { PluginBackendContext } from "galileo-plugin-api";
 import type { NoteSnapshot, SaveResult } from "./storage.ts";
 
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";

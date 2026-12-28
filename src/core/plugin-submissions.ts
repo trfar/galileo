@@ -1,6 +1,6 @@
 /** Browser-safe learner submission contracts and immutable preparation boundaries. */
 import type { ImageContent } from "@earendil-works/pi-ai";
-import type { LhMessage } from "./native-messages.ts";
+import type { GalileoMessage } from "./native-messages.ts";
 import type { PluginQuestionOccurrence, PluginQuestionSnapshot } from "./plugin-questions.ts";
 import type { PluginProblemSnapshot } from "./plugin-problems.ts";
 import type { AnswerRequest, ClientQuestion, QuestionData, QuizQuestionType } from "./question-core.ts";
@@ -61,7 +61,7 @@ export type PluginSubmissionTarget = SubmissionTargetBase & (
 );
 export type PluginSubmissionContext = PluginSubmissionTarget & {
 	/** Detached current browser history, including potentially streamed content. */
-	readonly messages: readonly Immutable<LhMessage>[];
+	readonly messages: readonly Immutable<GalileoMessage>[];
 	readonly signal: AbortSignal;
 	/** Live, best-effort acknowledgment notification; not a durable event. */
 	onAccepted(callback: () => void | Promise<void>): void;
@@ -222,6 +222,6 @@ export function copyPluginSubmissionTarget(target: PluginSubmissionTarget): Plug
 	return Object.freeze({ ...copy, surfaceTarget }) as PluginSubmissionTarget;
 }
 /** Current native history is host-owned and may contain explicit undefined fields. */
-export function copyPluginSubmissionHistory(messages: readonly LhMessage[]): PluginSubmissionContext["messages"] {
+export function copyPluginSubmissionHistory(messages: readonly GalileoMessage[]): PluginSubmissionContext["messages"] {
 	return freeze(structuredClone(messages)) as unknown as PluginSubmissionContext["messages"];
 }

@@ -33,7 +33,7 @@ export function DismissedQuestionCard({ label, question, details, options, expla
 				{!!options?.length && <div className={ANSWERED_OPTION_LIST}>
 					{options.map(({ label, description, letter }, i) => <AnsweredOptionRow key={i} selected={false} letter={letter}>
 						<ToolContentResponse>{label}</ToolContentResponse>
-						{description && <ToolContentResponse className="lh-prose block text-xs text-muted-foreground">{description}</ToolContentResponse>}
+						{description && <ToolContentResponse className="galileo-prose block text-xs text-muted-foreground">{description}</ToolContentResponse>}
 					</AnsweredOptionRow>)}
 				</div>}
 				{explanation && <QuestionDisclosure label="Why" text={explanation} />}

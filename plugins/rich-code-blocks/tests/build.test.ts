@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 test("build refuses symlinked dist and any misplaced dist/data without deleting persistent sentinels", () => {
-  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "lh-rich-build-"));
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "galileo-rich-build-"));
   try {
     fs.mkdirSync(path.join(temporary, "scripts"));
     fs.copyFileSync(path.join(root, "scripts/build.mjs"), path.join(temporary, "scripts/build.mjs"));

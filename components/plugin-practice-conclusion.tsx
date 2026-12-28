@@ -51,11 +51,11 @@ export function PluginPracticeConclusion({ statement, data, chatId }: { statemen
     } catch (error) { fail(error); }
     return release;
   }, [owner]);
-  return <div data-testid="plugin-practice-conclusion" data-plugin-mount="" className="lh-card-enter rounded-xl border bg-card p-4">
+  return <div data-testid="plugin-practice-conclusion" data-plugin-mount="" className="galileo-card-enter rounded-xl border bg-card p-4">
     <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
       Concluded<span ref={header} className="inline-flex items-center" />{current && badge?.owner === owner && badge.portal}
     </div>
-    <div className="lh-prose text-[15px]"><ToolContentResponse>{statement}</ToolContentResponse></div>
+    <div className="galileo-prose text-[15px]"><ToolContentResponse>{statement}</ToolContentResponse></div>
     <div ref={root} hidden={!current} />
   </div>;
 }

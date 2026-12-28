@@ -79,7 +79,7 @@ import { ensureCompacted, kickCompaction, effectiveThresholdTokens, projectedCon
 import { COMPACTION_RESERVE_TOKENS } from "../core/compaction.ts";
 import { catalogContextLimits, refreshConnectionCatalog } from "./model-catalog.ts";
 import { emit } from "../core/events.ts";
-import { asAgentMessages, type LhMessage } from "../core/native-messages.ts";
+import { asAgentMessages, type GalileoMessage } from "../core/native-messages.ts";
 import { QUERY_SESSIONS_TOOL, QUESTION_TOOLS } from "../core/pending.ts";
 import {
 	ChatInputError,
@@ -127,7 +127,7 @@ function settlementErrorText(error: unknown): string {
 /** A final learner result can wake a whole tool batch, not just its call.
  * Supply exact source occurrences and already-saved results to ACP; the new
  * result stays in current input, outside the bounded historical handoff. */
-function nativeAnswerBatch(messages: readonly LhMessage[], input: TurnInput, appends: readonly LhMessage[]) {
+function nativeAnswerBatch(messages: readonly GalileoMessage[], input: TurnInput, appends: readonly GalileoMessage[]) {
 	const submitted = appends[0];
 	if (appends.length !== 1 || submitted?.role !== "toolResult") return;
 	let target: PluginQuestionOccurrence | undefined;
@@ -138,7 +138,7 @@ function nativeAnswerBatch(messages: readonly LhMessage[], input: TurnInput, app
 		}
 	} else if (input.type === "plugin-question-answer") {
 		target = pendingPluginQuestionOf(messages)?.occurrence;
-		if (!target || !submitted.lhQuestionOccurrence || !samePluginQuestionOccurrence(target, submitted.lhQuestionOccurrence)) return;
+		if (!target || !submitted.galileoQuestionOccurrence || !samePluginQuestionOccurrence(target, submitted.galileoQuestionOccurrence)) return;
 	}
 	if (!target) return;
 	const ownerAt = messages.findIndex(message => message.id === target.messageId);
@@ -163,7 +163,7 @@ function nativeAnswerBatch(messages: readonly LhMessage[], input: TurnInput, app
 		const bound = annotation.status === "posed" || annotation.status === "unreadable";
 		const results = bound ? tail.filter(result => pluginQuestionResultMatches(result, occurrence, annotation))
 			: adjacent.filter(result => result.role === "toolResult" && result.toolCallId === call.id && result.toolName === call.name &&
-				!result.lhQuestionOccurrence && (result.isError || (annotation.status === "absent" && (!(QUESTION_TOOLS as readonly string[]).includes(call.name) || result.details != null))));
+				!result.galileoQuestionOccurrence && (result.isError || (annotation.status === "absent" && (!(QUESTION_TOOLS as readonly string[]).includes(call.name) || result.details != null))));
 		if (results.length !== 1 || (!bound && owner.content.some((other, index) => index !== contentIndex && other.type === "toolCall" && other.id === call.id && other.name === call.name))) continue;
 		calls.push(occurrence);
 		resultMessageIds.push(results[0]!.id);
@@ -521,7 +521,7 @@ export async function handleChatInput(
 	const writeOptions = nativeConversation ? { nativeSettlement: true } : undefined;
 	const settleDismissal = () => applyParkedDismissal(stores.chatStore, chatId, writeOptions, canUseSession && bindingCurrent);
 	let nativePromptAdmitted = false;
-	const nativeBudget = (messages: readonly LhMessage[]) => {
+	const nativeBudget = (messages: readonly GalileoMessage[]) => {
 		const live = messages.filter(message => (message as { role: string }).role !== "system");
 		const reference = record.antigravityResume;
 		const modelId = conversationEngine.model.id;
@@ -532,7 +532,7 @@ export async function handleChatInput(
 		const proved = verifyAcpResumePrefix({ owner: chatId, reference, messages: live.slice(0, reference.messageCount), modelId, thinkingLevel: conversationEngine.level ?? "off" });
 		return nativeSideBudget(live, modelId, proved ? reference.messageCount : 0, false);
 	};
-	const fitsSideContext = (messages: readonly LhMessage[]) => {
+	const fitsSideContext = (messages: readonly GalileoMessage[]) => {
 		if (nativeConversation) return nativeBudget(messages) === "fits";
 		const live = messages.filter((message) => (message as { role: string }).role !== "system");
 		// Hard admission is not the compaction trigger. CLI capacity comes from
@@ -941,7 +941,7 @@ export async function handleChatInput(
 				nativeInputs?.notePrompt(messages);
 				nativeAdmission?.resolve(true);
 				for (const message of messages) {
-					const id = (message as LhMessage).id;
+					const id = (message as GalileoMessage).id;
 					if (tentativeSideIds.has(id)) admittedSideIds.add(id);
 				}
 			},
@@ -954,13 +954,13 @@ export async function handleChatInput(
 			// This is the SDK's ACTUAL request, after both prepared references
 			// and already-drained steering have joined it. A pre-queue estimate
 			// cannot authorize this combined payload.
-			preparedSideIds = new Set(messages.map((message) => (message as LhMessage).id).filter((id) => tentativeSideIds.has(id)));
-			if (pendingSideBudgetError || (preparedSideIds.size > 0 && !fitsSideContext(messages as readonly LhMessage[]))) {
+			preparedSideIds = new Set(messages.map((message) => (message as GalileoMessage).id).filter((id) => tentativeSideIds.has(id)));
+			if (pendingSideBudgetError || (preparedSideIds.size > 0 && !fitsSideContext(messages as readonly GalileoMessage[]))) {
 				pendingSideBudgetError = sideBudgetError();
 				const rejected = new Set([...tentativeSideIds].filter((id) => !admittedSideIds.has(id)));
 				// Only unadmitted reference entries are withdrawn from transient
 				// loop state. No saved prefix, learner steer or completed tool is removed.
-				constructed.state.messages = constructed.state.messages.filter((message) => !rejected.has((message as LhMessage).id));
+				constructed.state.messages = constructed.state.messages.filter((message) => !rejected.has((message as GalileoMessage).id));
 				requestCycle?.rejectLocalRequest(rejected);
 				throw pendingSideBudgetError;
 			}
@@ -976,7 +976,7 @@ export async function handleChatInput(
 			// Only unsaved null-detail SDK acknowledgements are placeholders;
 			// real graded answers and legacy saved null results still resolve.
 			const live = messages.filter((message) => message.role !== "toolResult" || message.isError || message.details !== null ||
-				saved.has((message as LhMessage).id) || !(QUESTION_TOOLS as readonly string[]).includes(message.toolName)) as LhMessage[];
+				saved.has((message as GalileoMessage).id) || !(QUESTION_TOOLS as readonly string[]).includes(message.toolName)) as GalileoMessage[];
 			if (hasUnresolvedQuestion(live)) return [];
 			// Include the loop's already-injected entries, but don't fold saved
 			// suffixes twice. Full disk history keeps the pre-compaction ledger.
@@ -998,7 +998,7 @@ export async function handleChatInput(
 		toolToggles: effective.agent.tools,
 		sessionMemory: savedSessionMemory,
 		// Debug (owner, 2026-10-04): teacher/prober raw provider events under
-		// LH_PROVIDER_EVENTS=1 (provider-events.ts); no-op otherwise.
+		// GALILEO_PROVIDER_EVENTS=1 (provider-events.ts); no-op otherwise.
 		chatId,
 		// The prompt-override switches (P2, 2026-09-19): same resolution
 		// point as the tool delta — the agent layer composes the system
@@ -1102,16 +1102,16 @@ export async function handleChatInput(
 			canUseSession);
 		// Debug recorder run marker (owner, 2026-10-04): correlates the
 		// JSONL event stream with the record's turns; no-op unless
-		// LH_PROVIDER_EVENTS=1.
+		// GALILEO_PROVIDER_EVENTS=1.
 		providerEventNote(chatId, "turn", `run start (base: ${agentMessages.length} messages)`);
-		let stampedThisTurn: readonly LhMessage[] = [];
+		let stampedThisTurn: readonly GalileoMessage[] = [];
 		let learnerWriteFailure: AcpLearnerWriteError | undefined;
-		const persistLearnerWriteFailure = (): LhMessage[] => {
+		const persistLearnerWriteFailure = (): GalileoMessage[] => {
 			if (!learnerWriteFailure) return [];
 			const saved = stores.chatStore.getChat(chatId);
 			if (!saved || saved.createdAt !== capturedSession.createdAt || saved.kind !== capturedSession.kind) return [];
 			const existing = new Set(saved.messages.map(message => message.id));
-			const input = learnerWriteFailure.input.filter(message => !existing.has((message as LhMessage).id));
+			const input = learnerWriteFailure.input.filter(message => !existing.has((message as GalileoMessage).id));
 			// This local failure is the learner's own turn, even if the run
 			// the input tried to join lost authority. No provider output belongs
 			// to it. Ordinary Retry omits just this empty failed response.
@@ -1121,7 +1121,7 @@ export async function handleChatInput(
 			// The initial learner prompt (if any) owns only its completed prefix.
 			// No live automatic marker/result, capture, extraction or resume ref
 			// belongs to this settlement; accounting is content-free.
-			let stamped: readonly LhMessage[] = [];
+			let stamped: readonly GalileoMessage[] = [];
 			try {
 				void closeLiveAcpSession(chatId);
 				const prefix = turnMessages.slice(0, foregroundNativeCount).filter(message => nativeInputs?.retain(message) ?? true);
@@ -1163,9 +1163,9 @@ export async function handleChatInput(
 				for (const message of agentOpts.contextUpdates!(constructed.state.messages)) constructed.steer(message);
 			},
 			// The coalescing window seam (COMPACTION LAW, 2026-10-09): tests
-			// tighten it via LH_UPDATE_FLUSH_MS; production rides the 100ms
+			// tighten it via GALILEO_UPDATE_FLUSH_MS; production rides the 100ms
 			// default in ui-stream.
-			...(process.env.LH_UPDATE_FLUSH_MS ? { updateFlushMs: Number(process.env.LH_UPDATE_FLUSH_MS) } : {}),
+			...(process.env.GALILEO_UPDATE_FLUSH_MS ? { updateFlushMs: Number(process.env.GALILEO_UPDATE_FLUSH_MS) } : {}),
 			// THE LACAN FIX (2026-10-04): seed the uniquifier with every
 			// tool-call id the record already holds — a provider that resets
 			// ids per response (DeepSeek) then gets fresh unique ids for this
@@ -1216,7 +1216,7 @@ export async function handleChatInput(
 				// Unadmitted reference entries cannot become delivery watermarks
 				// merely because a local/provider refusal settled the running turn.
 				let admittedMessages = turnMessages.filter((message) => {
-					const id = (message as LhMessage).id;
+					const id = (message as GalileoMessage).id;
 					if (tentativeSideIds.has(id) && !admittedSideIds.has(id)) return false;
 					// If native steering never dispatched, leave its live registry
 					// entry pending rather than stamping it into the saved record.
@@ -1288,7 +1288,7 @@ export async function handleChatInput(
 				// A warm ACP session is only a cache of the canonical transcript.
 				// Publish its verified identity after every durable settlement write
 				// and before relinquishing turn ownership.
-				let localFailure: LhMessage[] = [];
+				let localFailure: GalileoMessage[] = [];
 				try {
 					if (nativeAcp) {
 						const selection = { modelId: engine.model.id, thinkingLevel: engine.level ?? "off" } as const;

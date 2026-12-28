@@ -65,7 +65,7 @@ export async function runSubmitAgent<T>(opts: {
 	extraTools?: Record<string, AgentTool<any>>;
 	/** Optional assistant-turn cap; omitted = no turn-count limit. */
 	maxTurns?: number;
-	/** Debug: raw provider-event recording key (LH_PROVIDER_EVENTS=1). */
+	/** Debug: raw provider-event recording key (GALILEO_PROVIDER_EVENTS=1). */
 	chatId?: string;
 	/** Weak-model argument heal at pi's prepareArguments seam (runs BEFORE
 	 *  TypeBox validation — the sanctioned shim point). Identity by

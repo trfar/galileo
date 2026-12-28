@@ -38,22 +38,22 @@ export interface NativeSettlementFailure {
 	pose: boolean;
 }
 
-interface LhTurnRunsGlobal {
-	__lhTurnRuns?: Map<string, PiTurnHandle>;
-	__lhTurnFailures?: Map<string, { errorText?: string; native?: readonly NativeSettlementFailure[]; foregroundRequired?: true }>;
+interface GalileoTurnRunsGlobal {
+	__galileoTurnRuns?: Map<string, PiTurnHandle>;
+	__galileoTurnFailures?: Map<string, { errorText?: string; native?: readonly NativeSettlementFailure[]; foregroundRequired?: true }>;
 }
 
 function runs(): Map<string, PiTurnHandle> {
-	const g = globalThis as typeof globalThis & LhTurnRunsGlobal;
-	return (g.__lhTurnRuns ??= new Map<string, PiTurnHandle>());
+	const g = globalThis as typeof globalThis & GalileoTurnRunsGlobal;
+	return (g.__galileoTurnRuns ??= new Map<string, PiTurnHandle>());
 }
 
 /** Transient notice and wake eligibility per failed session. Never stores messages.
  * Notices clear on begin; a wake pause clears only at explicit handoff.
  * Session deletion and process exit clear both. */
-function failures(): NonNullable<LhTurnRunsGlobal["__lhTurnFailures"]> {
-	const g = globalThis as typeof globalThis & LhTurnRunsGlobal;
-	return (g.__lhTurnFailures ??= new Map());
+function failures(): NonNullable<GalileoTurnRunsGlobal["__galileoTurnFailures"]> {
+	const g = globalThis as typeof globalThis & GalileoTurnRunsGlobal;
+	return (g.__galileoTurnFailures ??= new Map());
 }
 
 export function rememberTurnFailure(chatId: string, errorText: string, native?: readonly NativeSettlementFailure[]): void {

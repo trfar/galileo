@@ -30,7 +30,7 @@ import type { GraphStore } from "../../core/ports.ts";
 import { emit } from "../../core/events.ts";
 import { settleGraphLayout } from "../../core/layout-settle.ts";
 import { batchRuns, coverageOf, messageViewLines } from "../../core/coverage.ts";
-import { failedOutputCallIds, type LhMessage } from "../../core/native-messages.ts";
+import { failedOutputCallIds, type GalileoMessage } from "../../core/native-messages.ts";
 import { prepareAuditorReview } from "../tools/graph.ts";
 import { runSubmitAgent, healStringifiedArrays } from "./submit-agent.ts";
 
@@ -135,7 +135,7 @@ export function transcriptView(record: ChatRecord): string {
  *  required messageId). The shared markdown engine stays reserved for the
  *  future user-facing export. */
 function proseView(
-	messages: ReadonlyArray<LhMessage>,
+	messages: ReadonlyArray<GalileoMessage>,
 	title?: string,
 	failedOutputCalls: ReadonlySet<string> = failedOutputCallIds(messages),
 ): string {
@@ -661,8 +661,8 @@ export interface RunningExtraction {
 	controller: AbortController;
 }
 
-interface LhExtractionGlobal {
-	__lhExtractionRuns?: {
+interface GalileoExtractionGlobal {
+	__galileoExtractionRuns?: {
 		/** In-flight pipeline runs, keyed chatId (chat) / src id (notes). */
 		running: Map<string, RunningExtraction>;
 		/** The single-flight guard, shared by every pipeline instance. */
@@ -678,17 +678,17 @@ interface LhExtractionGlobal {
 	 *  chain — the audit+merge critical section runs one job at a time,
 	 *  process-wide. globalThis for the same module-instance reason as
 	 *  the run registries. */
-	__lhAuditLock?: { tail: Promise<void> };
+	__galileoAuditLock?: { tail: Promise<void> };
 	/** Last sanitized chat extraction error per chatId (200 most recent writes).
-	 *  Kept separate from __lhExtractionRuns so registry test fixtures stay intact. */
-	__lhExtractionErrors?: Map<string, string>;
+	 *  Kept separate from __galileoExtractionRuns so registry test fixtures stay intact. */
+	__galileoExtractionErrors?: Map<string, string>;
 }
 
 const MAX_EXTRACTION_ERRORS = 200;
 
 function extractionErrors(): Map<string, string> {
-	const g = globalThis as typeof globalThis & LhExtractionGlobal;
-	return (g.__lhExtractionErrors ??= new Map());
+	const g = globalThis as typeof globalThis & GalileoExtractionGlobal;
+	return (g.__galileoExtractionErrors ??= new Map());
 }
 
 export function setExtractionError(chatId: string, message: string): void {
@@ -785,9 +785,9 @@ export function formatExtractionError(err: unknown): string {
  *  one truth — the same idiom as the turn, wake, and abort registries
  *  (moved 2026-09-19, the observability-accuracy wave; also makes the
  *  single-flight guard cross route instances). */
-function runs(): NonNullable<LhExtractionGlobal["__lhExtractionRuns"]> {
-	const g = globalThis as typeof globalThis & LhExtractionGlobal;
-	return (g.__lhExtractionRuns ??= { running: new Map(), inFlight: new Set(), lastStartedAt: 0 });
+function runs(): NonNullable<GalileoExtractionGlobal["__galileoExtractionRuns"]> {
+	const g = globalThis as typeof globalThis & GalileoExtractionGlobal;
+	return (g.__galileoExtractionRuns ??= { running: new Map(), inFlight: new Set(), lastStartedAt: 0 });
 }
 
 /** In-flight pipeline runs (oldest first) — the /api/graph/status payload. */
@@ -1111,8 +1111,8 @@ export function createExtractionPipeline(deps: ExtractionPipelineDeps): Extracti
 	 *  successors never hang). */
 	async function withAuditLock<T>(jobKey: string, kind: "chat" | "notes", label: string | undefined, critical: () => Promise<T>): Promise<T> {
 		setPhase(jobKey, "waiting", kind, label);
-		const g = globalThis as typeof globalThis & LhExtractionGlobal;
-		const lock = (g.__lhAuditLock ??= { tail: Promise.resolve() });
+		const g = globalThis as typeof globalThis & GalileoExtractionGlobal;
+		const lock = (g.__galileoAuditLock ??= { tail: Promise.resolve() });
 		const prev = lock.tail;
 		let release!: () => void;
 		lock.tail = new Promise<void>((resolve) => (release = resolve));

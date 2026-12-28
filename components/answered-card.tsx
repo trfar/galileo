@@ -168,9 +168,9 @@ function AnsweredQuestion({ answer: savedAnswer, input, toolCallId }: AnsweredCa
 					(answer.dontKnow ? (
 						<StatusBadge text="Didn't know" color={QUESTION_NEUTRAL_STATUS_COLOR} />
 					) : answer.correct ? (
-						<StatusBadge text="correct" color="var(--lh-success)" />
+						<StatusBadge text="correct" color="var(--galileo-success)" />
 					) : (
-						<StatusBadge text="incorrect" color="var(--lh-error)" />
+						<StatusBadge text="incorrect" color="var(--galileo-error)" />
 					))}
 			</div>
 			<QuestionTranscriptPrompt question={answer.questionText} details={parsedDetails} questionRef={questionTextRef} detailsRef={detailsRef} />
@@ -190,7 +190,7 @@ function AnsweredQuestion({ answer: savedAnswer, input, toolCallId }: AnsweredCa
 									// Ask-option subtext (owner, 2026-10-12): same markdown path
 									// as the pending dock — LaTeX included. Quiz options carry
 									// none (owner ruling 2026-09-26); the map stays empty for them.
-									<ToolContentResponse className="lh-prose block text-xs text-muted-foreground">
+									<ToolContentResponse className="galileo-prose block text-xs text-muted-foreground">
 										{descByIndex.get(opt.index)}
 									</ToolContentResponse>
 								)}
@@ -212,7 +212,7 @@ function AnsweredQuestion({ answer: savedAnswer, input, toolCallId }: AnsweredCa
 			)}
 
 			{freeForm ? <LearnerAnswer text={answer.text} images={answer.images?.answer} /> : <>
-				{answer.text && <div className="lh-prose mt-2 whitespace-pre-wrap">“<PathText text={answer.text} />”</div>}
+				{answer.text && <div className="galileo-prose mt-2 whitespace-pre-wrap">“<PathText text={answer.text} />”</div>}
 				<SubmittedImages images={answer.images?.answer} />
 			</>}
 

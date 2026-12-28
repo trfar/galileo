@@ -42,7 +42,7 @@ Verified package facts (all three scouts + npm registry):
 runs it, persists the resulting parts back into the record, discards the
 Agent. pi's `steer()`/`followUp()` queues are **in-memory** (plain arrays on
 the instance) and die with the process — they are for a *held-live* agent
-(pi-coding-agent holds one Agent per session lifetime). lh's architecture is
+(pi-coding-agent holds one Agent per session lifetime). Galileo's architecture is
 the opposite: HTTP request-scoped turns, durable wake pipeline, write-ahead
 persistence, 409 one-turn guard. Those stay exactly as they are.
 
@@ -80,7 +80,7 @@ variant because its question tools are **client-answered** and turn-scoped:
   verdict as the result. Fits a TUI, not HTTP — would hold a POST open for
   the minutes a learner takes to answer.
 
-**lh's variant (the design):** question tools (`quiz`, `ask_user_question`)
+**Galileo's variant (the design):** question tools (`quiz`, `ask_user_question`)
 are `AgentTool`s whose `execute()` returns *immediately* with a synthetic
 result:
 

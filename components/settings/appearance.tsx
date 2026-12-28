@@ -6,7 +6,7 @@
  * variables on <html>, plus the `dark`/`light` class the theme declares.
  *
  * Why variables and not className swaps: every seam the settings touch was
- * built token-first (--background, --font-prose, --lh-ink-strong, …), so
+ * built token-first (--background, --font-prose, --galileo-ink-strong, …), so
  * application is setProperty and nothing re-renders. First paint is the
  * layout's job: app/layout.tsx server-renders the theme's class and color
  * variables on <html> from the record, so no frame ever shows the wrong
@@ -92,19 +92,19 @@ export function appearanceVars(
 	}
 	// The ONE documented reading-size variable (typography round 4): prose,
 	// inputs, and session titles all read it, so one setProperty moves them.
-	vars["--lh-prose-size"] = `${a.proseFontSize}px`;
+	vars["--galileo-prose-size"] = `${a.proseFontSize}px`;
 	// Code surfaces opt in to this token; never change prose or UI shaping.
 	// "normal" permits the font's behavior rather than forcing glyph joining.
-	vars["--lh-code-ligatures"] = a.codeLigatures ? "normal" : "none";
+	vars["--galileo-code-ligatures"] = a.codeLigatures ? "normal" : "none";
 	// Session names: CMU Serif by default; the toggle swaps the title font
 	// to the prose family — covers chat.tsx + new-session.tsx titles with
 	// zero component edits (they use the .font-title utility).
 	if (!a.sessionNameSerif) vars["--font-title"] = "var(--font-prose)";
 	// The session transcript's maximum width (rem). Absent = Full: the
 	// stylesheet's `none` returns, exactly today's full-width column.
-	if (a.transcriptMaxWidth !== null) vars["--lh-transcript-max"] = `${a.transcriptMaxWidth}rem`;
+	if (a.transcriptMaxWidth !== null) vars["--galileo-transcript-max"] = `${a.transcriptMaxWidth}rem`;
 	// Markdown heading weight (the emphasis inks ride the theme colors).
-	vars["--lh-heading-weight"] = String(a.mdRendering.headingWeight);
+	vars["--galileo-heading-weight"] = String(a.mdRendering.headingWeight);
 	return vars;
 }
 
@@ -236,7 +236,7 @@ export function AppearanceProvider({
 	// control overlay) follows the theme — absent in a browser.
 	const background = colors.background;
 	useEffect(() => {
-		window.lh?.setAppearance?.({ mode, background });
+		window.galileo?.setAppearance?.({ mode, background });
 	}, [mode, background]);
 
 	const refreshThemes = useCallback(async () => {

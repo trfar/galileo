@@ -1,6 +1,6 @@
 /** Product-only native Chrome proof; run after the parent hands off its build:
- * LH_POLISH_BUILD_READY=1 LH_APPROVED_HOST_DIGEST=<approved-tree-sha256>
- * LH_STANDALONE=/newly-verified/.next/standalone npm run test:native
+ * GALILEO_POLISH_BUILD_READY=1 GALILEO_APPROVED_HOST_DIGEST=<approved-tree-sha256>
+ * GALILEO_STANDALONE=/newly-verified/.next/standalone npm run test:native
  * This imports only test helpers/browser automation, never checkout host runtime.
  * Microphone recording and OS IME testing are explicitly OUT OF SCOPE.
  */
@@ -96,7 +96,7 @@ await runPackagedProof(async ({ page, api, base, fixture, evidence, screenshot }
     const note = getComputedStyle(root.querySelector('.ui-showcase-note')), heading = getComputedStyle(root.querySelector('.ui-showcase-heading'));
     const model = getComputedStyle(root.querySelector('[data-example="model-picker"] button'));
     const label = getComputedStyle(root.querySelector('[data-example="model-picker"] button span'));
-    return { rootSize: getComputedStyle(document.documentElement).fontSize, note: { family: note.fontFamily, size: note.fontSize, leading: note.lineHeight, configuredFamily: note.getPropertyValue('--font-prose').trim(), configuredSize: note.getPropertyValue('--lh-prose-size').trim(), configuredLeading: note.getPropertyValue('--lh-prose-leading').trim() }, heading: { family: heading.fontFamily, size: heading.fontSize, transform: heading.textTransform, spacing: heading.letterSpacing }, model: { family: model.fontFamily, size: model.fontSize, labelSize: label.fontSize } };
+    return { rootSize: getComputedStyle(document.documentElement).fontSize, note: { family: note.fontFamily, size: note.fontSize, leading: note.lineHeight, configuredFamily: note.getPropertyValue('--font-prose').trim(), configuredSize: note.getPropertyValue('--galileo-prose-size').trim(), configuredLeading: note.getPropertyValue('--galileo-prose-leading').trim() }, heading: { family: heading.fontFamily, size: heading.fontSize, transform: heading.textTransform, spacing: heading.letterSpacing }, model: { family: model.fontFamily, size: model.fontSize, labelSize: label.fontSize } };
   });
   assert.equal(typography.model.size, '11px'); assert.equal(typography.model.labelSize, '11px');
   assert.equal(typography.heading.transform, 'uppercase'); assert.ok(parseFloat(typography.heading.spacing) > 0);
@@ -116,7 +116,7 @@ await runPackagedProof(async ({ page, api, base, fixture, evidence, screenshot }
   await page.waitForFunction(selector => document.querySelector(selector)?.querySelectorAll('[data-testid="plugin-worker-header"]').length === 12, {}, gallery);
   // The existing static Mermaid fixture mounts asynchronously. Wait without
   // scrolling so it cannot change the inner-bottom target during this proof.
-  await page.waitForFunction(selector => !!document.querySelector(selector)?.querySelector('svg[id^="lh-mermaid"], [data-testid="mermaid-render"] svg, .mermaid svg'), {}, example('markdown'));
+  await page.waitForFunction(selector => !!document.querySelector(selector)?.querySelector('svg[id^="galileo-mermaid"], [data-testid="mermaid-render"] svg, .mermaid svg'), {}, example('markdown'));
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForFunction(selector => {
     const root = document.querySelector(selector), main = document.querySelector('main'), sidebar = document.querySelector('aside');
@@ -519,7 +519,7 @@ await runPackagedProof(async ({ page, api, base, fixture, evidence, screenshot }
   evidence.assertions.push("Actual model/thinking and contextual knowledge picker update plugin-local values; gallery-origin picker fills only main-pane view and leaves sidebar interactive. Two controlled select/deselect/Clear/reselect cycles retain overlay/search/checkbox DOM and the native 2-nodes/1-chain pill; Done/reopen/Escape retain selection, trigger Clear empties it. No automated source editing.");
 
   evidence.stage = 'knowledge origin scopes';
-  const nativeEnvironment = await page.evaluate(() => ({ className: document.documentElement.className, platform: document.documentElement.getAttribute('data-lh-platform'), style: document.documentElement.getAttribute('style') }));
+  const nativeEnvironment = await page.evaluate(() => ({ className: document.documentElement.className, platform: document.documentElement.getAttribute('data-galileo-platform'), style: document.documentElement.getAttribute('style') }));
   const sidebarOpen = () => page.$eval('aside', node => node.getBoundingClientRect().width > 1);
   const setSidebar = async open => {
     if ((await sidebarOpen()) !== open) await chord('b');
@@ -528,9 +528,9 @@ await runPackagedProof(async ({ page, api, base, fixture, evidence, screenshot }
     await settlePaint();
   };
   const setNativeEnvironment = ({ platform, zoom, right = 0 }) => page.evaluate(({ platform, zoom, right }) => {
-    const root = document.documentElement; root.classList.add('lh-electron'); root.dataset.lhPlatform = platform;
-    root.style.setProperty('--lh-zoom', String(zoom));
-    if (right) root.style.setProperty('--lh-wco-right', `${right}px`); else root.style.removeProperty('--lh-wco-right');
+    const root = document.documentElement; root.classList.add('galileo-electron'); root.dataset.galileoPlatform = platform;
+    root.style.setProperty('--galileo-zoom', String(zoom));
+    if (right) root.style.setProperty('--galileo-wco-right', `${right}px`); else root.style.removeProperty('--galileo-wco-right');
   }, { platform, zoom, right });
   for (const simulation of [{ platform: 'darwin', zoom: 1 }, { platform: 'darwin', zoom: 1.5 }, { platform: 'win32', zoom: 1.5, right: 138 }, { platform: 'linux', zoom: 1.5, right: 138 }]) {
     await setNativeEnvironment(simulation);
@@ -547,11 +547,11 @@ await runPackagedProof(async ({ page, api, base, fixture, evidence, screenshot }
     }
   }
   evidence.windowControlCss = await page.evaluate(() => {
-    const found = []; const visit = rules => { for (const rule of rules) { if (rule.cssRules) visit(rule.cssRules); if (rule.cssText?.includes('--lh-wco-right')) found.push(rule.cssText); } };
+    const found = []; const visit = rules => { for (const rule of rules) { if (rule.cssRules) visit(rule.cssRules); if (rule.cssText?.includes('--galileo-wco-right')) found.push(rule.cssText); } };
     for (const sheet of document.styleSheets) { try { visit(sheet.cssRules); } catch {} } return found;
   });
-  assert.ok(evidence.windowControlCss.some(rule => /--lh-wco-right/.test(rule) && /env\(titlebar-area-x/.test(rule) && /env\(titlebar-area-width/.test(rule) && !/--lh-zoom/.test(rule)), 'Loaded product CSS preserves native env() window-control math without another zoom division');
-  await page.evaluate(saved => { const root = document.documentElement; root.className = saved.className; if (saved.platform === null) root.removeAttribute('data-lh-platform'); else root.setAttribute('data-lh-platform', saved.platform); if (saved.style === null) root.removeAttribute('style'); else root.setAttribute('style', saved.style); }, nativeEnvironment);
+  assert.ok(evidence.windowControlCss.some(rule => /--galileo-wco-right/.test(rule) && /env\(titlebar-area-x/.test(rule) && /env\(titlebar-area-width/.test(rule) && !/--galileo-zoom/.test(rule)), 'Loaded product CSS preserves native env() window-control math without another zoom division');
+  await page.evaluate(saved => { const root = document.documentElement; root.className = saved.className; if (saved.platform === null) root.removeAttribute('data-galileo-platform'); else root.setAttribute('data-galileo-platform', saved.platform); if (saved.style === null) root.removeAttribute('style'); else root.setAttribute('style', saved.style); }, nativeEnvironment);
   await setSidebar(true);
   await page.locator(`${example('knowledge-picker')} [data-testid="practice-props-chip"]`).click(); await page.waitForSelector(knowledge, { visible: true });
   await openFixtureSession();
@@ -597,7 +597,7 @@ await runPackagedProof(async ({ page, api, base, fixture, evidence, screenshot }
   evidence.stage = "Markdown and static workers";
   await page.waitForSelector(`${example("markdown")} table`);
   await page.waitForSelector(`${example("markdown")} .katex`);
-  await page.waitForFunction(selector => !!document.querySelector(selector)?.querySelector('svg[id^="lh-mermaid"], [data-testid="mermaid-render"] svg, .mermaid svg'), {}, example("markdown"));
+  await page.waitForFunction(selector => !!document.querySelector(selector)?.querySelector('svg[id^="galileo-mermaid"], [data-testid="mermaid-render"] svg, .mermaid svg'), {}, example("markdown"));
   assert.ok(await page.$eval(`${example("markdown")} pre code`, node => node.textContent.includes("Hello, gallery")));
   for (const status of ["succeeded", "failed", "cancelled", "interrupted"]) {
     for (const presentation of ["collapsed", "card", "plain"]) {

@@ -45,7 +45,7 @@ interface Runtime {
 	ready: Promise<void>;
 	contributions(authority: JobDeliveryAuthority): Host["agentContributions"];
 }
-interface PluginGlobal { __lhPlugins?: Runtime }
+interface PluginGlobal { __galileoPlugins?: Runtime }
 
 function nativeBackgroundSourceCurrent(chatId: string): boolean {
 	const saved = stores.chatStore.getChat(chatId);
@@ -56,7 +56,7 @@ function nativeBackgroundSourceCurrent(chatId: string): boolean {
  * plugin code or touch plugin storage; instrumentation (or a route) initializes it. */
 function runtime(): Runtime {
 	const global = globalThis as typeof globalThis & PluginGlobal;
-	if (global.__lhPlugins) return global.__lhPlugins;
+	if (global.__galileoPlugins) return global.__galileoPlugins;
 	const learning = createPluginLearningData({
 		directory: PATHS.data, chatStore: stores.chatStore, graphStore: stores.graphStore, coverage: stores.coverage,
 		isBusy: isTurnRunning, isCompacting: compactionInFlight, projectSideThreads: sideChats.projectThreads,
@@ -133,13 +133,13 @@ function runtime(): Runtime {
 		// List and Off stay available during asynchronous saved community activation.
 		await host.initialize({ backgroundCommunity: true });
 	});
-	global.__lhPlugins = { host, ready, contributions: authority => (context, reservedToolNames, selectedKind, pending) => {
+	global.__galileoPlugins = { host, ready, contributions: authority => (context, reservedToolNames, selectedKind, pending) => {
 		const prior = origin;
 		origin = { context, authority };
 		try { return host.agentContributions(context, reservedToolNames, selectedKind, pending); }
 		finally { origin = prior; }
 	} };
-	return global.__lhPlugins;
+	return global.__galileoPlugins;
 }
 
 export async function initializePlugins(): Promise<void> { await runtime().ready; }

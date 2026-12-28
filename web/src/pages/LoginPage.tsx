@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../AuthGate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LhMark } from "@/components/lh-mark";
+import { GalileoMark } from "@/components/galileo-mark";
 
 interface AuthUser {
 	id: string;
@@ -19,7 +19,7 @@ export function LoginPage() {
 	const [searchParams] = useSearchParams();
 	const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
 	const [username, setUsername] = useState(() => {
-		try { return localStorage.getItem("lh.username") ?? ""; } catch { return ""; }
+		try { return localStorage.getItem("galileo.username") ?? ""; } catch { return ""; }
 	});
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
@@ -54,7 +54,7 @@ export function LoginPage() {
 				setBusy(false);
 				return;
 			}
-			try { localStorage.setItem("lh.username", data.user?.username ?? username); } catch { /* private mode */ }
+			try { localStorage.setItem("galileo.username", data.user?.username ?? username); } catch { /* private mode */ }
 			await refresh();
 			navigate(searchParams.get("next") && searchParams.get("next")!.startsWith("/") ? searchParams.get("next")! : "/", { replace: true });
 		} catch {
@@ -67,10 +67,10 @@ export function LoginPage() {
 		<main className="grid min-h-dvh w-full place-items-center bg-background px-4 py-10 text-foreground">
 			<form onSubmit={submit} className="mx-auto w-full max-w-sm rounded-md border border-border bg-card p-6 shadow-xl" data-testid="login-form">
 				<div className="mb-6 flex flex-col items-center gap-3 text-center">
-					<LhMark className="size-10" />
+					<GalileoMark className="size-10" />
 					<h1 className="font-title text-2xl tracking-tight">{needsSetup ? "Create your account" : "Sign in"}</h1>
 					<p className="text-sm text-muted-foreground">
-						{needsSetup ? "First run — this account becomes the admin." : "Learning Harness"}
+						{needsSetup ? "First run — this account becomes the admin." : "Galileo"}
 					</p>
 				</div>
 				<label className="mb-4 block">

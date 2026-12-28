@@ -4,7 +4,7 @@
  * Closing detaches a view; messages are already saved, and returning can
  * subscribe to a still-running answer. No close-time commits or tutor notes. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { randomHex, serializeCitation, sideSegmentId, type LhMessage, type TextSelector, type SideChatMessage, type SideChatThread } from "@/src/core";
+import { randomHex, serializeCitation, sideSegmentId, type GalileoMessage, type TextSelector, type SideChatMessage, type SideChatThread } from "@/src/core";
 import { useServerEvent, useServerResync } from "./server-events";
 import type { FloatingFrame } from "./floating-window-geometry";
 import { sessionKindRefusal, type SessionKindAdmission } from "./session-kind-admission";
@@ -35,7 +35,7 @@ export interface SideThreadState {
 export interface SideThreadIdentity { threadId: string; segmentId: string }
 export type SideThreadRestoreResult = "restored" | "missing" | "failed" | "expired";
 export interface SideThreadRestoreHistory {
-	canonicalMessages: readonly LhMessage[];
+	canonicalMessages: readonly GalileoMessage[];
 	/** Whether absence from canonical history is definitive, not provisional. */
 	historyReady: boolean;
 }
@@ -51,7 +51,7 @@ export type SideThreadAction =
 	| { type: "done"; thread: SideChatThread }
 	| { type: "mode"; mode: "popover" | "panel" }
 	| { type: "close" };
-const SIDE_THREAD_MODE_KEY = "lh:side-thread-mode";
+const SIDE_THREAD_MODE_KEY = "galileo:side-thread-mode";
 /** The last explicit Pin/Unpin choice survives closing the companion. */
 function preferredSideThreadMode(): "popover" | "panel" | undefined {
 	try { const mode = globalThis.localStorage?.getItem(SIDE_THREAD_MODE_KEY); return mode === "panel" || mode === "popover" ? mode : undefined; }
@@ -106,7 +106,7 @@ async function readThreads(chatId: string, signal?: AbortSignal): Promise<SideTh
 	return payload;
 }
 
-export function useSideThread(chatId: string, messages: readonly LhMessage[], getWorking?: () => string, restoreHistory?: SideThreadRestoreHistory, kindAdmission?: SessionKindAdmission) {
+export function useSideThread(chatId: string, messages: readonly GalileoMessage[], getWorking?: () => string, restoreHistory?: SideThreadRestoreHistory, kindAdmission?: SessionKindAdmission) {
 	const [state, setState] = useState<SideThreadState | null>(null);
 	const [threads, setThreads] = useState<SideChatThread[]>([]);
 	const stateRef = useRef(state);

@@ -12,7 +12,7 @@ RUN npm run plugins:setup && npm run build
 # server/, src/ and config.ts ship as source.
 FROM node:26-slim
 WORKDIR /app
-ENV NODE_ENV=production LH_HOST=0.0.0.0 LH_PORT=3000 LH_DATA_DIR=/data
+ENV NODE_ENV=production GALILEO_HOST=0.0.0.0 GALILEO_PORT=3000 GALILEO_DATA_DIR=/data
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/server ./server

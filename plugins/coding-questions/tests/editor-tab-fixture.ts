@@ -2,7 +2,7 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap, runScopeHandlers } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
-import type { PluginUi } from "learnharness-plugin-api";
+import type { PluginUi } from "galileo-plugin-api";
 
 export function mountEditorTabFixture(root: HTMLElement, ui: PluginUi, signal: AbortSignal) {
   const before = document.createElement("button"); before.textContent = "Before";
@@ -12,8 +12,8 @@ export function mountEditorTabFixture(root: HTMLElement, ui: PluginUi, signal: A
   root.append(before, plain, after, editorRoot);
   root.dataset.fieldCycles = "0"; root.dataset.thinkingCycles = "0";
   const count = (id: "fieldCycles" | "thinkingCycles") => { root.dataset[id] = String(Number(root.dataset[id]) + 1); };
-  window.addEventListener("lh:kbd-cycle-fields", () => count("fieldCycles"), { signal });
-  window.addEventListener("lh:kbd-cycle-thinking", () => count("thinkingCycles"), { signal });
+  window.addEventListener("galileo:kbd-cycle-fields", () => count("fieldCycles"), { signal });
+  window.addEventListener("galileo:kbd-cycle-thinking", () => count("thinkingCycles"), { signal });
   const editor = new EditorView({ parent: editorRoot, state: EditorState.create({ doc: "word", extensions: keymap.of([indentWithTab]) }) });
   const field = editor.contentDOM;
   field.dataset.tabEditor = "";

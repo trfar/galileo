@@ -5,11 +5,11 @@ import type { AssistantMessage, AssistantMessageEvent, Context, SimpleStreamOpti
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import type { TSchema } from "typebox";
 import type { ChatRecord, ChatListItem, ChatKind } from "./contracts/chat.ts";
-import type { LhMessage } from "./native-messages.ts";
+import type { GalileoMessage } from "./native-messages.ts";
 import type { ModelCatalogResponse } from "./contracts/models.ts";
 import type { GraphSnapshot, GraphNode, GraphChain, SessionCheckpoint, CoverageEntry, NotesSource, Position } from "./contracts.ts";
 export type { ChatRecord, ChatListItem, ChatKind, PluginSessionKindId } from "./contracts/chat.ts";
-export type { LhMessage } from "./native-messages.ts";
+export type { GalileoMessage } from "./native-messages.ts";
 export type { ModelCatalogResponse } from "./contracts/models.ts";
 export type { GraphSnapshot, GraphNode, GraphChain, SessionCheckpoint, CoverageEntry, NotesSource, Position } from "./contracts.ts";
 import type { ServerEvent } from "./events.ts";
@@ -277,10 +277,10 @@ export interface PluginRecordBatch {
 	readonly batchId: string;
 	/** Only uncovered members of the batch, unfiltered (user, assistant including
 	 * thinking and tool calls, tool results, markers). Filtering is the plugin's. */
-	readonly messages: readonly LhMessage[];
+	readonly messages: readonly GalileoMessage[];
 	/** One immutable saved transcript per run. Context alone does not earn coverage. */
 	readonly context: {
-		readonly messages: readonly LhMessage[];
+		readonly messages: readonly GalileoMessage[];
 		/** For each member, its zero-based index in this saved transcript. */
 		readonly batchMessageIndexes: readonly number[];
 		/** Opaque saved semantic revision for each member, in the same order. */
@@ -905,7 +905,7 @@ function parsePluginManifestFields(value: unknown, folder: string, compatibility
 		const actual = version(compatibility.appVersion);
 		for (let i = 0; i < 3; i++) {
 			if (actual[i]! > required[i]!) break;
-			if (actual[i]! < required[i]!) throw new Error(`Requires LearnHarness ${m.minAppVersion} or newer`);
+			if (actual[i]! < required[i]!) throw new Error(`Requires Galileo ${m.minAppVersion} or newer`);
 		}
 	}
 	for (const key of ["description", "author"] as const) {

@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { LhMessage, LhViewMessage, PluginSurfaceTarget } from "@/src/core";
+import type { GalileoMessage, GalileoViewMessage, PluginSurfaceTarget } from "@/src/core";
 import { findSurfaceBoundary } from "./plugin-surface-targets";
 import type { PanelIntent } from "./right-panel-layout";
 import { isPlayableDemoSteer } from "./transcript-entry-identity";
@@ -10,7 +10,7 @@ const noSavedDemos = () => noIntents;
 
 /** Remembered tabs resolve against the saved record only. Neither a
  * provisional demo nor an inline replay anchor is a restoration source. */
-export function useRestoredDemoPanels(canonical: readonly LhMessage[], native: readonly LhMessage[], mayPrune: boolean, target?: PluginSurfaceTarget) {
+export function useRestoredDemoPanels(canonical: readonly GalileoMessage[], native: readonly GalileoMessage[], mayPrune: boolean, target?: PluginSurfaceTarget) {
 	const boundary = findSurfaceBoundary(target);
 	const panel = boundary?.rightPanel;
 	const intents = useSyncExternalStore(panel?.subscribe ?? noSubscribe,
@@ -31,15 +31,15 @@ export function useRestoredDemoPanels(canonical: readonly LhMessage[], native: r
 }
 
 interface DemoTranscriptRow {
-	message: LhViewMessage;
+	message: GalileoViewMessage;
 	/** Only a genuine current transcript row can back entry actions. */
 	index?: number;
 }
 
 /** A short-lived render anchor for running demos only. The session's projected
  * transcript (including what plugins see) never includes these anchors. */
-export function useDemoTranscriptRows(messages: readonly LhViewMessage[], replayDemoIds: readonly string[], target?: PluginSurfaceTarget) {
-	const previous = useRef<{ target: typeof target; messages: readonly LhViewMessage[] } | null>(null);
+export function useDemoTranscriptRows(messages: readonly GalileoViewMessage[], replayDemoIds: readonly string[], target?: PluginSurfaceTarget) {
+	const previous = useRef<{ target: typeof target; messages: readonly GalileoViewMessage[] } | null>(null);
 	const [open, setOpen] = useState<ReadonlyMap<string, PluginSurfaceTarget>>(() => new Map());
 	const reportDemoOpen = useCallback((id: string, running: boolean) => {
 		if (!target) return;

@@ -88,8 +88,8 @@ remain reserved when a package is missing/corrupt; community collisions are skip
 reported separately without changing files or blocking the legitimate core package.
 Shared corrupt enable metadata is refused rather than overwritten.
 
-Electron sets `LH_DATA_DIR` to `<Electron userData>/data`; on macOS this is
-`~/Library/Application Support/LearnHarness/data/`. Ordinary development defaults to
+Electron sets `GALILEO_DATA_DIR` to `<Electron userData>/data`; on macOS this is
+`~/Library/Application Support/Galileo/data/`. Ordinary development defaults to
 repository `data/`. Backend activation and disabled-package task recovery use the same
 origin-aware writable path resolver; neither falls back to old community copies of core
 data. Recovery never executes plugin code or creates missing data directories.
@@ -103,7 +103,7 @@ installation or root-manifest fallback. Build cleanup must
 never reach sibling data or follow symlinked/misplaced data inside build output.
 
 The website repository owns the public community catalog and its pinned release metadata.
-Browse reads `https://learnharness.ai/community-plugins.json` (schema version 1);
+Browse reads `https://galileo.ai/community-plugins.json` (schema version 1);
 there is no app-side listing seed. The app's parser and Core ID list define the
 consumer contract: `tsx scripts/sync-community-catalog.ts [--check] <website-checkout>`
 validates the feed in place and generates the website's `plugins/catalog-contract.js`
@@ -285,7 +285,7 @@ route-keyed page readers and eligible dispatch through the existing action runne
 Registered page windows and side panels carry `data-plugin-shortcut-view`, so a `views`
 scope follows its focused view into floating, pinned and covering placements.
 Shortcut metadata is captured at registration; dynamic disabled state stays live.
-The existing `lh:keymap` store, Keyboard Settings and cheat sheet include plugin actions.
+The existing `galileo:keymap` store, Keyboard Settings and cheat sheet include plugin actions.
 The interaction controller snapshots original foreground ownership at key capture;
 only the same owner's page-body surfaces allow a plugin action through. UI factories
 receive host-supplied plugin identity for this check, never author-supplied surface props.
@@ -335,7 +335,7 @@ runner/history, not a plugin-specific conversation framework.
 Teaching questions and practice problems deliberately use different native authorities:
 
 - **Questions:** a frozen per-turn registry and pose ledger attest successful execution.
-  App-only `lhQuestions` metadata binds saved contracts to exact assistant occurrences;
+  App-only `galileoQuestions` metadata binds saved contracts to exact assistant occurrences;
   raw tool names/arguments/results do not create pending authority. Temporary pose acks
   are suppressed; canonical adoption gates actionable editors. Saved schemas/refinement/
   grading requirements govern answers. Validate → optional grade → save → continue;

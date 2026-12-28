@@ -1,4 +1,4 @@
-/** Functional smoke in the actual LearnHarness right panel. Font mocking is only
+/** Functional smoke in the actual Galileo right panel. Font mocking is only
  * for this offline behavior check; this script does not judge appearance. */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -17,8 +17,8 @@ const plugin = path.join(root, "core-plugins/session-notes");
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 assert.ok(fs.existsSync(chrome), "Set CHROME_PATH to local Chrome/Chromium");
 assert.ok(fs.lstatSync(plugin, { throwIfNoEntry: false })?.isDirectory() && fs.existsSync(path.join(plugin, "manifest.json")),
-  "Stage Session Notes with npm run plugins:build-core on LearnHarness 0.9.0 or later");
-const home = fs.mkdtempSync(path.join(os.tmpdir(), "lh-session-notes-"));
+  "Stage Session Notes with npm run plugins:build-core on Galileo 0.9.0 or later");
+const home = fs.mkdtempSync(path.join(os.tmpdir(), "galileo-session-notes-"));
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let server, browser, logs = "";
 try {
@@ -74,7 +74,7 @@ try {
   const listener = net.createServer(); listener.listen(0, "127.0.0.1"); await once(listener, "listening");
   const port = listener.address().port; await new Promise(resolve => listener.close(resolve));
   const origin = `http://127.0.0.1:${port}`;
-  const env = { PATH: process.env.PATH, HOME: home, TMPDIR: home, LH_DATA_DIR: data, LH_AUTH_FILE: auth, LH_IGNORE_ENV_KEYS: "1", NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", NEXT_FONT_GOOGLE_MOCKED_RESPONSES: path.join(home, "fonts.cjs") };
+  const env = { PATH: process.env.PATH, HOME: home, TMPDIR: home, GALILEO_DATA_DIR: data, GALILEO_AUTH_FILE: auth, GALILEO_IGNORE_ENV_KEYS: "1", NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", NEXT_FONT_GOOGLE_MOCKED_RESPONSES: path.join(home, "fonts.cjs") };
   server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", String(port)], { cwd: root, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", chunk => { logs += chunk; }); server.stderr.on("data", chunk => { logs += chunk; });
   const deadline = Date.now() + 60_000;
@@ -110,16 +110,16 @@ try {
     }
     return request.continue();
   });
-  const edit = '.lh-session-notes .cm-content', heading = `${edit} [data-lh-md-heading="1"]`, math = `${edit} .lh-notes-inline .katex[data-tex]`;
-  const code = `${edit} [data-lh-md-code="body"]`, codeEnd = `${edit} [data-lh-md-code="close"]`;
+  const edit = '.galileo-session-notes .cm-content', heading = `${edit} [data-galileo-md-heading="1"]`, math = `${edit} .galileo-notes-inline .katex[data-tex]`;
+  const code = `${edit} [data-galileo-md-code="body"]`, codeEnd = `${edit} [data-galileo-md-code="close"]`;
   const inlineCode = `${edit} [data-streamdown="inline-code"]`, displayMath = `${edit} [data-testid="md-math"]`;
   const table = `${edit} table`, mermaid = `${edit} [data-testid="md-mermaid"] svg`;
   const action = '[aria-label="Open Notes"]', close = '[aria-label="Close Notes"]';
   const composer = '[data-testid="composer"] [contenteditable="true"]';
   const visible = selector => page.waitForSelector(selector, { visible: true });
   const click = async selector => { await visible(selector); await page.click(selector); };
-  const lineIncludes = text => page.waitForFunction(text => [...document.querySelectorAll('.lh-session-notes .cm-line')].some(line => line.textContent.includes(text)), {}, text);
-  const errorBanner = '.lh-session-notes-error';
+  const lineIncludes = text => page.waitForFunction(text => [...document.querySelectorAll('.galileo-session-notes .cm-line')].some(line => line.textContent.includes(text)), {}, text);
+  const errorBanner = '.galileo-session-notes-error';
   const notice = text => page.waitForFunction((selector, text) => document.querySelector(`${selector}:not([hidden]) [role=status]`)?.textContent.includes(text), {}, errorBanner, text);
   const noError = () => page.waitForSelector(`${errorBanner}:not([hidden])`, { hidden: true });
   const goto = session => page.goto(`${origin}/chat/chat_notes_${session}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
@@ -187,13 +187,13 @@ try {
   await openWithShortcut();
   assert.equal(await page.evaluate(() => getSelection().toString()), ".", "the shortcut does not reset a mounted editor's selection");
   assert.equal(writes, 0, "opening and focusing do not save");
-  await page.waitForFunction(selector => [...document.querySelectorAll(`${selector} .lh-notes-token`)].some(node => node.textContent === "const"), {}, code);
+  await page.waitForFunction(selector => [...document.querySelectorAll(`${selector} .galileo-notes-token`)].some(node => node.textContent === "const"), {}, code);
   const initial = await page.evaluate(({ edit, heading, math, code, codeEnd, displayMath, table }) => {
     const inline = document.querySelector(math), lead = inline.closest(".cm-line").firstChild;
     const rect = document.createRange(); rect.setStart(lead, 0); rect.setEnd(lead, 1);
     const panel = document.querySelector("[data-right-panel]").getBoundingClientRect();
     const content = document.querySelector(edit), title = document.querySelector(heading), formula = document.querySelector(displayMath);
-    const box = selector => document.querySelector(selector).closest('.lh-notes-block').getBoundingClientRect();
+    const box = selector => document.querySelector(selector).closest('.galileo-notes-block').getBoundingClientRect();
     const formulaBox = box(displayMath);
     return { formula: inline.dataset.tex, count: document.querySelectorAll(math).length, lineY: rect.getBoundingClientRect().top,
       formulaY: inline.getBoundingClientRect().top, heading: title.textContent, code: document.querySelector(code).textContent,
@@ -210,7 +210,7 @@ try {
   await dragSubstring(heading, "Proof heading", 3, 10);
   await dragSubstring(code, "const answer = 42;", 6, 12);
   await clickGlyph(heading, "Proof heading", 10, "# Proof heading", 12); await visible(math);
-  assert.deepEqual(await page.$$eval(`${heading} .lh-notes-delimiter`, nodes => nodes.map(node => node.textContent.trim())), ["#"], "only the exposed Markdown marker is styled");
+  assert.deepEqual(await page.$$eval(`${heading} .galileo-notes-delimiter`, nodes => nodes.map(node => node.textContent.trim())), ["#"], "only the exposed Markdown marker is styled");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.down("Shift");
   try { await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowRight"); } finally { await page.keyboard.up("Shift"); }
@@ -237,7 +237,7 @@ try {
   await visible(heading); await visible(math); await visible(code);
   await chord("c", false, ["Copy"]);
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), source, "copy uses the selected Markdown source, including widget delimiters");
-  assert.equal(await page.$('.lh-session-notes .cm-selectionLayer'), null, "selection paint belongs to the browser");
+  assert.equal(await page.$('.galileo-session-notes .cm-selectionLayer'), null, "selection paint belongs to the browser");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.down("Shift");
   try { await page.keyboard.press("ArrowLeft"); } finally { await page.keyboard.up("Shift"); }
@@ -425,7 +425,7 @@ try {
   await click('[data-session-id="chat_notes_practice"]'); await page.waitForFunction(() => location.pathname.endsWith("_practice")); await visible(edit);
   const tabEvents = await page.evaluateHandle(() => {
     const controller = new AbortController(), events = [];
-    for (const type of ["lh:kbd-cycle-fields", "lh:kbd-cycle-thinking"]) {
+    for (const type of ["galileo:kbd-cycle-fields", "galileo:kbd-cycle-thinking"]) {
       window.addEventListener(type, () => events.push(type), { signal: controller.signal });
     }
     return { controller, events };
@@ -450,8 +450,8 @@ try {
     const node = document.querySelector(selector);
     return node?.textContent.includes("[Image blocked: Missing]") && node.textContent.includes("α, * escaped.") && node.textContent.includes("two lines");
   }, {}, edit);
-  const bold = `${edit} [data-lh-md-quote]:not([data-lh-md-list]) strong`;
-  const nested = `${edit} [data-lh-md-list] strong`;
+  const bold = `${edit} [data-galileo-md-quote]:not([data-galileo-md-list]) strong`;
+  const nested = `${edit} [data-galileo-md-list] strong`;
   await dragSubstring(bold, "bold", 1, 3);
   await clickGlyph(bold, "bold", 2, "Quote **bold** and ", 10, true);
   await visible(nested);
@@ -494,7 +494,7 @@ try {
   fs.writeFileSync(practice, "Other window won");
   await replaceNote("My unsaved draft");
   await notice("This note changed outside this editor.");
-  assert.ok(!await page.$eval('.lh-session-notes-controls', controls => controls.textContent.includes('Retry save')));
+  assert.ok(!await page.$eval('.galileo-session-notes-controls', controls => controls.textContent.includes('Retry save')));
   await pressButton("Copy draft");
   await notice("Draft copied.");
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "My unsaved draft");
@@ -635,7 +635,7 @@ try {
     await page.mouse.click(coords.x, coords.y);
     await settlePaint();
     const caret = await page.evaluate(() => {
-      const editor = document.querySelector('.lh-session-notes .cm-content');
+      const editor = document.querySelector('.galileo-session-notes .cm-content');
       const selection = getSelection();
       return { focused: editor === document.activeElement, text: selection.focusNode?.textContent,
         y: selection.rangeCount ? selection.getRangeAt(0).getBoundingClientRect().top : null,

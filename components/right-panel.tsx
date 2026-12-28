@@ -27,7 +27,7 @@ export function RightPanelRevealButton({ target, floating = false }: { target: P
 	const button = useRef<HTMLButtonElement>(null);
 	useLayoutEffect(() => { if (state && button.current) return state.bindRevealButton(button.current); }, [state]);
 	return <Button ref={button} type="button" size="icon" variant="ghost" aria-label="Show right panel" title="Show right panel" data-right-panel-reveal=""
-		hidden className={`lh-no-drag pointer-events-auto shrink-0 transition-colors ${floating ? "relative z-30 ml-auto bg-background lh-wco-reveal" : ""}`} onClick={() => state?.show()}><PanelRightOpenIcon className="size-4" aria-hidden="true" /></Button>;
+		hidden className={`galileo-no-drag pointer-events-auto shrink-0 transition-colors ${floating ? "relative z-30 ml-auto bg-background galileo-wco-reveal" : ""}`} onClick={() => state?.show()}><PanelRightOpenIcon className="size-4" aria-hidden="true" /></Button>;
 }
 
 const empty = () => INITIAL;
@@ -79,7 +79,7 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 			const minimumFrame = panelMinimumFrame(chromeMinimum);
 			state.setNarrow(desktop && total < minimumFrame, () => {
 				const outside = Math.max(0, window.innerWidth - body.clientWidth);
-				window.lh?.expandWindow(panelExpansionTarget(minimumFrame, outside, sidebarRequested, 18 * rem, SIDEBAR_AUTOCLOSE));
+				window.galileo?.expandWindow(panelExpansionTarget(minimumFrame, outside, sidebarRequested, 18 * rem, SIDEBAR_AUTOCLOSE));
 			});
 			setGeometry(old => old.total === total && old.width === width && old.chromeMinimum === chromeMinimum ? old : { total, width, chromeMinimum });
 		};
@@ -90,7 +90,7 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 		// The probe tracks the renderer's env(titlebar-area-*) value even
 		// when only the native overlay rectangle (not the frame) changes.
 		window.addEventListener("resize", measure);
-		const offZoom = window.lh?.onZoom?.(measure);
+		const offZoom = window.galileo?.onZoom?.(measure);
 		return () => { observer?.disconnect(); offZoom?.(); window.removeEventListener("resize", measure); };
 	}, [state, sidebarRequested, snapshot.preferredWidth]);
 	useLayoutEffect(() => {
@@ -142,11 +142,11 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 	return <>
 		{/* Keep the overlay probe in the frame rather than the hidden aside:
 		    its CSS length must remain measurable during auto-suppression. */}
-		<div ref={overlayProbe} data-right-panel-wco-probe="" aria-hidden="true" className="pointer-events-none invisible absolute top-0 left-0 h-0" style={{ width: "var(--lh-wco-right, 0px)" }} />
-		<aside ref={region} id={id} data-right-panel="" data-lh-panel="side" aria-label="Right panel" hidden={!open} inert={!open} aria-hidden={!open || undefined}
-		className="lh-right-panel lh-no-drag relative flex min-h-0 min-w-0 shrink-0 flex-col items-end bg-background"
-		style={{ "--lh-panel-width": geometry.total ? `${geometry.width}px` : "22rem", maxWidth: "100%" } as React.CSSProperties}>
-		<div data-right-panel-inner="" className="flex h-full min-h-0 shrink-0 flex-col" style={{ width: "calc(var(--lh-panel-width) - 1px)" }}>
+		<div ref={overlayProbe} data-right-panel-wco-probe="" aria-hidden="true" className="pointer-events-none invisible absolute top-0 left-0 h-0" style={{ width: "var(--galileo-wco-right, 0px)" }} />
+		<aside ref={region} id={id} data-right-panel="" data-galileo-panel="side" aria-label="Right panel" hidden={!open} inert={!open} aria-hidden={!open || undefined}
+		className="galileo-right-panel galileo-no-drag relative flex min-h-0 min-w-0 shrink-0 flex-col items-end bg-background"
+		style={{ "--galileo-panel-width": geometry.total ? `${geometry.width}px` : "22rem", maxWidth: "100%" } as React.CSSProperties}>
+		<div data-right-panel-inner="" className="flex h-full min-h-0 shrink-0 flex-col" style={{ width: "calc(var(--galileo-panel-width) - 1px)" }}>
 			{state && snapshot.entries.length > 0 && <div data-right-panel-header="" className="shrink-0"><TopBar sidebarToggle={false}>
 				<RightPanelHideButton onHide={state.hide} />
 				<RightPanelTabs state={state} entries={snapshot.entries} active={snapshot.active} />
@@ -159,7 +159,7 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 		{/* Last in DOM: the resize hitbox carves out even the native drag band. */}
 		<div role="separator" aria-label="Resize right panel" aria-orientation="vertical" tabIndex={0}
 			aria-valuemin={Math.round(panelWidth(0, geometry.total, geometry.chromeMinimum))} aria-valuemax={Math.round(panelWidth(Infinity, geometry.total, geometry.chromeMinimum))} aria-valuenow={Math.round(geometry.width)}
-			className="lh-no-drag absolute inset-y-0 -left-1 z-20 w-2 touch-none cursor-col-resize hover:bg-primary/25 focus-visible:bg-primary/25 focus-visible:outline-none"
+			className="galileo-no-drag absolute inset-y-0 -left-1 z-20 w-2 touch-none cursor-col-resize hover:bg-primary/25 focus-visible:bg-primary/25 focus-visible:outline-none"
 			onPointerDown={event => {
 				if (event.button !== 0) return;
 				event.preventDefault(); drag.current = { pointer: event.pointerId, x: event.clientX, width: region.current!.getBoundingClientRect().width, lifetime: state?.getPageLifetime() };

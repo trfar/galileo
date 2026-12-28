@@ -1,6 +1,6 @@
 import type { ToolResultMessage } from "@earendil-works/pi-ai";
 import { ChatInputError } from "../core/input-events.ts";
-import { newMessageId, nativeAnswerContent, pendingPluginQuestionOf, pluginQuestionCallsOf, type LhMessage } from "../core/native-messages.ts";
+import { newMessageId, nativeAnswerContent, pendingPluginQuestionOf, pluginQuestionCallsOf, type GalileoMessage } from "../core/native-messages.ts";
 import { validatePluginSubmissionImages, type PluginSubmissionImages } from "../core/plugin-submissions.ts";
 import {
 	samePluginQuestionOccurrence, validatePluginQuestionAnswer, clonePluginQuestionJson, freezePluginQuestionValue, pluginQuestionCancellationText,
@@ -36,14 +36,14 @@ export interface PluginQuestionDismissInput {
 	occurrence: PluginQuestionOccurrence;
 }
 
-function nativeResult(occurrence: PluginQuestionOccurrence, details: PluginQuestionAnswer | PluginQuestionCancellation, text: string): LhMessage {
+function nativeResult(occurrence: PluginQuestionOccurrence, details: PluginQuestionAnswer | PluginQuestionCancellation, text: string): GalileoMessage {
 	return {
 		id: newMessageId(), role: "toolResult", toolCallId: occurrence.toolCallId, toolName: occurrence.toolName,
-		lhQuestionOccurrence: occurrence, details: details as unknown as ToolResultMessage["details"],
+		galileoQuestionOccurrence: occurrence, details: details as unknown as ToolResultMessage["details"],
 		content: nativeAnswerContent(text, details.kind === "plugin-question" ? details.images : undefined), isError: false, timestamp: Date.now(),
-	} as LhMessage;
+	} as GalileoMessage;
 }
-function requireCurrent(messages: readonly LhMessage[], input: { questionId?: string; occurrence: PluginQuestionOccurrence }): PluginSavedQuestionSnapshot {
+function requireCurrent(messages: readonly GalileoMessage[], input: { questionId?: string; occurrence: PluginQuestionOccurrence }): PluginSavedQuestionSnapshot {
 	const pending = pendingPluginQuestionOf(messages);
 	if (!pending || input.questionId !== pending.questionId || !samePluginQuestionOccurrence(input.occurrence, pending.occurrence))
 		throw new ChatInputError("This question is no longer pending. Sync the saved session before trying again.");
@@ -76,11 +76,11 @@ export interface PreparedPluginQuestionSubmission {
 	snapshot: PluginSavedQuestionSnapshot;
 	signal: AbortSignal;
 	grade?: (signal: AbortSignal) => Promise<PluginQuestionGradingOutcome>;
-	finish(record: { id: string; messages: LhMessage[] }, grading?: PluginQuestionGradingOutcome): LhMessage[];
+	finish(record: { id: string; messages: GalileoMessage[] }, grading?: PluginQuestionGradingOutcome): GalileoMessage[];
 }
 
 /** Synchronous validation/capture only. The caller owns session exclusion and the single write-ahead. */
-export function preparePluginQuestionSubmission(record: { id: string; messages: LhMessage[] }, input: PluginQuestionAnswerInput, resolve: QuestionTypeResolver): PreparedPluginQuestionSubmission {
+export function preparePluginQuestionSubmission(record: { id: string; messages: GalileoMessage[] }, input: PluginQuestionAnswerInput, resolve: QuestionTypeResolver): PreparedPluginQuestionSubmission {
 	const snapshot = requireCurrent(record.messages, input);
 	const savedContract = JSON.stringify(snapshot), chatId = record.id;
 	const resolution = resolve(snapshot.pluginId, snapshot.typeId, snapshot.contractVersion);
@@ -162,19 +162,19 @@ export function preparePluginQuestionSubmission(record: { id: string; messages: 
 }
 
 /** Historical synchronous callers can only submit saved ungraded questions. */
-export function preparePluginQuestionAnswer(record: { id: string; messages: LhMessage[] }, input: PluginQuestionAnswerInput, resolve: QuestionTypeResolver): LhMessage[] {
+export function preparePluginQuestionAnswer(record: { id: string; messages: GalileoMessage[] }, input: PluginQuestionAnswerInput, resolve: QuestionTypeResolver): GalileoMessage[] {
 	const prepared = preparePluginQuestionSubmission(record, input, resolve);
 	if (prepared.grade) throw new ChatInputError("This question requires grading before acceptance");
 	return prepared.finish(record);
 }
 
-function cancellation(occurrence: PluginQuestionOccurrence, questionId: string | undefined, reason: PluginQuestionCancellation["reason"]): LhMessage {
+function cancellation(occurrence: PluginQuestionOccurrence, questionId: string | undefined, reason: PluginQuestionCancellation["reason"]): GalileoMessage {
 	const details: PluginQuestionCancellation = { kind: "plugin-question-cancelled", ...(questionId ? { questionId } : {}), occurrence, reason };
 	return nativeResult(occurrence, details, pluginQuestionCancellationText(reason));
 }
 
 /** Projection verifies real native occurrence and genuine bound results, never metadata alone. */
-function unreadablePending(messages: readonly LhMessage[]): { occurrence: PluginQuestionOccurrence; questionId?: string; quietEligible: boolean } | undefined {
+function unreadablePending(messages: readonly GalileoMessage[]): { occurrence: PluginQuestionOccurrence; questionId?: string; quietEligible: boolean } | undefined {
 	const call = pluginQuestionCallsOf(messages).find(call => call.status === "unreadable");
 	if (!call || call.annotation.status !== "unreadable") return undefined;
 	const binding = call.annotation.binding;
@@ -188,7 +188,7 @@ function unreadablePending(messages: readonly LhMessage[]): { occurrence: Plugin
 	};
 }
 
-export function preparePluginQuestionDismissal(record: { messages: LhMessage[] }, input: PluginQuestionDismissInput): LhMessage[] {
+export function preparePluginQuestionDismissal(record: { messages: GalileoMessage[] }, input: PluginQuestionDismissInput): GalileoMessage[] {
 	const pending = pendingPluginQuestionOf(record.messages);
 	if (pending) {
 		const snapshot = requireCurrent(record.messages, input);
@@ -202,7 +202,7 @@ export function preparePluginQuestionDismissal(record: { messages: LhMessage[] }
 }
 
 /** Response-only readiness. Never persisted and never grants authority independently. */
-export function pluginQuestionAvailabilityOf(record: { messages: LhMessage[] }, resolve?: QuestionTypeResolver): { questionId: string; status: "available" | "unavailable" } | undefined {
+export function pluginQuestionAvailabilityOf(record: { messages: GalileoMessage[] }, resolve?: QuestionTypeResolver): { questionId: string; status: "available" | "unavailable" } | undefined {
 	const pending = pendingPluginQuestionOf(record.messages);
 	if (!pending) return undefined;
 	let available = false;
@@ -216,7 +216,7 @@ export function pluginQuestionAvailabilityOf(record: { messages: LhMessage[] }, 
 	return { questionId: pending.questionId, status: available ? "available" : "unavailable" };
 }
 
-export function pluginQuestionCompatibilityAppends(record: { messages: LhMessage[] }, resolve: QuestionTypeResolver): LhMessage[] {
+export function pluginQuestionCompatibilityAppends(record: { messages: GalileoMessage[] }, resolve: QuestionTypeResolver): GalileoMessage[] {
 	const pending = pendingPluginQuestionOf(record.messages);
 	if (pending) {
 		const resolution = resolve(pending.pluginId, pending.typeId, pending.contractVersion);

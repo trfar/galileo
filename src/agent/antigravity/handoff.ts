@@ -1,7 +1,7 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, ImageContent, JsonValue, TextContent } from "@earendil-works/pi-ai";
 import { activeCompactionOf, keptIndexFor } from "../../core/compaction.ts";
-import { toLlmMessages, type LhMarkerMessage, type LhMessage } from "../../core/native-messages.ts";
+import { toLlmMessages, type GalileoMarkerMessage, type GalileoMessage } from "../../core/native-messages.ts";
 import { pluginQuestionOccurrenceKey, type PluginQuestionOccurrence } from "../../core/plugin-questions.ts";
 import type { AcpContentBlock } from "./acp-client.ts";
 
@@ -39,7 +39,7 @@ function historyEntry(message: AgentMessage, prepared?: PreparedInput): object |
 			if (projected?.role !== "user") return;
 			const content = historyContent(projected.content);
 			return message.role === "user" ? { role: "user", content }
-				: { role: "host context", kind: (message as LhMarkerMessage).customType, content };
+				: { role: "host context", kind: (message as GalileoMarkerMessage).customType, content };
 		}
 		case "assistant":
 			return assistantEntry(message, undefined, prepared);
@@ -119,7 +119,7 @@ export interface AcpHistoryHandoffOptions {
 }
 
 function occurrenceKey(message: AssistantMessage, index: number, call: { id: string; name: string }): string {
-	return pluginQuestionOccurrenceKey({ messageId: (message as LhMessage).id, contentIndex: index, toolCallId: call.id, toolName: call.name });
+	return pluginQuestionOccurrenceKey({ messageId: (message as GalileoMessage).id, contentIndex: index, toolCallId: call.id, toolName: call.name });
 }
 
 function requiredLines(messages: readonly AgentMessage[], options: AcpHistoryHandoffOptions, lineFor: (entry: object) => Line): Map<number, Line> | undefined {
@@ -171,7 +171,7 @@ export function acpHistoryTurnStarts(messages: readonly AgentMessage[]): number[
 			}
 		} else if (message.role === "toolResult") {
 			responded = true;
-			const binding = (message as LhMessage).lhQuestionOccurrence;
+			const binding = (message as GalileoMessage).galileoQuestionOccurrence;
 			const owner = binding ? occurrences.get(pluginQuestionOccurrenceKey(binding))
 				: callStarts.get(JSON.stringify([message.toolName, message.toolCallId]));
 			if (owner !== undefined) while (starts.at(-1)! > owner) starts.pop();
@@ -199,7 +199,7 @@ export function selectAcpHistoryHandoff(history: readonly AgentMessage[], option
 	if (!renderedText && cap < 2) return;
 	const lineFor = (entry: object) => historyLine(entry, renderedText);
 	const tail = options.applyCompaction === false ? undefined : options.compactionTail;
-	const record = (tail?.length ? [...history, ...tail] : history) as readonly LhMessage[];
+	const record = (tail?.length ? [...history, ...tail] : history) as readonly GalileoMessage[];
 	const active = options.applyCompaction === false ? null : activeCompactionOf(record);
 	const cut = active ? keptIndexFor(record, active) : -1;
 	// With the marker in the split input, the runtime omits it from the

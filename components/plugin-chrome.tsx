@@ -94,7 +94,7 @@ export function PluginSidebarActions({ children }: { children: ReactNode }) {
 	const { snapshot } = usePlugins();
 	const actions = placedPluginActions(snapshot.plugins, SIDEBAR_CONTEXT);
 	const count = Children.count(children) + actions.length;
-	return <div data-testid="sidebar-actions" className={`lh-plugin-scroll mx-3 mb-2 grid max-h-[10.25rem] shrink-0 gap-1.5 overflow-y-auto ${count >= 6 ? "grid-cols-2" : "grid-cols-1"}`}>
+	return <div data-testid="sidebar-actions" className={`galileo-plugin-scroll mx-3 mb-2 grid max-h-[10.25rem] shrink-0 gap-1.5 overflow-y-auto ${count >= 6 ? "grid-cols-2" : "grid-cols-1"}`}>
 		{children}
 		{actions.map(item => <ActionButton key={item.key} item={item} context={SIDEBAR_CONTEXT} className={SIDEBAR_BUTTON} />)}
 	</div>;
@@ -111,7 +111,7 @@ export function PluginGraphActions({ folderFilterVisible = false }: { folderFilt
 	// mounted. With the sidebar closed, reserve the toggle/native lights
 	// instead and keep the rail on the far left, independent of the filter.
 	return <div data-testid="plugin-graph-actions" aria-label="Plugin graph actions"
-		className={`lh-plugin-scroll lh-no-drag pointer-events-none absolute bottom-0 left-0 z-10 flex w-[3.25rem] flex-col gap-2 overflow-y-auto p-2 ${open ? (folderFilterVisible ? "top-11" : "top-0") : "lh-plugin-graph-closed top-11"}`}>
+		className={`galileo-plugin-scroll galileo-no-drag pointer-events-none absolute bottom-0 left-0 z-10 flex w-[3.25rem] flex-col gap-2 overflow-y-auto p-2 ${open ? (folderFilterVisible ? "top-11" : "top-0") : "galileo-plugin-graph-closed top-11"}`}>
 		{actions.map(item => <ActionButton key={item.key} item={item} context={GRAPH_CONTEXT} iconOnly
 			className="pointer-events-auto flex size-9 shrink-0 items-center justify-center rounded-xl border bg-card/85 text-muted-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent hover:text-foreground" />)}
 	</div>;
@@ -274,7 +274,7 @@ export function PluginTopBarActions({ context, captureContext, surfaceTarget }: 
 	}, [menuOpen, mixed, interactions]);
 
 	if (!actions.length && !items.length) return null;
-	return <div ref={root} data-testid="plugin-top-bar-actions" className="lh-no-drag relative flex shrink-0 items-center gap-1">
+	return <div ref={root} data-testid="plugin-top-bar-actions" className="galileo-no-drag relative flex shrink-0 items-center gap-1">
 		{/* Off-flow intrinsic probes never create focus targets or drag-mask holes. */}
 		<div ref={probes} aria-hidden="true" className="pointer-events-none invisible fixed left-0 top-0 flex w-max gap-1">
 			{actions.map(item => <span key={item.key} className={topButtonClass(item)}><ActionIcon item={item} />
@@ -302,7 +302,7 @@ export function PluginTopBarActions({ context, captureContext, surfaceTarget }: 
 			</div>)}
 		</AnchoredPopover>}
 		{menuOpen && !mixed && excess.length > 0 && <MenuShell anchorRef={trigger} testid="plugin-top-bar-menu" onClose={(reason) => { setMenuOpen(false); if (reason === "escape") trigger.current?.focus(); return "closed"; }} preferredSide="down" align="right"
-			menuClass="lh-no-drag w-64 rounded-xl border border-border bg-popover p-1 shadow-lg">
+			menuClass="galileo-no-drag w-64 rounded-xl border border-border bg-popover p-1 shadow-lg">
 			<div role="menu" aria-label="More plugin actions">
 			{excess.map(item => <ActionButton key={item.key} item={item} context={context} captureContext={captureContext} menuItem onRun={() => setMenuOpen(false)}
 				className={OVERFLOW_ACTION} />)}

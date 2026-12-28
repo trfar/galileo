@@ -1,9 +1,9 @@
 import { folderDeletionScope, type FolderDeletionScope } from "../core/session-folders.ts";
 import type { SourceDirectory } from "../core/source-organization.ts";
 
-interface FolderDeletionScopes { __lhFolderDeletionScopes?: Map<object, { folderId: string; scope: FolderDeletionScope }> }
+interface FolderDeletionScopes { __galileoFolderDeletionScopes?: Map<object, { folderId: string; scope: FolderDeletionScope }> }
 const host = globalThis as typeof globalThis & FolderDeletionScopes;
-const scopes = host.__lhFolderDeletionScopes ??= new Map();
+const scopes = host.__galileoFolderDeletionScopes ??= new Map();
 const equalIds = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 export const equalFolderDeletionScopes = (a: FolderDeletionScope | null, b: FolderDeletionScope) => a !== null &&
 	a.parentId === b.parentId && equalIds(a.folderIds, b.folderIds) && equalIds(a.chatIds, b.chatIds) && equalIds(a.noteIds, b.noteIds);

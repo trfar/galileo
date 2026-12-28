@@ -444,8 +444,8 @@ async function productionEngineFor(record: ChatRecord): Promise<SideEngine | Res
 		};
 	} catch { return Response.json({ error: "The selected model is unavailable." }, { status: 503 }); }
 }
-interface SideChatGlobal { __lhSideChatService?: SideChatService }
-export const sideChats: SideChatService = ((globalThis as typeof globalThis & SideChatGlobal).__lhSideChatService ??= createSideChatService({
+interface SideChatGlobal { __galileoSideChatService?: SideChatService }
+export const sideChats: SideChatService = ((globalThis as typeof globalThis & SideChatGlobal).__galileoSideChatService ??= createSideChatService({
 	chatStore: stores.chatStore, engineFor: productionEngineFor, cachedEngineFor: cachedNativeSideEngine, beforeAsk: awaitCompaction,
 	instructions: () => composeSideChatInstructions(effectiveSettings().agent.prompts),
 }));

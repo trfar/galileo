@@ -79,26 +79,26 @@ function seed(data) {
 }
 
 export async function runPackagedProof(verify) {
-  assert.equal(process.env.LH_POLISH_BUILD_READY, "1", "Wait for NEWBUILDREADY (updated host and plugin), then set LH_POLISH_BUILD_READY=1.");
-  assert.ok(process.env.LH_APPROVED_HOST_DIGEST, "Supply the newly approved standalone tree digest; old UI-showcase payloads are forbidden.");
-  assert.ok(process.env.LH_STANDALONE, "Supply the newly approved standalone payload; this runner never builds the host.");
-  const source = fs.realpathSync(process.env.LH_STANDALONE);
+  assert.equal(process.env.GALILEO_POLISH_BUILD_READY, "1", "Wait for NEWBUILDREADY (updated host and plugin), then set GALILEO_POLISH_BUILD_READY=1.");
+  assert.ok(process.env.GALILEO_APPROVED_HOST_DIGEST, "Supply the newly approved standalone tree digest; old UI-showcase payloads are forbidden.");
+  assert.ok(process.env.GALILEO_STANDALONE, "Supply the newly approved standalone payload; this runner never builds the host.");
+  const source = fs.realpathSync(process.env.GALILEO_STANDALONE);
   assert.ok(fs.statSync(path.join(source, "server.js")).isFile());
   const pluginRoot = fileURLToPath(new URL("../", import.meta.url));
   const built = path.join(pluginRoot, "dist");
   const manifest = JSON.parse(fs.readFileSync(path.join(built, "manifest.json"), "utf8"));
   assert.equal(manifest.id, "ui-showcase"); assert.equal(manifest.backend, undefined, "Frontend-only package");
-  const runtime = process.env.LH_NODE_RUNTIME ?? path.resolve(pluginRoot, "../../node_modules/electron/dist/Electron.app/Contents/MacOS/Electron");
+  const runtime = process.env.GALILEO_NODE_RUNTIME ?? path.resolve(pluginRoot, "../../node_modules/electron/dist/Electron.app/Contents/MacOS/Electron");
   const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
   for (const file of [runtime, chrome]) fs.accessSync(file, fs.constants.X_OK);
-  const scratch = fs.realpathSync(fs.mkdtempSync("/tmp/lh-ui-showcase-native-"));
+  const scratch = fs.realpathSync(fs.mkdtempSync("/tmp/galileo-ui-showcase-native-"));
   const home = path.join(scratch, "home"), data = path.join(home, "data"), standalone = path.join(scratch, "standalone");
-  const cleanEnv = { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", LANG: "en_US.UTF-8", HOME: home, USERPROFILE: home, TMPDIR: scratch, TMP: scratch, TEMP: scratch, APPDATA: path.join(home, "config"), LOCALAPPDATA: path.join(home, "local"), XDG_CONFIG_HOME: path.join(home, "config"), XDG_CACHE_HOME: path.join(home, "cache"), LH_DATA_DIR: data, LH_AUTH_FILE: path.join(home, "auth.json"), LH_IGNORE_ENV_KEYS: "1", NODE_ENV: "production" };
+  const cleanEnv = { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", LANG: "en_US.UTF-8", HOME: home, USERPROFILE: home, TMPDIR: scratch, TMP: scratch, TEMP: scratch, APPDATA: path.join(home, "config"), LOCALAPPDATA: path.join(home, "local"), XDG_CONFIG_HOME: path.join(home, "config"), XDG_CACHE_HOME: path.join(home, "cache"), GALILEO_DATA_DIR: data, GALILEO_AUTH_FILE: path.join(home, "auth.json"), GALILEO_IGNORE_ENV_KEYS: "1", NODE_ENV: "production" };
   const evidence = { scratch, source, manifest, builtDigest: digestTree(built), stage: "prepare", assertions: [], requests: [], responses: [], failedRequests: [], blockedRequests: [], microphoneRequests: [], webSockets: [], pageErrors: [], console: [], catalogRequests: [], forbiddenProviderRequests: [], screenshots: [] };
   let browser, child, failure;
   const sourceDigest = digestTree(source);
   assert.notEqual(sourceDigest, "1c44203f4d406ea3cf6c8eb7459cabbb1f8827298f4e1d5aaa9980807060ab18", "Reject old 99373a1 packaged payload: polish requires the updated host.");
-  assert.equal(sourceDigest, process.env.LH_APPROVED_HOST_DIGEST, "Run only the exact newly approved standalone bytes");
+  assert.equal(sourceDigest, process.env.GALILEO_APPROVED_HOST_DIGEST, "Run only the exact newly approved standalone bytes");
   evidence.mode = "approved-polish";
   evidence.sourceDigest = sourceDigest;
   evidence.builtMainBytes = fs.statSync(path.join(built, "main.js")).size;
@@ -133,7 +133,7 @@ export async function runPackagedProof(verify) {
     evidence.testFixture = { id: surfaceProofFixture.id, expectedDigest: fixtureHash.digest("hex"), installedDigest: digestTree(fixtureDirectory),
       helperSha256: crypto.createHash("sha256").update(fs.readFileSync(new URL("./surface-fixture.mjs", import.meta.url))).digest("hex") };
     assert.equal(evidence.testFixture.installedDigest, evidence.testFixture.expectedDigest);
-    fs.writeFileSync(cleanEnv.LH_AUTH_FILE, "{}\n", { flag: "wx" }); seed(data);
+    fs.writeFileSync(cleanEnv.GALILEO_AUTH_FILE, "{}\n", { flag: "wx" }); seed(data);
     assert.deepEqual(fs.readdirSync(path.join(data, "plugins")).sort(), ["surface-proof", "ui-showcase"], "Install only the exact product and approved test fixture");
     const graphBefore = digestTree(path.join(data, "graph"));
     const base = `http://127.0.0.1:${await freePort()}`, port = new URL(base).port;

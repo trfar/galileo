@@ -3,7 +3,7 @@ export const ANTIGRAVITY_PROVIDER = "antigravity";
 export const ANTIGRAVITY_LEARNER_WRITE_FAILED = "Antigravity could not send your input.";
 
 /** A retryable turn failure message, not an assistant reply or proof of native settlement. */
-export const ANTIGRAVITY_TOOL_REQUEST_UNANSWERED = "Antigravity stopped without replying after requesting a tool LearnHarness couldn’t approve. Ask it to use LearnHarness’s tools, or paste the relevant text.";
+export const ANTIGRAVITY_TOOL_REQUEST_UNANSWERED = "Antigravity stopped without replying after requesting a tool Galileo couldn’t approve. Ask it to use Galileo’s tools, or paste the relevant text.";
 
 /** Host-generated terminal errors for a particular historical native pose.
  * They are ordinary error snapshots, not learner answers or dismissals. */

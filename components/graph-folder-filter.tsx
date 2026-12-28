@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * deleted folders silently drop out of it.
  */
 
-const STORAGE_KEY = "lh.graph.folder-filter.v1";
+const STORAGE_KEY = "galileo.graph.folder-filter.v1";
 
 export function useGraphFolderSelection(organization: SourceOrganization | undefined) {
 	const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
@@ -111,7 +111,7 @@ export function GraphFolderFilterControl({ organization, listed, selected, onCha
 		);
 	});
 	return (
-		<div ref={rootRef} className="lh-no-drag relative" onKeyDown={walk}>
+		<div ref={rootRef} className="galileo-no-drag relative" onKeyDown={walk}>
 			<Hint label={activeCount > 0 ? "Graph filtered by folder" : "Show folders"} side="bottom">
 				<button
 					type="button"

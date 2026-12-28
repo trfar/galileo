@@ -4,10 +4,10 @@ Maintainer reference for [`.github/workflows/discord-progress.yml`](../.github/w
 
 ## What gets announced
 
-Only events from the exact public, non-fork `amosblomqvist/learnharness` repository:
+Only events from the exact public, non-fork `amosblomqvist/galileo` repository:
 
 - `pull_request_target: closed`, **actually merged into `main`**: `Merged:` followed by the linked PR number and title, then `By` and the PR author's GitHub login (not the merger). Public fork contributions are included; private head repositories are excluded. **Merged does not mean released/shipped.** Local-only integrations have no public merge event and are not announced.
-- `release: published`, non-draft with a publication timestamp: `Released:` or `Prerelease:` followed by the linked `LearnHarness <tag>` and a separate [Download](https://learnharness.ai/download/) link. Prefixes are plain text, outside the links.
+- `release: published`, non-draft with a publication timestamp: `Released:` or `Prerelease:` followed by the linked `Galileo <tag>` and a separate [Download](https://galileo.ai/download/) link. Prefixes are plain text, outside the links.
 
 Other branches/repositories, private repositories, unmerged closures, PR opens/updates, issues, pushes, tag creation alone, draft/unpublished releases, and CI events are ignored. The sender rechecks the event/action, repository identity/public visibility and event-specific conditions from `GITHUB_EVENT_PATH`, beyond the workflow filters.
 

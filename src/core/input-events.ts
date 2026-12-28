@@ -31,7 +31,7 @@
 import type { QuestionAnswerData } from "./question-core.ts";
 import type { ImageContent } from "@earendil-works/pi-ai";
 import { validatePluginSubmissionImageArray, validatePluginSubmissionImages, type PluginSubmissionImages, type PluginSubmissionOccurrence } from "./plugin-submissions.ts";
-import type { LhMessage } from "./native-messages.ts";
+import type { GalileoMessage } from "./native-messages.ts";
 import {
 	activeProblemOf,
 	activeProblemOccurrenceOf,
@@ -85,7 +85,7 @@ export type ChatInput =
  *  input appends — with claimSteers deleted, the pump's wake is the only
  *  steer appender left (the in-run path hands markers to pi's own
  *  follow-up queue instead, so it never builds an input event). */
-export type SteerInput = { type: "steers"; steers: LhMessage[] };
+export type SteerInput = { type: "steers"; steers: GalileoMessage[] };
 
 /** Every input the turn composition accepts. */
 export type TurnInput = ChatInput | SteerInput;
@@ -165,7 +165,7 @@ export function parseUserSteerInput(input: unknown): UserSteerInput {
 /** The native appends a dismissal makes (pure — same orphan discipline
  *  as answers: the call must be a DANGLING question call, or — the
  *  practice variant — the ACTIVE problem). */
-export function dismissAppends(record: { messages: LhMessage[] }, input: DismissInput): LhMessage[] {
+export function dismissAppends(record: { messages: GalileoMessage[] }, input: DismissInput): GalileoMessage[] {
 	assertPluginQuestionInputAllowed(record.messages, input);
 	if (input.type === "dismiss-plugin-question") throw new ChatInputError("Plugin question dismissal requires canonical server validation");
 	if (input.type === "dismiss-problem") {
@@ -199,7 +199,7 @@ export class ChatInputError extends Error {}
 /** New-question gate only: builtin semantics/settings are unchanged. Call
  * before effects and again against saved truth. New protocol requests still
  * require canonical server validation; this guard is not answer validation. */
-export function assertPluginQuestionInputAllowed(messages: readonly LhMessage[], input: unknown): void {
+export function assertPluginQuestionInputAllowed(messages: readonly GalileoMessage[], input: unknown): void {
 	const type = input && typeof input === "object" ? (input as { type?: unknown }).type : undefined;
 	if (type === "plugin-question-answer" || type === "dismiss-plugin-question") return;
 	if (pluginQuestionCallsOf(messages).some(call => call.status === "answerable" || call.status === "unreadable")) {
@@ -313,9 +313,9 @@ export function parseChatInput(input: unknown): ChatInput {
  * double-answering.
  */
 export function inputAppends(
-	record: { messages: LhMessage[] } & ShapedRecord,
+	record: { messages: GalileoMessage[] } & ShapedRecord,
 	input: ChatInput,
-): LhMessage[] {
+): GalileoMessage[] {
 	assertPluginQuestionInputAllowed(record.messages, input);
 	assertNativeSubmissionTarget(record.messages, input);
 	switch (input.type) {
@@ -366,7 +366,7 @@ export function inputAppends(
 
 /** Reusable post-await guard against canonical saved truth. Legacy text-only
  * callers retain their existing ID-based contract; fresh images require binding. */
-export function assertNativeSubmissionTarget(messages: readonly LhMessage[], input: ChatInput): void {
+export function assertNativeSubmissionTarget(messages: readonly GalileoMessage[], input: ChatInput): void {
 	if (input.type !== "answer" && input.type !== "thinking") return;
 	const hasImages = input.type === "answer"
 		? Object.values(input.answer.images ?? {}).some(images => images?.length)
@@ -394,9 +394,9 @@ export function assertNativeSubmissionTarget(messages: readonly LhMessage[], inp
  * Never accepts a failed/aborted generation (the existing Retry/new-message
  * paths own those), a stale occurrence, or an answerable sibling. */
 export function questionRecoveryAppends(
-	messages: readonly LhMessage[],
+	messages: readonly GalileoMessage[],
 	input: Extract<ChatInput, { type: "retry-question" }>,
-): LhMessage[] {
+): GalileoMessage[] {
 	assertPluginQuestionInputAllowed(messages, input);
 	const calls = questionCallsOf(messages);
 	const target = calls.find(call => call.messageId === input.messageId && call.contentIndex === input.contentIndex && call.toolCallId === input.toolCallId);
@@ -412,7 +412,7 @@ export function questionRecoveryAppends(
 /** The failure owning the ephemeral banner. Plan presentation and
  * compaction do not resolve an error; substantive later input/output does.
  * This is deliberately broader than Retry eligibility below. */
-export function failedResponseAtEnd(messages: readonly LhMessage[]): Extract<LhMessage, { role: "assistant" }> | undefined {
+export function failedResponseAtEnd(messages: readonly GalileoMessage[]): Extract<GalileoMessage, { role: "assistant" }> | undefined {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const m = messages[i]!;
 		if (m.role === "custom" && (m.customType === "plan-block" || m.customType === "compaction" || isSideQuestionMarker(m))) continue;
@@ -424,7 +424,7 @@ export function failedResponseAtEnd(messages: readonly LhMessage[]): Extract<LhM
 /** Does the record end in a failure with input that can be retried?
  * Aborts are deliberate stops; compaction after a failure requires new
  * learner input rather than a retry using a changed context. */
-export function endsInFailedTurn(messages: readonly LhMessage[]): boolean {
+export function endsInFailedTurn(messages: readonly GalileoMessage[]): boolean {
 	const { ids, before } = failedTail(messages);
 	return ids.size > 0 && before !== undefined && before.role !== "assistant";
 }
@@ -437,7 +437,7 @@ export function endsInFailedTurn(messages: readonly LhMessage[]): boolean {
  * completed tool results without replaying tools or resubmitting input.
  * Plan blocks may follow the failure and stay; later compaction blocks
  * Retry without changing compaction itself. */
-export function retryDrops(messages: readonly LhMessage[]): Set<string> {
+export function retryDrops(messages: readonly GalileoMessage[]): Set<string> {
 	const { ids, before } = failedTail(messages);
 	if (ids.size === 0) {
 		const failure = failedResponseAtEnd(messages);
@@ -453,7 +453,7 @@ export function retryDrops(messages: readonly LhMessage[]): Set<string> {
 /** The host's own empty failed response after an unsent learner write.
  * Until a later learner-initiated response settles, background work may
  * not carry it to the provider, even after a turn-less dismissal. */
-export function hasPendingAcpLearnerWriteFailure(messages: readonly LhMessage[]): boolean {
+export function hasPendingAcpLearnerWriteFailure(messages: readonly GalileoMessage[]): boolean {
 	for (let i = messages.length - 1; i > 0; i--) {
 		const failure = messages[i]!;
 		if (failure.role !== "assistant") continue;
@@ -467,7 +467,7 @@ export function hasPendingAcpLearnerWriteFailure(messages: readonly LhMessage[])
 /** Walk back over failed assistants and UI-only plan blocks. A compaction
  * is a boundary, not a marker Retry may cross. A failure AFTER a compaction
  * can still retry: that compacted context was already its starting state. */
-function failedTail(messages: readonly LhMessage[]): { ids: Set<string>; before: LhMessage | undefined } {
+function failedTail(messages: readonly GalileoMessage[]): { ids: Set<string>; before: GalileoMessage | undefined } {
 	const ids = new Set<string>();
 	let i = messages.length - 1;
 	for (; i >= 0; i--) {
@@ -483,7 +483,7 @@ function failedTail(messages: readonly LhMessage[]): { ids: Set<string>; before:
  *  (synthetic conclude call + ack) rides ahead of it, so the agent reads
  *  the dismissal through its own vocabulary and the slot frees. Pure;
  *  empty when nothing dismissals pend. */
-function dismissalConclusion(record: { messages: LhMessage[] }): LhMessage[] {
+function dismissalConclusion(record: { messages: GalileoMessage[] }): GalileoMessage[] {
 	const problemCallId = pendingProblemDismissalOf(record.messages);
 	return problemCallId ? concludedByDismissalPair(problemCallId) : [];
 }

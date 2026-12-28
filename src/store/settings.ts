@@ -74,8 +74,8 @@ export function readSettings(): UserSettings | null {
 }
 
 type SettingsCommitObserver = (settings: UserSettings) => void;
-const observerHost = globalThis as typeof globalThis & { __lhSettingsCommitObservers?: Set<SettingsCommitObserver> };
-const commitObservers = observerHost.__lhSettingsCommitObservers ??= new Set<SettingsCommitObserver>();
+const observerHost = globalThis as typeof globalThis & { __galileoSettingsCommitObservers?: Set<SettingsCommitObserver> };
+const commitObservers = observerHost.__galileoSettingsCommitObservers ??= new Set<SettingsCommitObserver>();
 
 /** Internal, live-only observers. Notify after the durable write but before
  * returning to the route; callbacks may latch a revocation, not run plugin code. */

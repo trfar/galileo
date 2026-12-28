@@ -23,7 +23,7 @@ export interface PanelLayoutStore {
 	readonly legacyWidth: number | undefined;
 }
 
-const LEGACY_WIDTH_KEY = "lh:right-panel-width";
+const LEGACY_WIDTH_KEY = "galileo:right-panel-width";
 const EMPTY: PanelLayout = Object.freeze({ entries: Object.freeze([]), active: null, recent: Object.freeze([]), visible: false });
 
 function filterLayout(layout: PanelLayout, keep: (id: PanelIdentity) => boolean): PanelLayout {

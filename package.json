@@ -1,12 +1,12 @@
 {
-	"name": "learnharness",
+	"name": "galileo",
 	"version": "0.9.3",
 	"license": "AGPL-3.0-only",
 	"author": {
 		"name": "Amos Blomqvist",
 		"email": "255718537+amosblomqvist@users.noreply.github.com"
 	},
-	"homepage": "https://github.com/amosblomqvist/learnharness",
+	"homepage": "https://github.com/trfar/galileo",
 	"description": "An agent harness for learning: adaptive teaching, practice, and a persistent knowledge graph.",
 	"engines": {
 		"node": ">=24"
@@ -15,7 +15,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "npm run plugins:build-core && npm run plugins:build-authoring && bash scripts/dev.sh",
-		"dev:server": "LH_HOST=127.0.0.1 node --import ./server/register.mjs server/index.ts",
+		"dev:server": "GALILEO_HOST=127.0.0.1 node --import ./server/register.mjs server/index.ts",
 		"dev:web": "vite -c web/vite.config.ts",
 		"build": "npm run plugins:build-core && npm run plugins:build-authoring && npm run build:web",
 		"build:web": "vite build -c web/vite.config.ts",

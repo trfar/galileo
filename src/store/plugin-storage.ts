@@ -16,10 +16,10 @@ interface StorageRuntime {
 	tails: Map<string, Promise<void>>;
 	callback: AsyncLocalStorage<{ active: boolean }>;
 }
-interface StorageGlobal { __lhPluginStorage?: StorageRuntime }
+interface StorageGlobal { __galileoPluginStorage?: StorageRuntime }
 function runtime(): StorageRuntime {
 	const global = globalThis as StorageGlobal;
-	return (global.__lhPluginStorage ??= { tails: new Map(), callback: new AsyncLocalStorage() });
+	return (global.__galileoPluginStorage ??= { tails: new Map(), callback: new AsyncLocalStorage() });
 }
 
 export function insidePluginStorageCallback(): boolean {

@@ -330,13 +330,13 @@ Public SDK type, exported as `PluginSubmissionContext`. Import with `import type
 
 ```ts
 export type PluginSubmissionContext = PluginSubmissionTarget & {
-    readonly messages: readonly Immutable<LhMessage>[];
+    readonly messages: readonly Immutable<GalileoMessage>[];
     readonly signal: AbortSignal;
     onAccepted(callback: () => void | Promise<void>): void;
 };
 ```
 
-**Related types:** [Immutable](plugin-submissions.md#immutable), [LhMessage](native-messages.md#lhmessage), [PluginSubmissionTarget](plugin-submissions.md#pluginsubmissiontarget).
+**Related types:** [Immutable](plugin-submissions.md#immutable), [GalileoMessage](native-messages.md#lhmessage), [PluginSubmissionTarget](plugin-submissions.md#pluginsubmissiontarget).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
@@ -349,7 +349,7 @@ export type PluginSubmissionContext = PluginSubmissionTarget & {
 Detached current browser history, including potentially streamed content.
 
 ```ts
-readonly messages: readonly Immutable<LhMessage>[];
+readonly messages: readonly Immutable<GalileoMessage>[];
 ```
 
 ### PluginSubmissionContext signal

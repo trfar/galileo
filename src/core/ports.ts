@@ -9,7 +9,7 @@
  * adapters may import core; core NEVER imports an adapter.
  */
 
-import type { LhMessage } from "./native-messages.ts";
+import type { GalileoMessage } from "./native-messages.ts";
 import type { AntigravityResumeReference, StoredChatRecord, StoredPluginAgentRecord } from "./antigravity-resume.ts";
 import type { PluginTaskRecord } from "./plugin-workers.ts";
 import type {
@@ -71,10 +71,10 @@ export interface ChatStore {
 	/** Local provider resume cache; absent clears it without changing activity. */
 	saveAntigravityResume(id: string, reference?: AntigravityResumeReference): void;
 	/** All sessions, newest activity first (the sidebar's list view). */
-	listChats(projectMessages?: (record: StoredChatRecord) => readonly LhMessage[]): ChatSummary[];
+	listChats(projectMessages?: (record: StoredChatRecord) => readonly GalileoMessage[]): ChatSummary[];
 	/** Persist the full native message list (the record IS the agent
 	 * state — Wave B, owner-approved 2026-09-26). */
-	saveMessages(id: string, messages: LhMessage[], options?: ChatWriteOptions): void;
+	saveMessages(id: string, messages: GalileoMessage[], options?: ChatWriteOptions): void;
 	/** Save a processed picture once, without changing conversation activity/order. */
 	saveImageSnapshot(id: string, snapshotId: string, image: ImageSnapshot): void;
 	/** Persist the session plan tree (plan tools call this in execute). */

@@ -77,7 +77,7 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 const QC_LABEL = "mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground";
 const QC_QUESTION = "mb-3 font-medium";
 const QC_CONTEXT = "mb-3 text-sm text-muted-foreground";
-const QC_OTHER_INPUT = "lh-input w-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground";
+const QC_OTHER_INPUT = "galileo-input w-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground";
 const OTHER_PLACEHOLDER = "Type your own answer…";
 
 /** The question card's label: the tool's own name for probe-phase calls. */
@@ -900,7 +900,7 @@ function QuestionDockForm({
 		</div>
 	);
 	const optionList = qd.mode === "text" ? null : (
-		<div ref={optionsRef} data-question-options="" data-lh-flash-box="" className="rounded-lg">
+		<div ref={optionsRef} data-question-options="" data-galileo-flash-box="" className="rounded-lg">
 			<div className={QC_OPTION_LIST} role={qd.mode === "multi-select" ? "group" : "radiogroup"}>
 				{qd.options.map((opt, i) => {
 					const isSel = sel.selected.has(i);
@@ -917,7 +917,7 @@ function QuestionDockForm({
 									// records must not leak either. Same MessageResponse path as the
 									// label (owner, 2026-10-12): descriptions are full markdown —
 									// LaTeX included — not plain text.
-									<ToolContentResponse className="lh-prose block text-xs text-muted-foreground">
+									<ToolContentResponse className="galileo-prose block text-xs text-muted-foreground">
 										{opt.description}
 									</ToolContentResponse>
 								)}
@@ -1061,7 +1061,7 @@ function QuestionDockForm({
 			>
 				<div
 					data-testid={qd.mode === "text" ? "answer-field" : "thinking-field"}
-					data-lh-flash-box=""
+					data-galileo-flash-box=""
 					className="rounded-[10px] border border-border/70 bg-background/60 transition-colors focus-within:border-primary/50"
 				>
 					<div className="px-2.5 pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -1096,7 +1096,7 @@ function QuestionDockForm({
 								}
 							}}
 							placeholder="Type your answer…"
-							className="field-sizing-content lh-input max-h-48 min-h-10 w-full resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground"
+							className="field-sizing-content galileo-input max-h-48 min-h-10 w-full resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground"
 						/>
 					) : (
 						<PathInput
@@ -1129,7 +1129,7 @@ function QuestionDockForm({
 							}}
 							placeholder="Why this answer? Whatever comes to mind."
 							className={cn(
-								"field-sizing-content lh-input max-h-48 w-full resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground/70",
+								"field-sizing-content galileo-input max-h-48 w-full resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground/70",
 								// Phase-scaled prominence: teaching invites depth,
 								// probing stays quick.
 								phase === "teach" ? "min-h-[4.5rem]" : "min-h-10",

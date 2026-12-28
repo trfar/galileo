@@ -11,15 +11,15 @@
  *
  * Mechanics baked in (the chat-session bar's proven pattern):
  * - h-15 (60px) — matches the sidebar's wordmark band, one border line.
- * - lh-drag — the window-drag band. NATIVE interactive children
+ * - galileo-drag — the window-drag band. NATIVE interactive children
  *   (button/input/a/…) carve out AUTOMATICALLY via the globals.css auto
  *   carve-out rule (owner standardization ruling, 2026-09-29 night) —
  *   "draggable anywhere that is not a clickable element" is structural,
- *   not per-child discipline; manual lh-no-drag is only for clickable
+ *   not per-child discipline; manual galileo-no-drag is only for clickable
  *   non-natives (spans/divs with onClick).
  * - select-none — dragging never highlights the title.
  * - SidebarToggle FIRST — the sidebar reopen when closed, with its
- *   Electron traffic-light gutter (lh-closed-toggle). Host knowledge
+ *   Electron traffic-light gutter (galileo-closed-toggle). Host knowledge
  *   pickers omit the action and reserve only the overlapping native gutter.
  * - border-b border-border px-3, gap-3 rhythm.
  *
@@ -73,8 +73,8 @@ export function TopBar({
 			const { left, right } = element.getBoundingClientRect();
 			if (left === previousLeft && right === previousRight) return;
 			previousLeft = left; previousRight = right;
-			element.style.setProperty("--lh-header-left", `${left}px`);
-			element.style.setProperty("--lh-header-right", `${right}px`);
+			element.style.setProperty("--galileo-header-left", `${left}px`);
+			element.style.setProperty("--galileo-header-right", `${right}px`);
 		};
 		measure();
 		const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
@@ -92,7 +92,7 @@ export function TopBar({
 		if (rail) mutations?.observe(rail, { childList: true });
 		window.addEventListener("resize", measure);
 		window.addEventListener("scroll", measure, true);
-		const offZoom = window.lh?.onZoom?.(measure);
+		const offZoom = window.galileo?.onZoom?.(measure);
 		return () => {
 			observer?.disconnect(); mutations?.disconnect(); offZoom?.();
 			window.removeEventListener("resize", measure);
@@ -103,7 +103,7 @@ export function TopBar({
 		<header
 			ref={header}
 			onMouseDown={onMouseDown}
-			className={`${drag ? "lh-drag " : ""}${sidebarToggle ? "" : "lh-native-window-clearance "}lh-wco-gutter flex h-15 shrink-0 select-none items-center gap-3 border-b border-border px-3${companionReveal ? " w-full min-w-0 max-w-full" : ""}`}
+			className={`${drag ? "galileo-drag " : ""}${sidebarToggle ? "" : "galileo-native-window-clearance "}galileo-wco-gutter flex h-15 shrink-0 select-none items-center gap-3 border-b border-border px-3${companionReveal ? " w-full min-w-0 max-w-full" : ""}`}
 		>
 			{companionReveal ? <>
 				<div ref={flow} data-top-bar-flow="" className="contents">{sidebarToggle && <SidebarToggle />}{children}</div>

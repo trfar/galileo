@@ -1,12 +1,12 @@
-import { provisionalTranscriptSource, transcriptViewSource, writeAheadDismissalConcludeIndex, type DemoResult, type LhMessage, type LhViewMessage, type LhViewPart, type SteerDetails } from "@/src/core";
+import { provisionalTranscriptSource, transcriptViewSource, writeAheadDismissalConcludeIndex, type DemoResult, type GalileoMessage, type GalileoViewMessage, type GalileoViewPart, type SteerDetails } from "@/src/core";
 
 let viewGeneration = 0;
 
 // React mount continuity is not plugin entry identity. A canonical entry
 // still gets its own source ID and cannot inherit an old action target.
-const adoptedAssistantMounts = new WeakMap<LhMessage, number>();
+const adoptedAssistantMounts = new WeakMap<GalileoMessage, number>();
 
-function assistantMount(message: LhMessage, saved: boolean) {
+function assistantMount(message: GalileoMessage, saved: boolean) {
 	if (message.role === "assistant") return saved ? adoptedAssistantMounts.get(message) : provisionalTranscriptSource(message);
 }
 
@@ -23,7 +23,7 @@ function sameJson(left: unknown, right: unknown): boolean {
 }
 
 /** A mid-turn refresh cannot rewrite the prefix used as settlement evidence. */
-export function hasUnchangedTranscriptPrefix(previous: readonly LhMessage[], record: readonly LhMessage[]): boolean {
+export function hasUnchangedTranscriptPrefix(previous: readonly GalileoMessage[], record: readonly GalileoMessage[]): boolean {
 	return previous.length <= record.length && previous.every((message, index) => sameJson(message, record[index]));
 }
 
@@ -31,10 +31,10 @@ export function hasUnchangedTranscriptPrefix(previous: readonly LhMessage[], rec
  * the record is a proven append and the unique, completed assistant suffix
  * matches in order. Later snapshots keep a mount only for the unchanged
  * source message under its unique saved ID. */
-export function keepAssistantTranscriptMounts(previous: readonly LhMessage[], record: readonly LhMessage[], completed: readonly LhMessage[] = []) {
+export function keepAssistantTranscriptMounts(previous: readonly GalileoMessage[], record: readonly GalileoMessage[], completed: readonly GalileoMessage[] = []) {
 	if (!completed.length && !previous.some(message => adoptedAssistantMounts.has(message))) return;
-	const unique = (messages: readonly LhMessage[]) => {
-		const byId = new Map<string, LhMessage | undefined>();
+	const unique = (messages: readonly GalileoMessage[]) => {
+		const byId = new Map<string, GalileoMessage | undefined>();
 		for (const message of messages) if (message.id) byId.set(message.id, byId.has(message.id) ? undefined : message);
 		return byId;
 	};
@@ -65,7 +65,7 @@ export function keepAssistantTranscriptMounts(previous: readonly LhMessage[], re
 	for (const [i, message] of saved.entries()) adoptedAssistantMounts.set(message, provisionalTranscriptSource(completed[i]!));
 }
 
-export function isPlayableDemoSteer(message: LhMessage): boolean {
+export function isPlayableDemoSteer(message: GalileoMessage): boolean {
 	if (message.role !== "custom" || message.customType !== "subagent-steer" || !message.id) return false;
 	const details = message.details as Partial<SteerDetails> | undefined;
 	const result = details?.result as DemoResult | undefined;
@@ -75,12 +75,12 @@ export function isPlayableDemoSteer(message: LhMessage): boolean {
 /** Built once per canonical base, not once per stream update or button. A
  * stable history ID addresses a native occurrence, never an assistant group,
  * provider call ID, rendered ordinal, or content fingerprint. */
-export function transcriptEntryIdentity(canonical: readonly LhMessage[]) {
+export function transcriptEntryIdentity(canonical: readonly GalileoMessage[]) {
 	const unique = new Map<string, boolean>();
 	for (const { id } of canonical) if (id) unique.set(id, !unique.has(id));
 	const generation = ++viewGeneration;
 	return {
-		entry(view: LhViewMessage | LhViewPart, facet: string): string | undefined {
+		entry(view: GalileoViewMessage | GalileoViewPart, facet: string): string | undefined {
 			const source = transcriptViewSource(view);
 			if (!source) return;
 			const { message, messageIndex, contentIndex } = source;
@@ -91,7 +91,7 @@ export function transcriptEntryIdentity(canonical: readonly LhMessage[]) {
 			}
 			return JSON.stringify(["view", provisionalTranscriptSource(message), messageIndex, contentIndex ?? null, facet]);
 		},
-		group(view: LhViewMessage, index: number): string {
+		group(view: GalileoViewMessage, index: number): string {
 			const source = transcriptViewSource(view);
 			// The server assigns a demo's marker ID before it reaches either the
 			// stream or the record. Keep the React owner of its iframe across that
@@ -107,7 +107,7 @@ export function transcriptEntryIdentity(canonical: readonly LhMessage[]) {
 			const saved = inRecord && unique.get(source.message.id) === true;
 			return JSON.stringify(["group", view.id, saved ? null : source?.messageIndex ?? index]);
 		},
-		part(view: LhViewPart): string | undefined {
+		part(view: GalileoViewPart): string | undefined {
 			const source = transcriptViewSource(view);
 			if (!source) return;
 			const { message, messageIndex, contentIndex } = source;

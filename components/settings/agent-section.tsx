@@ -40,7 +40,7 @@
  * chunks and derives per-fragment usage from membership in those lists.
  * Each row can view the shipped text or edit its sole override. The
  * version switch requires an override file (route-enforced).
- * The segments view re-reads on the 'lh:settings-saved' signal for the
+ * The segments view re-reads on the 'galileo:settings-saved' signal for the
  * agent section — the view's enabled flags derive from the record's
  * switches, and the 2026-09-26 state-echo bug was exactly this reader
  * missing (the toggle painted its old state until a remount re-fetched).
@@ -348,7 +348,7 @@ function MenuTrigger({
 /* The section's dropdowns all mount the shared MenuShell (fix wave chunk
  * B): portaled to document.body, fixed-anchored to the open trigger by
  * testid (the section's one-ref pattern), opening DOWN with the shell's
- * viewport cap and auto-flip. data-lh-menu rides the shell — the
+ * viewport cap and auto-flip. data-galileo-menu rides the shell — the
  * outside-click contract's exemption mark. */
 
 export function AgentSection({
@@ -484,7 +484,7 @@ export function AgentSection({
 			if (!interactions.isElementEligible(document.querySelector<HTMLElement>(`[data-testid="${testid}"]`))) return;
 			const target = e.target as Node;
 			if (menuAnchorRef.current?.contains(target)) return;
-			if (target instanceof Element && target.closest("[data-lh-menu]")) return;
+			if (target instanceof Element && target.closest("[data-galileo-menu]")) return;
 			if (target instanceof Element && target.closest('[role="dialog"]')) {
 				setOpenMenu(null);
 			}

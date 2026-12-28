@@ -1,4 +1,4 @@
-import type { PluginFrontendContext, PluginSessionViewInput, PluginSubmissionOccurrence, PluginSubmissionTarget } from "learnharness-plugin-api";
+import type { PluginFrontendContext, PluginSessionViewInput, PluginSubmissionOccurrence, PluginSubmissionTarget } from "galileo-plugin-api";
 
 export interface Reference {
   label: string;

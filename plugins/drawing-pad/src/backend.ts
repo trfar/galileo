@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { PluginBackendContext } from "learnharness-plugin-api";
+import type { PluginBackendContext } from "galileo-plugin-api";
 import { DEFAULT_SETTINGS, parseColorChange, parseImageScaleChange, parseSettings, parseShowQuestionChange, storedSettings,
   type Settings } from "./settings.ts";
 import { acceptedPoseKeys } from "./poses.ts";

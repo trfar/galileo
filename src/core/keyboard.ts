@@ -10,7 +10,7 @@
  *   does nothing; Shift+Tab alone cycles the thinking level.
  * - Esc is a layered dismiss: topmost popover (each popover stopPropagation's
  *   its own Esc) → dictation stop → abort in-flight turn.
- * - The key map persists overrides in localStorage (`lh:keymap`, overrides
+ * - The key map persists overrides in localStorage (`galileo:keymap`, overrides
  *   only) merged over DEFAULT_BINDINGS — the settings wave adds the editor.
  *   The desktop app also keeps them in a device file (saved-shortcuts.ts).
  *
@@ -117,8 +117,8 @@ export const KEYBOARD_ACTIONS: readonly KeyActionDef[] = [
 
 export type KeymapAction = KeyAction | `plugin:${string}:${string}`;
 export type KeymapOverrides = Partial<Record<KeymapAction, string>>;
-export const KEYMAP_CHANGED_EVENT = "lh:keymap-changed";
-const STORAGE_KEY = "lh:keymap";
+export const KEYMAP_CHANGED_EVENT = "galileo:keymap-changed";
+const STORAGE_KEY = "galileo:keymap";
 
 /** localStorage overrides ({actionId: binding}), read on every call; the
  *  settings editor writes this key. Guarded: SSR and a corrupt/absent store
@@ -216,12 +216,12 @@ function modifiedKey(e: KeyboardEvent): string {
  *  the ONE spelling shared by the dispatcher (keyboard-shortcuts) and
  *  every surface listener. Born from the ⌘B bug (owner interlude
  *  2026-09-25): the sidebar listened on the pre-convention name
- *  "lh:toggle-sidebar" while the dispatcher sent "lh:kbd-toggle-sidebar",
+ *  "galileo:toggle-sidebar" while the dispatcher sent "galileo:kbd-toggle-sidebar",
  *  so ⌘B silently did nothing. With both sides composing through this
  *  helper the mismatch is structurally impossible.
  */
 export function kbdEventForAction(action: KeyAction): string {
-	return `lh:kbd-${action}`;
+	return `galileo:kbd-${action}`;
 }
 
 /** The real origin, including a field inside a plugin's open shadow root. */

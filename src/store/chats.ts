@@ -19,7 +19,7 @@ import type { ChatRecord, ChatSessionKindBinding, ChatSettings, ChatSummary, Ext
 import { BOUND_PLUGIN_CHAT_VERSION, CURRENT_CHAT_VERSION, MAX_READABLE_CHAT_VERSION } from "../core/contracts.ts";
 import { hasNoBoundRecord, savedSessionKindBinding } from "../core/session-kinds.ts";
 import { sameAntigravityResume, validAntigravityResume, type AntigravityResumeReference, type StoredChatRecord, type StoredSideChatThread } from "../core/antigravity-resume.ts";
-import type { LhMessage } from "../core/native-messages.ts";
+import type { GalileoMessage } from "../core/native-messages.ts";
 import { activeProblemOf, danglingQuestionOf } from "../core/native-messages.ts";
 import { phaseAt3Lh } from "../core/phases.ts";
 
@@ -31,8 +31,8 @@ interface ChatWriteObservers {
 	readonly adapters: WeakSet<ChatStore>;
 	readonly byId: Map<string, Set<ChatWriteObserver>>;
 }
-const observerHost = globalThis as typeof globalThis & { __lhChatWriteObservers?: ChatWriteObservers };
-const writeObservers = observerHost.__lhChatWriteObservers ??= { adapters: new WeakSet(), byId: new Map() };
+const observerHost = globalThis as typeof globalThis & { __galileoChatWriteObservers?: ChatWriteObservers };
+const writeObservers = observerHost.__galileoChatWriteObservers ??= { adapters: new WeakSet(), byId: new Map() };
 
 /** Internal, live-only observation of committed records. */
 export function observeChatWrites(store: ChatStore, id: string, observer: ChatWriteObserver): () => void {
@@ -177,7 +177,7 @@ export async function* readSavedChatsForEvidence(
 	}
 }
 
-function listChats(projectMessages?: (record: StoredChatRecord) => readonly LhMessage[]): ChatSummary[] {
+function listChats(projectMessages?: (record: StoredChatRecord) => readonly GalileoMessage[]): ChatSummary[] {
 	try {
 		const rows = getDb().prepare("SELECT data FROM chats WHERE user_id = ? ORDER BY updated_at DESC").all(currentUserId()) as { data: string }[];
 		return rows
@@ -211,7 +211,7 @@ function listChats(projectMessages?: (record: StoredChatRecord) => readonly LhMe
 	}
 }
 
-function saveMessages(id: string, messages: LhMessage[], options?: ChatWriteOptions): void {
+function saveMessages(id: string, messages: GalileoMessage[], options?: ChatWriteOptions): void {
 	const record = getStoredChat(id);
 	if (!record) throw new Error(`Chat not found: ${id}`);
 	const count = record.antigravityResume?.messageCount;

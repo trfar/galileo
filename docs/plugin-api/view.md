@@ -4,25 +4,25 @@
 
 [API index](README.md) · [Data access and host boundaries](../plugin-authoring.md#backend-and-data)
 
-- [LhViewMessage](#lhviewmessage) — supporting declaration
-- [LhViewPart](#lhviewpart) — supporting declaration
+- [GalileoViewMessage](#lhviewmessage) — supporting declaration
+- [GalileoViewPart](#lhviewpart) — supporting declaration
 
-## LhViewMessage
+## GalileoViewMessage
 
 Supporting declaration used by a public type. This is not an additional runtime API or SDK helper.
 
 A view message: user (bubble) or assistant (one continuous run).
 
 ```ts
-export interface LhViewMessage {
+export interface GalileoViewMessage {
     id: string;
     role: "user" | "assistant";
-    parts: LhViewPart[];
+    parts: GalileoViewPart[];
     metadata?: unknown;
 }
 ```
 
-**Related types:** [LhViewPart](view.md#lhviewpart).
+**Related types:** [GalileoViewPart](view.md#lhviewpart).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
@@ -31,25 +31,25 @@ export interface LhViewMessage {
 - [parts](#lhviewmessage-parts)
 - [metadata](#lhviewmessage-metadata)
 
-### LhViewMessage id
+### GalileoViewMessage id
 
 ```ts
 id: string;
 ```
 
-### LhViewMessage role
+### GalileoViewMessage role
 
 ```ts
 role: "user" | "assistant";
 ```
 
-### LhViewMessage parts
+### GalileoViewMessage parts
 
 ```ts
-parts: LhViewPart[];
+parts: GalileoViewPart[];
 ```
 
-### LhViewMessage metadata
+### GalileoViewMessage metadata
 
 The subagentResult meta the steer cards read (marker details).
 
@@ -57,7 +57,7 @@ The subagentResult meta the steer cards read (marker details).
 metadata?: unknown;
 ```
 
-## LhViewPart
+## GalileoViewPart
 
 Supporting declaration used by a public type. This is not an additional runtime API or SDK helper.
 
@@ -67,7 +67,7 @@ because text, tools and data parts carry different payloads. Additional
 fields remain unknown through the index signature and require narrowing.
 
 ```ts
-export interface LhViewPart extends Record<string, unknown> {
+export interface GalileoViewPart extends Record<string, unknown> {
     type: string;
     id?: string;
     text?: string;
@@ -119,37 +119,37 @@ export interface LhViewPart extends Record<string, unknown> {
 - [result](#lhviewpart-result)
 - [data](#lhviewpart-data)
 
-### LhViewPart type
+### GalileoViewPart type
 
 ```ts
 type: string;
 ```
 
-### LhViewPart id
+### GalileoViewPart id
 
 ```ts
 id?: string;
 ```
 
-### LhViewPart text
+### GalileoViewPart text
 
 ```ts
 text?: string;
 ```
 
-### LhViewPart state
+### GalileoViewPart state
 
 ```ts
 state?: string;
 ```
 
-### LhViewPart toolCallId
+### GalileoViewPart toolCallId
 
 ```ts
 toolCallId?: string;
 ```
 
-### LhViewPart sourceMessageId
+### GalileoViewPart sourceMessageId
 
 Native location, retained across display grouping (client-only).
 
@@ -157,13 +157,13 @@ Native location, retained across display grouping (client-only).
 sourceMessageId?: string;
 ```
 
-### LhViewPart sourceContentIndex
+### GalileoViewPart sourceContentIndex
 
 ```ts
 sourceContentIndex?: number;
 ```
 
-### LhViewPart pluginQuestion
+### GalileoViewPart pluginQuestion
 
 Must be selected before any generic tool renderer; never a raw trace.
 
@@ -173,19 +173,19 @@ pluginQuestion?: Exclude<PluginQuestionAnnotationRead, {
 }>;
 ```
 
-### LhViewPart pluginProblem
+### GalileoViewPart pluginProblem
 
 ```ts
 pluginProblem?: PluginProblemSnapshot;
 ```
 
-### LhViewPart selectedProblem
+### GalileoViewPart selectedProblem
 
 ```ts
 selectedProblem?: true;
 ```
 
-### LhViewPart pluginConclusion
+### GalileoViewPart pluginConclusion
 
 ```ts
 pluginConclusion?: {
@@ -194,19 +194,19 @@ pluginConclusion?: {
 };
 ```
 
-### LhViewPart pluginConclusion.statement
+### GalileoViewPart pluginConclusion.statement
 
 ```ts
 readonly statement: string;
 ```
 
-### LhViewPart pluginConclusion.resultMessageIndex
+### GalileoViewPart pluginConclusion.resultMessageIndex
 
 ```ts
 readonly resultMessageIndex: number;
 ```
 
-### LhViewPart practiceTarget
+### GalileoViewPart practiceTarget
 
 Conclude display only: the accepted pose target, separate from raw input.
 Null means no trusted target and no legacy display fallback.
@@ -215,31 +215,31 @@ Null means no trusted target and no legacy display fallback.
 practiceTarget?: Pick<PracticeTargetAnnotation, "recordKindId" | "target"> | null;
 ```
 
-### LhViewPart input
+### GalileoViewPart input
 
 ```ts
 input?: unknown;
 ```
 
-### LhViewPart output
+### GalileoViewPart output
 
 ```ts
 output?: unknown;
 ```
 
-### LhViewPart rawInput
+### GalileoViewPart rawInput
 
 ```ts
 rawInput?: unknown;
 ```
 
-### LhViewPart errorText
+### GalileoViewPart errorText
 
 ```ts
 errorText?: string;
 ```
 
-### LhViewPart result
+### GalileoViewPart result
 
 Native result retained for public plugin renderers and readable fallbacks.
 
@@ -247,7 +247,7 @@ Native result retained for public plugin renderers and readable fallbacks.
 result?: Pick<ToolResultMessage, "content" | "details" | "isError">;
 ```
 
-### LhViewPart data
+### GalileoViewPart data
 
 ```ts
 data?: unknown;

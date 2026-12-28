@@ -1,6 +1,6 @@
 import type { AfterToolCallContext, Agent, AgentMessage, BeforeToolCallContext } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, ToolCall, ToolResultMessage } from "@earendil-works/pi-ai";
-import type { LhMessage } from "../core/native-messages.ts";
+import type { GalileoMessage } from "../core/native-messages.ts";
 import { clonePluginQuestionJson } from "../core/plugin-questions.ts";
 import type { PluginPracticeTargets } from "../core/plugins.ts";
 import { NATIVE_GRAPH_RECORD_KIND } from "../core/record-kinds.ts";
@@ -181,8 +181,8 @@ export class PracticeTargetLedger {
 				}
 				const result = mapped[resultIndex];
 				if (result?.role !== "toolResult" || result.toolCallId !== mappedCall.id || result.toolName !== mappedCall.name ||
-					(result as LhMessage).lhPracticeTarget !== undefined) continue;
-				proofs.push({ owner, result, ownerId: (owner as LhMessage).id, resultId: (result as LhMessage).id, contentIndex, toolCallId: mappedCall.id, toolName: mappedCall.name,
+					(result as GalileoMessage).galileoPracticeTarget !== undefined) continue;
+				proofs.push({ owner, result, ownerId: (owner as GalileoMessage).id, resultId: (result as GalileoMessage).id, contentIndex, toolCallId: mappedCall.id, toolName: mappedCall.name,
 					recordKindId, target: pose.target, isCurrent: pose.isCurrent });
 			}
 		}

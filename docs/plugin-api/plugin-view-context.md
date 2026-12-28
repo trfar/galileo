@@ -169,8 +169,8 @@ export interface PluginSessionViewContext {
     readonly kind: PluginSessionShape;
     readonly sessionKindId: ChatKind;
     readonly title: string;
-    readonly messages: readonly Immutable<LhMessage>[];
-    readonly transcript: readonly Immutable<LhViewMessage>[];
+    readonly messages: readonly Immutable<GalileoMessage>[];
+    readonly transcript: readonly Immutable<GalileoViewMessage>[];
     readonly status: "ready" | "submitted" | "streaming" | "error";
     readonly reconciliation: "ready" | "syncing" | "failed";
     readonly busy: boolean;
@@ -188,7 +188,7 @@ export interface PluginSessionViewContext {
 }
 ```
 
-**Related types:** [ChatKind](contracts-chat.md#chatkind), [Immutable](plugin-view-context.md#immutable), [LhMessage](native-messages.md#lhmessage), [LhViewMessage](view.md#lhviewmessage), [Phase3](phases.md#phase3), [PluginSessionShape](plugins.md#pluginsessionshape), [PluginSessionViewInput](plugin-view-context.md#pluginsessionviewinput).
+**Related types:** [ChatKind](contracts-chat.md#chatkind), [Immutable](plugin-view-context.md#immutable), [GalileoMessage](native-messages.md#lhmessage), [GalileoViewMessage](view.md#lhviewmessage), [Phase3](phases.md#phase3), [PluginSessionShape](plugins.md#pluginsessionshape), [PluginSessionViewInput](plugin-view-context.md#pluginsessionviewinput).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
@@ -240,7 +240,7 @@ readonly title: string;
 Same browser-history visibility as submission context, including streamed content.
 
 ```ts
-readonly messages: readonly Immutable<LhMessage>[];
+readonly messages: readonly Immutable<GalileoMessage>[];
 ```
 
 ### PluginSessionViewContext transcript
@@ -248,7 +248,7 @@ readonly messages: readonly Immutable<LhMessage>[];
 The existing host projection, not another consumer-authored transcript parser.
 
 ```ts
-readonly transcript: readonly Immutable<LhViewMessage>[];
+readonly transcript: readonly Immutable<GalileoViewMessage>[];
 ```
 
 ### PluginSessionViewContext status

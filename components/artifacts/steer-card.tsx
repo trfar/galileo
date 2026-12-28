@@ -2,7 +2,7 @@
 
 import { CircleX } from "lucide-react";
 import type { PdfResult, ResearchResult, SubagentArtifactData } from "@/src/core";
-import type { LhViewMessage, PluginBackgroundResult, PluginSurfaceTarget, SubagentResultMeta } from "@/src/core";
+import type { GalileoViewMessage, PluginBackgroundResult, PluginSurfaceTarget, SubagentResultMeta } from "@/src/core";
 import { isSubagentFailure } from "@/src/core";
 import { DemoOutputCard } from "@/components/artifacts/demo-card";
 import { PdfBriefCard, ResearchBriefCard } from "@/components/artifacts/job-card";
@@ -13,7 +13,7 @@ import { TranscriptNote } from "@/components/transcript-entry";
 
 /** Space full failure briefs like the other returned artifact cards, not
  * like the short completion line that a successful brief starts with. */
-export function describeSubagentSteer(message: LhViewMessage) {
+export function describeSubagentSteer(message: GalileoViewMessage) {
 	const data = message.parts.find(part => part.type === "data-subagent-artifact")?.data as SubagentArtifactData | undefined;
 	const failedBrief = (data?.kind === "research" || data?.kind === "pdf") && isSubagentFailure(data.kind, data.result);
 	const fullCard = failedBrief || data?.kind === "demo" || data?.kind === "visual";
@@ -39,7 +39,7 @@ export function describeSubagentSteer(message: LhViewMessage) {
  *     tool renderer and a persisted readable fallback (the call keeps its ack).
  */
 export function SubagentSteerCard({ message, presentation = describeSubagentSteer(message), pageTarget, demoSourcePending, restoreDemo, onDemoOpen }: {
-	message: LhViewMessage;
+	message: GalileoViewMessage;
 	presentation?: ReturnType<typeof describeSubagentSteer>;
 	pageTarget?: PluginSurfaceTarget;
 	demoSourcePending?: boolean;

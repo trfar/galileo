@@ -1,6 +1,6 @@
 # Architecture
 
-LearnHarness is a Next.js application with an Electron desktop host. The server owns agent runs, conversation records, background work, and filesystem persistence; the browser projects those records into a lesson/practice UI and knowledge graph.
+Galileo is a Next.js application with an Electron desktop host. The server owns agent runs, conversation records, background work, and filesystem persistence; the browser projects those records into a lesson/practice UI and knowledge graph.
 
 This reference describes the [repository source](README.md#about-these-docs). See [Development](development.md) for commands and [the teaching theory](teaching-methodology.md) for pedagogical intent.
 
@@ -20,7 +20,7 @@ This reference describes the [repository source](README.md#about-these-docs). Se
 
 ## Conversations and turns
 
-A **conversation** is a durable `ChatRecord` with native `LhMessage[]`, settings, optional plan, and usage logs. Missing `kind` means teaching; `practice` selects the practitioner. An **engine** is the resolved Pi model, stream function, and thinking level. An application **turn** constructs a fresh native Pi `Agent` from saved history; it can make several model calls and execute tools. It is not an HTTP connection or a single generation.
+A **conversation** is a durable `ChatRecord` with native `GalileoMessage[]`, settings, optional plan, and usage logs. Missing `kind` means teaching; `practice` selects the practitioner. An **engine** is the resolved Pi model, stream function, and thinking level. An application **turn** constructs a fresh native Pi `Agent` from saved history; it can make several model calls and execute tools. It is not an HTTP connection or a single generation.
 
 ```mermaid
 flowchart LR
@@ -184,7 +184,7 @@ Extraction is the construction writer, not the only mutation: source/session/nod
 
 ## Storage and notifications
 
-[`config.ts`](../config.ts) anchors immutable prompt assets to the application root and mutable state to `LH_DATA_DIR` (default repo `data/`). Storage ports are semantic interfaces in [`ports.ts`](../src/core/ports.ts).
+[`config.ts`](../config.ts) anchors immutable prompt assets to the application root and mutable state to `GALILEO_DATA_DIR` (default repo `data/`). Storage ports are semantic interfaces in [`ports.ts`](../src/core/ports.ts).
 
 | Data | Files |
 | --- | --- |
@@ -197,7 +197,7 @@ Extraction is the construction writer, not the only mutation: source/session/nod
 | Community plugin code and writable records | `plugins/<id>/{dist,data}/` |
 | Pending community plugin update (host-owned) | `plugin-updates/<id>.pending` |
 | Terminal community plugin update result (host-owned) | `plugin-updates/<id>.failed` |
-| Keys and custom-endpoint binding | Separate `auth.json`, selected by `LH_AUTH_FILE` |
+| Keys and custom-endpoint binding | Separate `auth.json`, selected by `GALILEO_AUTH_FILE` |
 
 Adapters use synchronous filesystem operations. JSONL reads skip corrupt/invalid lines; graph derivation merges repeated assertions. Some replacements use temp-file rename, but ordinary whole-file writes are not database transactions. Same-event-loop serialization is not cross-process locking or crash atomicity. Use **one server owner per data/auth profile**.
 
@@ -211,7 +211,7 @@ Packaged Electron launches a private standalone Next child on loopback, sets dat
 
 [`models.ts`](../src/agent/models.ts) composes Pi providers and app bridges. Strong/Cheap/Vision slots have no factory model pins. Sessions retain explicit choices; background roles resolve independently. Missing configuration/readiness refuses rather than silently choosing another provider.
 
-API environment values override saved keys. Packaged subscription refresh credentials stay in Electron main; web/dev uses server-owned connection files. Subscription routes do not fall back to API billing. ChatGPT replays stateless history; its request adapter keeps at most 30 MiB of base64 image data, newest images first, replacing an over-budget image and older images with omission notes for that request only. Text, tool pairs and saved history remain intact. This is an image-data budget, not a total HTTP request limit. The PDF reader caps its render canvas long side at the model's resize envelope (2000 px by default, at most 2048 px) before applying the existing image processing limits. [Claude Code](claude-code.md) retains native CLI authentication/routing but bridges LearnHarness tools; [custom endpoints](custom-providers.md) bind authorization to URL/mode and resolve settings per operation. Neither route has inferred zero-dollar pricing. [Accounting](compaction-accounting.md) owns context/cache/cost semantics.
+API environment values override saved keys. Packaged subscription refresh credentials stay in Electron main; web/dev uses server-owned connection files. Subscription routes do not fall back to API billing. ChatGPT replays stateless history; its request adapter keeps at most 30 MiB of base64 image data, newest images first, replacing an over-budget image and older images with omission notes for that request only. Text, tool pairs and saved history remain intact. This is an image-data budget, not a total HTTP request limit. The PDF reader caps its render canvas long side at the model's resize envelope (2000 px by default, at most 2048 px) before applying the existing image processing limits. [Claude Code](claude-code.md) retains native CLI authentication/routing but bridges Galileo tools; [custom endpoints](custom-providers.md) bind authorization to URL/mode and resolve settings per operation. Neither route has inferred zero-dollar pricing. [Accounting](compaction-accounting.md) owns context/cache/cost semantics.
 
 ### File access and external services
 
@@ -219,7 +219,7 @@ Read-only file tools default to the server user's home, not a selected project o
 
 The **sensitive-path guard** refuses known private home locations, `.env` files, configured auth/subscription files, recognized credential temporary files, and plugin credential files following the [plugin authoring convention](plugin-authoring.md#backend-and-data). It checks named/canonical paths; walks skip protected locations. It is path-based defense in depth, not a content scanner, sandbox, metadata-hiding guarantee, or allowed-folders setting. Other sensitive files and learning records can remain readable. See [`fs-shared.ts`](../src/agent/tools/fs-shared.ts).
 
-File/PDF/visual images share image postprocessing. Search supports Tavily, Brave, Exa, Firecrawl, hosted Ollama, and DeepSeek Search. The DeepSeek adapter uses `DEEPSEEK_SEARCH_API_KEY` independently of the model key. It sends the query and result count to DeepSeek’s standalone Search API with `need_content: false`. DeepSeek bills the account for successful nonempty searches. Page fetching is independent and does not need a search key. Dictation uses one browser recorder and a fixed per-recording engine and destination, reconfirming the selected engine against live server settings before mic capture. Deepgram mints short-lived tokens server-side and streams audio browser → Deepgram; other engines buffer bounded PCM and send it to the selected server route on Stop. OpenAI, Groq, and custom transcription servers receive WAV audio; managed Parakeet runs on the LearnHarness machine in an isolated native worker using an explicitly downloaded model. The batch route checks the confirmed settings snapshot before processing; there is no cross-engine fallback. On terminal Deepgram transport failure, finalized words are delivered to the original draft before Finish rejects; pending submit/navigation continuations stop rather than submit incomplete input. These external effects are not isolated by a scratch data directory alone.
+File/PDF/visual images share image postprocessing. Search supports Tavily, Brave, Exa, Firecrawl, hosted Ollama, and DeepSeek Search. The DeepSeek adapter uses `DEEPSEEK_SEARCH_API_KEY` independently of the model key. It sends the query and result count to DeepSeek’s standalone Search API with `need_content: false`. DeepSeek bills the account for successful nonempty searches. Page fetching is independent and does not need a search key. Dictation uses one browser recorder and a fixed per-recording engine and destination, reconfirming the selected engine against live server settings before mic capture. Deepgram mints short-lived tokens server-side and streams audio browser → Deepgram; other engines buffer bounded PCM and send it to the selected server route on Stop. OpenAI, Groq, and custom transcription servers receive WAV audio; managed Parakeet runs on the Galileo machine in an isolated native worker using an explicitly downloaded model. The batch route checks the confirmed settings snapshot before processing; there is no cross-engine fallback. On terminal Deepgram transport failure, finalized words are delivered to the original draft before Finish rejects; pending submit/navigation continuations stop rather than submit incomplete input. These external effects are not isolated by a scratch data directory alone.
 
 ## Trusted local plugins (API v1)
 
@@ -227,7 +227,7 @@ Home remembers the selected record in the browser. On a hard load, the server re
 
 The [plugin architecture](plugin-architecture.md) specifies the runtime and [authoring guide](plugin-authoring.md) documents its public contract. Plugins are optional, disabled by default, and trusted like other local programs: no sandbox or permission fiction. Core and community packages use the same context API. The app loads its Core packages directly from app `core-plugins/<id>/`; writable core records live in `<learning data>/core-plugin-data/<id>/`. Community workspaces under `<learning data>/plugins/<id>/` load their manifest, browser module, Node backend and CSS/assets from fixed `dist/`, with optional source and persistent sibling `data/`. Core IDs are reserved: conflicting community copies are skipped with a visible diagnostic, not loaded or deleted. Existing explicit enable/disable choices survive app updates; startup never copies core code into user data or migrates old development records. The backend runs inside the existing Next Node server; disable is cooperative.
 
-`instrumentation.ts` starts the server singleton in `src/server/plugins.ts`. Its `globalThis` anchor survives Next's separately compiled route modules. The native `scripts/plugin-loader.cjs` sidecar loads external CommonJS backends without asking Next to bundle user-installed code. The HTTP adapter exposes list/enable/call and allowlisted frontend assets; private plugin data and backend modules are never asset responses. LearnHarness's existing desktop-API origin protection still covers those routes. Branded host errors retain their HTTP meaning across separately compiled module instances.
+`instrumentation.ts` starts the server singleton in `src/server/plugins.ts`. Its `globalThis` anchor survives Next's separately compiled route modules. The native `scripts/plugin-loader.cjs` sidecar loads external CommonJS backends without asking Next to bundle user-installed code. The HTTP adapter exposes list/enable/call and allowlisted frontend assets; private plugin data and backend modules are never asset responses. Galileo's existing desktop-API origin protection still covers those routes. Branded host errors retain their HTTP meaning across separately compiled module instances.
 
 `PluginsProvider` owns one frontend lifecycle per window. The external loader uses native dynamic import, not eval. Explicitly placed actions open plugin views in the main content area; Settings → Core plugins / Community plugins controls enablement and links to individual plugin settings. Registrations, subscriptions, mounts, CSS, and async teardown follow plugin lifetime. Re-enabling awaits that plugin's previous frontend cleanup; other plugins are independent. `plugins-changed` announces host availability changes; `plugin-message` carries plugin-scoped, non-durable JSON notifications. Reconnect/resync rereads host availability and lets plugin views reread their authoritative backend state.
 

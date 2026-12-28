@@ -17,7 +17,7 @@ interface CatalogCache {
 	inflight?: Promise<AntigravityStatus>;
 	controller?: AbortController;
 }
-const STATE_KEY = Symbol.for("lh.antigravity.catalog-state");
+const STATE_KEY = Symbol.for("galileo.antigravity.catalog-state");
 const stateGlobal = globalThis as typeof globalThis & { [STATE_KEY]?: CatalogCache };
 function clearCache(): void {
 	stateGlobal[STATE_KEY]?.controller?.abort();

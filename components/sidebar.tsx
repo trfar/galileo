@@ -14,7 +14,7 @@ import { DumbbellIcon, FolderPlusIcon, LogOutIcon, PanelLeftCloseIcon, PanelLeft
 import { useAuth } from "@/web/src/AuthGate.tsx";
 import { ActivitySection } from "@/components/activity-dock";
 import { CoverageMenuBlock } from "@/components/extraction-coverage";
-import { LhMark } from "@/components/lh-mark";
+import { GalileoMark } from "@/components/galileo-mark";
 import { BrailleSpinner } from "@/components/braille-spinner";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { keepShortcutsAcrossLaunches } from "@/components/saved-shortcuts";
@@ -48,7 +48,7 @@ import { StartupMessage, type StartupMessageOffer } from "@/components/startup-m
  * layout) and across reloads (localStorage).
  */
 
-const STORAGE_KEY = "lh:sidebar-open";
+const STORAGE_KEY = "galileo:sidebar-open";
 
 /*
  * Narrow-window behavior (owner, 2026-09-17): below SIDEBAR_AUTOCLOSE the
@@ -59,7 +59,7 @@ const STORAGE_KEY = "lh:sidebar-open";
  * rendered = pref && !narrow, where pref is the persisted user choice.
  * Manual closes persist and stay closed; auto-close does not touch the
  * preference. Opening the sidebar while narrow asks the Electron shell to
- * widen the window to the threshold (window.lh.expandWindow, IPC in
+ * widen the window to the threshold (window.galileo.expandWindow, IPC in
  * electron/main.cjs) — the resize listener flips `narrow` and the sidebar
  * appears. In the plain browser there is no window to widen and no
  * suppression — a narrow tab opens the sidebar if the user says so.
@@ -81,7 +81,7 @@ if (typeof window !== "undefined") keepShortcutsAcrossLaunches(window);
 declare global {
 	interface Window {
 		/** Preload bridge (electron/preload.cjs) — Electron only, absent in the browser. */
-		lh?: {
+		galileo?: {
 			/** Read-only host OS; determines the native-control gutter. */
 			platform?: string;
 			/** Resolve an OS-backed File without copying/uploading its contents. */
@@ -102,7 +102,7 @@ declare global {
 			/** Native chrome follows the active theme (theme wave): main sets
 			 *  themeSource and repaints the window background / overlay. */
 			setAppearance?: (a: { mode: ThemeMode; background: string }) => void;
-			/** The zoom truth (owner round 7): subscribes to "lh:zoom" pushes; returns unsubscribe. */
+			/** The zoom truth (owner round 7): subscribes to "galileo:zoom" pushes; returns unsubscribe. */
 			onZoom?: (cb: (factor: number) => void) => () => void;
 			getZoom?: () => Promise<number>;
 			/** Observational update events and a snapshot for late subscribers. */
@@ -130,7 +130,7 @@ export function useSidebar() {
 
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
 	useEffect(() => {
-		const bridge = window.lh?.chatgpt;
+		const bridge = window.galileo?.chatgpt;
 		if (!bridge) return;
 		const off = bridge.onChange((notifyCatalogReaders) => {
 			if (notifyCatalogReaders !== false) notifySettingsSaved("keys");
@@ -146,24 +146,24 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 
 	useEffect(() => {
 		// Electron shell detection (merged chrome, 2026-09-17): keys the
-		// .lh-electron CSS (app/globals.css) that turns the header bands
+		// .galileo-electron CSS (app/globals.css) that turns the header bands
 		// into the window's drag surface. Post-mount only — server HTML
 		// and first client render must agree (no hydration mismatch),
 		// and in the plain browser the class never appears.
 		if (IS_ELECTRON) {
-			document.documentElement.classList.add("lh-electron");
-			document.documentElement.dataset.lhPlatform = window.lh?.platform ?? "";
+			document.documentElement.classList.add("galileo-electron");
+			document.documentElement.dataset.galileoPlatform = window.galileo?.platform ?? "";
 		}
 
 		// THE ZOOM TRUTH (owner round 7, 2026-10-05): ⌘±/⌘0 zoom the UI
 		// (Electron zoomFactor) while the native traffic lights stay
 		// physical-fixed — the CSS gutter lengths divide by this factor so
 		// their RENDERED size never moves. getZoom covers the first-paint
-		// race; every later change arrives as an lh:zoom push.
+		// race; every later change arrives as an galileo:zoom push.
 		const setZoomVar = (factor: number) =>
-			document.documentElement.style.setProperty("--lh-zoom", String(factor));
-		const off = window.lh?.onZoom?.(setZoomVar);
-		void window.lh?.getZoom?.().then(setZoomVar);
+			document.documentElement.style.setProperty("--galileo-zoom", String(factor));
+		const off = window.galileo?.onZoom?.(setZoomVar);
+		void window.galileo?.getZoom?.().then(setZoomVar);
 
 		const stored = localStorage.getItem(STORAGE_KEY);
 		// Default: open (first run introduces the sidebar).
@@ -193,7 +193,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 		if (narrow && !open) {
 			localStorage.setItem(STORAGE_KEY, "0");
 			setOpen(true);
-			window.lh?.expandWindow();
+			window.galileo?.expandWindow();
 			return;
 		}
 		setOpen((v) => {
@@ -205,8 +205,8 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 	// ⌘B: the global shortcut dispatches kbdEventForAction("toggle-sidebar")
 	// and the context answers on exactly that name — the shared spelling
 	// is the fix for the interlude bug (the listener sat on the pre-
-	// convention name "lh:toggle-sidebar" while the dispatcher sent
-	// "lh:kbd-toggle-sidebar", so ⌘B silently did nothing; owner
+	// convention name "galileo:toggle-sidebar" while the dispatcher sent
+	// "galileo:kbd-toggle-sidebar", so ⌘B silently did nothing; owner
 	// 2026-09-25).
 	useEffect(() => {
 		const event = kbdEventForAction("toggle-sidebar");
@@ -224,7 +224,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 }
 
 const sidebarToggleFootprint = (open: boolean) => cn("sidebar-motion h-9 shrink-0 duration-200",
-	open ? "w-0 -mr-3" : "w-9 mr-0 lh-closed-toggle");
+	open ? "w-0 -mr-3" : "w-9 mr-0 galileo-closed-toggle");
 
 /** Reserve the toggle's animated width and native traffic-light gutter
  * in a separate paint layer without adding a second control or drag mask. */
@@ -248,7 +248,7 @@ export function SidebarToggleSpacer() {
 export function SidebarToggle() {
 	const { open, toggle } = useSidebar();
 	return (
-		<span className={cn(sidebarToggleFootprint(open), "lh-no-drag relative flex overflow-hidden")}>
+		<span className={cn(sidebarToggleFootprint(open), "galileo-no-drag relative flex overflow-hidden")}>
 			<Hint label="Open sidebar" action="toggle-sidebar">
 			<Button
 				variant="ghost"
@@ -437,7 +437,7 @@ export function RenameRow({ chat, onCommit, onCancel, depth = 0, compact = false
 					}}
 					aria-label="Rename session"
 					data-testid="session-rename-input"
-					className={cn("w-full min-w-0 truncate border-0 border-b border-border bg-transparent px-0 text-foreground outline-none", compact ? sidebarNameFont(true) : "lh-input")}
+					className={cn("w-full min-w-0 truncate border-0 border-b border-border bg-transparent px-0 text-foreground outline-none", compact ? sidebarNameFont(true) : "galileo-input")}
 				/>
 				{!compact && <span className="block truncate text-xs text-muted-foreground">{sessionMeta(chat)}</span>}
 			</span>
@@ -450,7 +450,7 @@ export function RenameRow({ chat, onCommit, onCancel, depth = 0, compact = false
  *  C3) / All — a client-side filter over the same snapshot, persisted in
  *  localStorage, defaulting to All. */
 export type SessionKindFilter = SessionFilter;
-const KIND_FILTER_KEY = "lh:session-kind-filter";
+const KIND_FILTER_KEY = "galileo:session-kind-filter";
 
 function SessionsSidebar() {
 	const { appearance: { compactSessionList } } = useAppearance();
@@ -541,19 +541,19 @@ function SessionsSidebar() {
 	}, []);
 
 	/* Instant rename propagation (2026-09-17): the chat header's rename
-	   commits dispatch lh:chat-renamed; patch the snapshot in place instead
+	   commits dispatch galileo:chat-renamed; patch the snapshot in place instead
 	   of waiting for the 2.5s poll. */
 	useEffect(() => {
 		const onRenamed = (e: Event) => {
 			const { id, title } = (e as CustomEvent<{ id: string; title: string }>).detail;
 			setChats((prev) => (prev ? prev.map((c) => (c.id === id ? { ...c, title } : c)) : prev));
 		};
-		window.addEventListener("lh:chat-renamed", onRenamed);
-		return () => window.removeEventListener("lh:chat-renamed", onRenamed);
+		window.addEventListener("galileo:chat-renamed", onRenamed);
+		return () => window.removeEventListener("galileo:chat-renamed", onRenamed);
 	}, []);
 
 	/* INSTANT TURN-STATE (owner, sidebar round 2026-10-02): the open
-	   session broadcasts lh:turn-state the instant its turn starts
+	   session broadcasts galileo:turn-state the instant its turn starts
 	   (submitted — the optimistic machine's own flip) and at settle —
 	   busy mirrors the server's own definition (isTurnRunning), so the
 	   patch is exact: spinner up the moment the action happens, cleared
@@ -578,8 +578,8 @@ function SessionsSidebar() {
 			setChats((prev) => (prev ? prev.map((c) => (c.id === id ? { ...c, busy: false } : c)) : prev));
 			void refresh(); // settle: the server snapshot is now truthful — land it now
 		};
-		window.addEventListener("lh:turn-state", onTurnState);
-		return () => window.removeEventListener("lh:turn-state", onTurnState);
+		window.addEventListener("galileo:turn-state", onTurnState);
+		return () => window.removeEventListener("galileo:turn-state", onTurnState);
 	}, [refresh]);
 
 	/* PUSH (architecture S6, 2026-10-02): the 2.5s poll is RETIRED — the
@@ -588,8 +588,8 @@ function SessionsSidebar() {
 	   writes), and turn-started/turn-settled for EVERY chat (unfiltered:
 	   any chat's turn flips busy/order/phase in this list). Announced
 	   fetches ride the 250ms trailing debounce (the S4/S5 law); resync
-	   (reconnect / dev-restart) is immediate. lh:turn-state +
-	   lh:chat-renamed stay for same-tab INSTANTS — local beats any
+	   (reconnect / dev-restart) is immediate. galileo:turn-state +
+	   galileo:chat-renamed stay for same-tab INSTANTS — local beats any
 	   round-trip. */
 	const refreshRef = useRef(refresh);
 	refreshRef.current = refresh;
@@ -656,7 +656,7 @@ function SessionsSidebar() {
 		const onPointerDown = (e: PointerEvent) => {
 			if (!interactions.isElementEligible(document.querySelector<HTMLElement>('[data-testid="session-context-menu"]'))) return;
 			const target = e.target as Node;
-			if (target instanceof Element && target.closest("[data-lh-menu]")) return;
+			if (target instanceof Element && target.closest("[data-galileo-menu]")) return;
 			if (ctxAnchorRef.current?.contains(target)) return;
 			setCtxChatId(null);
 		};
@@ -666,7 +666,7 @@ function SessionsSidebar() {
 
 	// Inline rename (owner ruling, wave 6): the row swaps to a text input;
 	// commit rides the SAME plumbing as the header rename — PUT the title,
-	// then lh:chat-renamed patches every listener (this sidebar's own
+	// then galileo:chat-renamed patches every listener (this sidebar's own
 	// listener patches the snapshot instantly; an open chat header hears
 	// it too). Esc discards; empty commit discards (the header's rules).
 	const commitRename = useCallback(async (id: string, next: string) => {
@@ -680,7 +680,7 @@ function SessionsSidebar() {
 				body: JSON.stringify({ title: t }),
 			});
 			if (!res.ok) throw new Error(`rename failed: ${res.status}`);
-			window.dispatchEvent(new CustomEvent("lh:chat-renamed", { detail: { id, title: t } }));
+			window.dispatchEvent(new CustomEvent("galileo:chat-renamed", { detail: { id, title: t } }));
 		} catch (err) {
 			console.error("rename failed:", err); // keep the old title
 		}
@@ -697,7 +697,7 @@ function SessionsSidebar() {
 			setDeleting(null);
 			setChats((prev) => (prev ? prev.filter((c) => c.id !== id) : prev));
 			if (pathname === `/chat/${id}`) router.push("/");
-			window.dispatchEvent(new CustomEvent("lh:graph-revision", { detail: { revision: graphRevision } }));
+			window.dispatchEvent(new CustomEvent("galileo:graph-revision", { detail: { revision: graphRevision } }));
 		},
 		[pathname, router],
 	);
@@ -710,8 +710,8 @@ function SessionsSidebar() {
 			// slide-in doesn't gate the keystroke.
 			requestAnimationFrame(() => { if (isInteractionScopeEligible(searchRef.current, interactions)) searchRef.current?.focus(); });
 		};
-		window.addEventListener("lh:kbd-sessions-search", onFocusSearch);
-		return () => window.removeEventListener("lh:kbd-sessions-search", onFocusSearch);
+		window.addEventListener("galileo:kbd-sessions-search", onFocusSearch);
+		return () => window.removeEventListener("galileo:kbd-sessions-search", onFocusSearch);
 	}, [open, toggle, interactions]);
 
 	// Keep the kbd-selected row in view.
@@ -747,7 +747,7 @@ function SessionsSidebar() {
 		const onPointerDown = (e: PointerEvent) => {
 			if (!interactions.isElementEligible(document.querySelector<HTMLElement>('[data-testid="folder-context-menu"]'))) return;
 			const target = e.target as Node;
-			if (target instanceof Element && target.closest("[data-lh-menu]")) return;
+			if (target instanceof Element && target.closest("[data-galileo-menu]")) return;
 			if (folderAnchorRef.current?.contains(target)) return;
 			setCtxFolderId(null);
 		};
@@ -763,7 +763,7 @@ function SessionsSidebar() {
 		setChats((prev) => (prev ? prev.filter((c) => !gone.has(c.id)) : prev));
 		const openId = pathname.startsWith("/chat/") ? pathname.slice("/chat/".length) : null;
 		if (openId !== null && gone.has(openId)) router.push("/");
-		window.dispatchEvent(new CustomEvent("lh:graph-revision", { detail: { revision: graphRevision } }));
+		window.dispatchEvent(new CustomEvent("galileo:graph-revision", { detail: { revision: graphRevision } }));
 	}, [pathname, router]);
 	// The folder Delete (owner, 2026-11-18): the folder, its subfolders and
 	// every session inside go — practice sessions hidden by the type filter
@@ -869,7 +869,7 @@ function SessionsSidebar() {
 
 	return (
 		<aside
-			data-lh-panel="sidebar"
+			data-galileo-panel="sidebar"
 			className={cn("sidebar-motion relative shrink-0 overflow-hidden duration-200", open ? "w-72" : "w-0")}
 			aria-hidden={!open}
 		>
@@ -877,11 +877,11 @@ function SessionsSidebar() {
 				{/* LH wordmark — the owner's header; close toggle sits at the edge.
 				    Merged chrome (2026-09-17): in Electron this band is the
 				    window's drag surface and starts after the traffic lights
-				    (.lh-lights-gutter); in the browser those classes are inert. */}
-				<div data-lh-sidebar-top="" className="lh-drag lh-lights-gutter flex items-center justify-between px-4 py-3">
+				    (.galileo-lights-gutter); in the browser those classes are inert. */}
+				<div data-galileo-sidebar-top="" className="galileo-drag galileo-lights-gutter flex items-center justify-between px-4 py-3">
 					{/* The owner's mark (2026-09-17) replaces the "LH" text — still the
 					    home link, still vertically centered by the band's items-center.
-					    The 92px .lh-lights-gutter keeps it clear of the traffic lights
+					    The 92px .galileo-lights-gutter keeps it clear of the traffic lights
 					    with the lights' own edge-inset as the gap. */}
 					{/* Hover mirrors the ghost toggle buttons (owner ask, 2026-09-17):
 					    same size-9 chip geometry, same hover:bg-accent treatment. */}
@@ -897,9 +897,9 @@ function SessionsSidebar() {
 						<Link
 							to="/"
 							aria-label="Home"
-							className="lh-no-drag flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
+							className="galileo-no-drag flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
 						>
-							<LhMark className="size-6" />
+							<GalileoMark className="size-6" />
 						</Link>
 					</Hint>
 					<Hint label="Close sidebar" action="toggle-sidebar">
@@ -908,7 +908,7 @@ function SessionsSidebar() {
 							size="icon"
 							aria-label="Close sidebar"
 							onClick={toggle}
-							className="lh-no-drag"
+							className="galileo-no-drag"
 						>
 							<PanelLeftCloseIcon className="size-4" />
 						</Button>

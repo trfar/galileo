@@ -6,7 +6,7 @@ export function activate(ctx) {
       const input = container.ownerDocument.createElement("textarea");
       input.setAttribute("aria-label", "Your teach-back");
       input.placeholder = "Explain it in one sentence…";
-      input.className = "lh-notebook-answer";
+      input.className = "galileo-notebook-answer";
       input.maxLength = 600;
       container.append(input);
       const publish = () => props.onChange(input.value.trim()
@@ -31,7 +31,7 @@ export function activate(ctx) {
     recordKind: "notebook",
     mount(container, signal) {
       const root = container.ownerDocument.createElement("section");
-      root.className = "lh-notebook-view";
+      root.className = "galileo-notebook-view";
       container.append(root);
       function add(parent, tag, text) {
         const element = root.ownerDocument.createElement(tag);

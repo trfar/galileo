@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 export const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 /**
- * THE data-location seam (the Electron contract, 2026-09-17): LH_DATA_DIR
+ * THE data-location seam (the Electron contract, 2026-09-17): GALILEO_DATA_DIR
  * relocates every MUTABLE record — chat sessions, graph ledgers, the
  * embedding model cache — when set. The desktop shell points it at
  * userData so nothing is written inside the read-only .app bundle
@@ -17,8 +17,8 @@ export const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // Mutable runtime paths are not deployment assets. Turbopack analyzes each
 // path-producing call independently, so derived paths need their own opt-out.
 // Keep ROOT/teacherPrompt traceable: read-only shipped assets still belong.
-const DATA_ROOT = process.env.LH_DATA_DIR
-	? path.resolve(/* turbopackIgnore: true */ process.env.LH_DATA_DIR)
+const DATA_ROOT = process.env.GALILEO_DATA_DIR
+	? path.resolve(/* turbopackIgnore: true */ process.env.GALILEO_DATA_DIR)
 	: path.join(/* turbopackIgnore: true */ ROOT, "data");
 
 export const PATHS = {
@@ -147,7 +147,7 @@ export const DICTATION_MODELS_DIR = path.join(/* turbopackIgnore: true */ DATA_R
  * THE AUTH/KEY STORE (auth-keys wave, 2026-09-19): BYOK provider keys in a
  * flat {VAR: value} JSON map — the SAME file the Electron app has always
  * hand-edited (owner decision: option A, zero migration). Desktop main.cjs
- * passes LH_AUTH_FILE pointing at userData/auth.json (mode 0600); in dev
+ * passes GALILEO_AUTH_FILE pointing at userData/auth.json (mode 0600); in dev
  * (no Electron) the default is the repo-root auth.json (gitignored, same
  * pattern as .env.local — a worktree may symlink it to the master copy).
  * The SERVER reads/writes this file directly at call time (no restart to
@@ -157,6 +157,6 @@ export const DICTATION_MODELS_DIR = path.join(/* turbopackIgnore: true */ DATA_R
  * re-read from disk on every API access. Secrets NEVER go in settings.json
  * — this file keeps that role, alongside .env.local.
  */
-export const AUTH_FILE = process.env.LH_AUTH_FILE
-	? path.resolve(/* turbopackIgnore: true */ process.env.LH_AUTH_FILE)
+export const AUTH_FILE = process.env.GALILEO_AUTH_FILE
+	? path.resolve(/* turbopackIgnore: true */ process.env.GALILEO_AUTH_FILE)
 	: path.join(/* turbopackIgnore: true */ ROOT, "auth.json");

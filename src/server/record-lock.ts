@@ -3,12 +3,12 @@ import type { PluginStorageAuthority } from "../store/plugin-storage.ts";
 
 /** Process-wide FIFO for writes to one plugin record kind. Extraction batches
  * and deletion hooks share this queue even across Next route modules. */
-interface RecordLocks { __lhRecordWriteLocks?: Map<string, Promise<void>> }
+interface RecordLocks { __galileoRecordWriteLocks?: Map<string, Promise<void>> }
 
 export async function withRecordLock<T>(recordKindId: string, signal: AbortSignal, write: () => Promise<T>): Promise<T> {
 	signal.throwIfAborted();
 	const g = globalThis as typeof globalThis & RecordLocks;
-	const locks = (g.__lhRecordWriteLocks ??= new Map());
+	const locks = (g.__galileoRecordWriteLocks ??= new Map());
 	const previous = locks.get(recordKindId) ?? Promise.resolve();
 	const slot = Promise.withResolvers<void>();
 	const tail = previous.then(() => slot.promise);
@@ -43,10 +43,10 @@ interface RecordHookAuthority extends PluginStorageAuthority {
 	readonly extractOwnerSignal?: AbortSignal;
 }
 interface RecordHookScope { active: boolean; authority: RecordHookAuthority; extractLifetime?: AbortController }
-interface RecordHooks { __lhRecordHookScope?: AsyncLocalStorage<RecordHookScope> }
+interface RecordHooks { __galileoRecordHookScope?: AsyncLocalStorage<RecordHookScope> }
 function hookScope(): AsyncLocalStorage<RecordHookScope> {
 	const g = globalThis as typeof globalThis & RecordHooks;
-	return (g.__lhRecordHookScope ??= new AsyncLocalStorage());
+	return (g.__galileoRecordHookScope ??= new AsyncLocalStorage());
 }
 export async function runRecordHook<T>(authority: RecordHookAuthority, hook: (signal: AbortSignal) => T | Promise<T>): Promise<Awaited<T>> {
 	const state = { active: true, authority, extractLifetime: authority.extractOwnerSignal && new AbortController() };

@@ -1,5 +1,5 @@
 /** Selected practice wire shapes. Only host settlement can publish a pose or close. */
-import type { LhMessage } from "./native-messages.ts";
+import type { GalileoMessage } from "./native-messages.ts";
 import { copyImmutableData } from "./immutable-data.ts";
 import { checkPluginSchema } from "./plugin-validation.ts";
 import { samePluginQuestionOccurrence, type PluginQuestionOccurrence } from "./plugin-questions.ts";
@@ -29,10 +29,10 @@ export interface SelectedPracticeAttempt {
 }
 
 /** No ordinary same-name or lookalike result can publish a conclusion. */
-export function selectedPracticeCloseForCall(messages: readonly LhMessage[], ownerIndex: number, occurrence: PluginQuestionOccurrence,
+export function selectedPracticeCloseForCall(messages: readonly GalileoMessage[], ownerIndex: number, occurrence: PluginQuestionOccurrence,
   pose: SelectedPracticePoseAck, attempts: readonly SelectedPracticeAttempt[]) {
   const resolved = practiceResultOccurrence(messages, ownerIndex, occurrence);
-  const close = resolved?.message.lhPracticeClose;
+  const close = resolved?.message.galileoPracticeClose;
   const { snapshot, occurrence: problem } = pose;
   if (!close || close.protocolVersion !== 1 || close.problemId !== snapshot.problemId || !close.problem || !close.occurrence ||
     !samePluginQuestionOccurrence(close.problem, problem) || !samePluginQuestionOccurrence(close.occurrence, occurrence) ||
@@ -47,9 +47,9 @@ export function selectedPracticeCloseForCall(messages: readonly LhMessage[], own
   return { close: canonical, resultMessageIndex: resolved.index };
 }
 
-export function selectedPracticeAttemptOf(message: LhMessage, messageIndex: number, pose: SelectedPracticePoseAck): SelectedPracticeAttempt | null {
-  if (message.role !== "custom" || message.customType !== "plugin-problem-submission" || !message.id || !message.lhPracticeAttempt ||
-    !samePluginQuestionOccurrence(message.lhPracticeAttempt, pose.occurrence)) return null;
+export function selectedPracticeAttemptOf(message: GalileoMessage, messageIndex: number, pose: SelectedPracticePoseAck): SelectedPracticeAttempt | null {
+  if (message.role !== "custom" || message.customType !== "plugin-problem-submission" || !message.id || !message.galileoPracticeAttempt ||
+    !samePluginQuestionOccurrence(message.galileoPracticeAttempt, pose.occurrence)) return null;
   const submission = readPluginProblemSubmission(message.details);
   const snapshot = pose.snapshot;
   return submission?.problemId === snapshot.problemId && submission.pluginId === snapshot.pluginId && submission.typeId === snapshot.typeId &&

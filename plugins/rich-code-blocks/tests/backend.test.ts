@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { PluginBackendContext } from "learnharness-plugin-api";
+import type { PluginBackendContext } from "galileo-plugin-api";
 import { activate } from "../src/backend.ts";
 import { DEFAULT_SETTINGS, FAMILIES, INSTRUCTIONS, parseSettings } from "../src/contract.ts";
 
@@ -22,7 +22,7 @@ function fixture(directory: string) {
 }
 
 test("all-off startup is nonwriting; only accepted toggles contribute exact prober/teacher/practice prompts and survive restart", () => {
-  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "lh-rich-backend-"));
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "galileo-rich-backend-"));
   const directory = path.join(temporary, "data");
   try {
     const host = fixture(directory);
@@ -60,7 +60,7 @@ test("all-off startup is nonwriting; only accepted toggles contribute exact prob
 });
 
 for (const inkColor of [undefined, "white", "black"]) test(`legacy ${inkColor ?? "absent"} ink is ignored without startup writes; real saves drop it and preserve families`, () => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lh-rich-theme-"));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "galileo-rich-theme-"));
   try {
     const file = path.join(directory, "settings.json");
     const canonical = { ...DEFAULT_SETTINGS, revision: 4, technicalDiagrams: true };
@@ -88,7 +88,7 @@ for (const inkColor of [undefined, "white", "black"]) test(`legacy ${inkColor ??
 });
 
 test("malformed/newer settings are refused without overwriting; failed atomic save publishes no accepted state", () => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lh-rich-invalid-"));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "galileo-rich-invalid-"));
   try {
     const file = path.join(directory, "settings.json");
     for (const original of ['{"version":2}', '{broken', JSON.stringify({ ...DEFAULT_SETTINGS, chemicalStructures: 1 })]) {

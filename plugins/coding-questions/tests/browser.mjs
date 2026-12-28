@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const built = path.join(root, "dist");
 const chrome = process.env.CHROME_PATH ?? ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find(file => fs.existsSync(file));
 if (!chrome) throw new Error("Set CHROME_PATH to a local Chrome/Chromium executable.");
-const evidence = fs.mkdtempSync(path.join(os.tmpdir(), "lh-coding-browser-"));
+const evidence = fs.mkdtempSync(path.join(os.tmpdir(), "galileo-coding-browser-"));
 const html = `<!doctype html><html><head><link rel="stylesheet" href="/styles.css"><style>:root{--font-ui:ui-monospace,SFMono-Regular,monospace;--foreground:#e6e6e6;--muted-foreground:#8d8d8d}body{margin:30px;background:#141414;color:var(--foreground);font-family:var(--font-ui)}#editor,#answered-card{max-width:800px;margin-bottom:20px}#answered-heading,.practice-heading{display:flex;align-items:center;gap:8px;font-size:11px;margin-bottom:8px}#answered-header{display:inline-flex}#thinking{margin-top:8px;border-left:2px solid #434343;padding-left:14px;font-size:11px}#native-why{margin-top:8px}.native-why{padding:0;border:0;background:transparent;font-family:inherit;font-size:11px;line-height:1.4;font-weight:500;color:var(--muted-foreground);transition:color 150ms}.native-why:hover{color:var(--foreground)}</style></head><body><div id="editor"></div><section id="answered-card"><div id="answered-heading"><span>Coding question</span><span id="answered-header"></span></div><div id="answered"></div><div id="thinking">YOUR THINKING</div><div id="answered-footer"></div></section><div id="practice-history"></div><div id="native-why"><button class="native-why">Why</button></div><script type="module">
 import {activate} from '/main.js';
 let renderer,problemRenderer,formatGradingBadge,formatProcessingBadge,activeBadges=0,activeMarkdown=0,activeQuestions=0;
@@ -27,8 +27,8 @@ const ui={mountBadge(container,props,{signal}){
  if(signal.aborted)dispose();else signal.addEventListener('abort',dispose,{once:true});
  return {update,dispose};
 },mountMarkdown(container,props,{signal}){
- const isQuestion=container.classList.contains('lh-coding-prompt');
- const node=document.createElement('div');node.className='lh-prose';node.dataset.fixtureMarkdown='';let disposed=false;
+ const isQuestion=container.classList.contains('galileo-coding-prompt');
+ const node=document.createElement('div');node.className='galileo-prose';node.dataset.fixtureMarkdown='';let disposed=false;
  if(isQuestion)activeQuestions++;else activeMarkdown++;
  (isQuestion?window.questionMounts:window.markdownMounts).push(props.text);
  const update=next=>{node.textContent=next.text};update(props);container.append(node);
@@ -162,7 +162,7 @@ try {
       const h = window.host, face = new FontFace('WidthFixture', `url(${fontPath})`);
       document.fonts.add(face);
       h.mount({language:'unknown-source', starterCode:'x\t'.repeat(60)});
-      const frame = document.querySelector('#editor .lh-coding-question');
+      const frame = document.querySelector('#editor .galileo-coding-question');
       frame.style.setProperty('--font-mono', 'WidthFixture');
       void face.load();
       let settled = false;
@@ -204,7 +204,7 @@ try {
       const preferredWidth = () => h.handle.getPreferredContentWidth?.();
       mount(starterCode);
       const width = await preferredWidth();
-      const frame = document.querySelector('#editor .lh-coding-question');
+      const frame = document.querySelector('#editor .galileo-coding-question');
       const line = frame.querySelector('.cm-line'), gutter = frame.querySelector('.cm-gutters');
       const text = document.createRange(); text.selectNodeContents(line);
       const css = getComputedStyle(line);
@@ -325,15 +325,15 @@ try {
   await page.waitForFunction(() => document.querySelector('#answered [role="status"]').textContent === "");
   assert.equal(await page.$$eval('#answered [contenteditable="true"]',nodes=>nodes.length),0);
   assert.equal(await page.$$eval('#answered .cm-line',nodes=>nodes.map(node=>node.textContent).join('\n')),savedCode);
-  assert.equal(await page.$eval('#answered > .lh-coding-prompt',node=>node.textContent),savedQuestion,'Historical answers display the original saved question, not just the code');
+  assert.equal(await page.$eval('#answered > .galileo-coding-prompt',node=>node.textContent),savedQuestion,'Historical answers display the original saved question, not just the code');
   assert.equal(await page.evaluate(()=>window.questionMounts.at(-1)),savedQuestion,'Prompt goes unchanged to public host Markdown');
   assert.equal(await page.evaluate(()=>window.activeQuestionCount),1);
   await page.screenshot({path:path.join(evidence,'editor-and-saved-answer.png')});
-  assert.equal(await page.$$eval('#answered-card .lh-coding-test-result',nodes=>nodes.length),0,'Historical ungraded answers have no invented result');
+  assert.equal(await page.$$eval('#answered-card .galileo-coding-test-result',nodes=>nodes.length),0,'Historical ungraded answers have no invented result');
   const passResult={status:'passed',exitCode:0,stdout:'<script>literal output</script>  \n',stderr:'',stdoutTruncated:false,stderrTruncated:false};
   for(const [grading,label,color] of [
-    [{result:passResult},'Tests passed','var(--lh-success)'],
-    [{result:{...passResult,status:'failed',exitCode:1,stderr:'Assertion failed',stdoutTruncated:true,stderrTruncated:true}},'Tests failed','var(--lh-error)'],
+    [{result:passResult},'Tests passed','var(--galileo-success)'],
+    [{result:{...passResult,status:'failed',exitCode:1,stderr:'Assertion failed',stdoutTruncated:true,stderrTruncated:true}},'Tests failed','var(--galileo-error)'],
     [{result:{...passResult,status:'error',exitCode:null,message:'Missing installed runtime'}},'Could not run tests',''],
     [{error:'Grading callback failed'},'Could not run tests',''],
     [{result:false},'Could not run tests',''],
@@ -345,27 +345,27 @@ try {
     const aligned=await page.$eval('#answered-heading',node=>{const label=node.firstElementChild.getBoundingClientRect(),badge=node.querySelector('[data-fixture-badge]').getBoundingClientRect();return {labelTop:label.top,labelBottom:label.bottom,badgeTop:badge.top,badgeBottom:badge.bottom,badgeLeft:badge.left,labelRight:label.right}});
     assert.ok(Math.abs((aligned.labelTop+aligned.labelBottom)-(aligned.badgeTop+aligned.badgeBottom))<1,'Badge shares the heading row');
     assert.ok(aligned.badgeLeft>=aligned.labelRight,'Badge follows the heading');
-    assert.equal(await page.$eval('#answered-footer .lh-coding-test-output > button',node=>node.getAttribute('aria-expanded')),'false');
-    assert.equal(await page.$eval('#answered',node=>node.firstElementChild.className),'lh-coding-prompt','The original question precedes submitted code');
-    assert.equal(await page.$eval('#answered > .lh-coding-prompt',node=>node.textContent),savedQuestion);
+    assert.equal(await page.$eval('#answered-footer .galileo-coding-test-output > button',node=>node.getAttribute('aria-expanded')),'false');
+    assert.equal(await page.$eval('#answered',node=>node.firstElementChild.className),'galileo-coding-prompt','The original question precedes submitted code');
+    assert.equal(await page.$eval('#answered > .galileo-coding-prompt',node=>node.textContent),savedQuestion);
     assert.equal(await page.evaluate(()=>window.activeQuestionCount),1,'Replacing a saved answer disposes the previous question widget');
     assert.equal(await page.$$eval('#answered-card script',nodes=>nodes.length),0,'Process output is never interpreted as HTML');
-    assert.equal(await page.$$eval('#answered .lh-coding-test-result',nodes=>nodes.length),0,'Test output uses the footer below thinking, not the answer body');
-    const toggle='#answered-footer .lh-coding-test-output > button';
+    assert.equal(await page.$$eval('#answered .galileo-coding-test-result',nodes=>nodes.length),0,'Test output uses the footer below thinking, not the answer body');
+    const toggle='#answered-footer .galileo-coding-test-output > button';
     await page.mouse.move(0,0);
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#answered-footer .lh-coding-test-output > button')).color==='rgb(141, 141, 141)');
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#answered-footer .galileo-coding-test-output > button')).color==='rgb(141, 141, 141)');
     const typography=await page.$eval(toggle,node=>{const properties=['fontFamily','fontSize','lineHeight','fontWeight','letterSpacing','textTransform','color','backgroundColor','paddingTop','paddingLeft'];return Object.fromEntries(properties.map(key=>[key,getComputedStyle(node)[key]]))});
     const why=await page.$eval('.native-why',node=>Object.fromEntries(['fontFamily','fontSize','lineHeight','fontWeight','letterSpacing','textTransform','color','backgroundColor','paddingTop','paddingLeft'].map(key=>[key,getComputedStyle(node)[key]])));
     assert.deepEqual(typography,why,'Test output uses the native Why control typography, not custom row styling');
-    assert.equal(await page.$$eval('#answered-card .lh-coding-disclosure svg',nodes=>nodes.length),0,'No chevrons');
+    assert.equal(await page.$$eval('#answered-card .galileo-coding-disclosure svg',nodes=>nodes.length),0,'No chevrons');
     const width=await page.$eval(toggle,node=>({button:node.getBoundingClientRect().width,row:node.parentElement.getBoundingClientRect().width}));
     assert.ok(width.button<width.row/2,'Control hugs its text instead of filling the row');
     await page.hover(toggle);
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#answered-footer .lh-coding-test-output > button')).color==='rgb(230, 230, 230)');
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#answered-footer .galileo-coding-test-output > button')).color==='rgb(230, 230, 230)');
     assert.equal(await page.$eval(toggle,node=>getComputedStyle(node).backgroundColor),'rgba(0, 0, 0, 0)','Only text highlights');
     const row=await page.$eval(toggle,node=>{const r=node.parentElement.getBoundingClientRect();return{x:r.right-4,y:r.top+8}});
     await page.mouse.move(row.x,row.y);
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#answered-footer .lh-coding-test-output > button')).color==='rgb(141, 141, 141)');
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#answered-footer .galileo-coding-test-output > button')).color==='rgb(141, 141, 141)');
     await page.locator(toggle).click();
     assert.equal(await page.$eval(toggle,node=>node.textContent),'Hide test output');
     await page.focus(toggle);
@@ -378,7 +378,7 @@ try {
     const framed=await page.$eval('#answered-card',node=>{
       const keys=['backgroundColor','borderTopColor','borderTopWidth','borderRadius'];
       const style=element=>Object.fromEntries(keys.map(key=>[key,getComputedStyle(element)[key]]));
-      return {answer:style(node.querySelector('#answered > .lh-coding-question')),outputs:[...node.querySelectorAll('.lh-coding-disclosure__body > .lh-coding-question')].map(style),labels:[...node.querySelectorAll('.lh-coding-disclosure__body .lh-coding-question__header')].map(element=>element.textContent),codeEditors:node.querySelectorAll('.lh-coding-disclosure__body .cm-editor').length};
+      return {answer:style(node.querySelector('#answered > .galileo-coding-question')),outputs:[...node.querySelectorAll('.galileo-coding-disclosure__body > .galileo-coding-question')].map(style),labels:[...node.querySelectorAll('.galileo-coding-disclosure__body .galileo-coding-question__header')].map(element=>element.textContent),codeEditors:node.querySelectorAll('.galileo-coding-disclosure__body .cm-editor').length};
     });
     const expectedLabels=grading.result&&typeof grading.result==='object'?[...(grading.result.stdout!==''?['Stdout']:[]),...(grading.result.stderr!==''?['Stderr']:[])]:[];
     assert.deepEqual(framed.outputs,expectedLabels.map(()=>framed.answer),'Nonempty streams reuse the code-block frame styling');
@@ -389,21 +389,21 @@ try {
       const fonts=await page.$eval('#answered-card',node=>{const keys=['fontFamily','fontSize','lineHeight'];const css=element=>Object.fromEntries(keys.map(key=>[key,getComputedStyle(element)[key]]));return{code:css(node.querySelector('.cm-scroller')),output:css(node.querySelector('pre'))}});
       assert.deepEqual(fonts.output,fonts.code,'Console output matches the submitted code typography');
       if(grading.result.stdoutTruncated) {
-        assert.ok(await page.$eval('#answered-footer .lh-coding-test-output',node=>node.textContent.includes('Stdout truncated at 64 KiB.')&&node.textContent.includes('Stderr truncated at 64 KiB.')));
+        assert.ok(await page.$eval('#answered-footer .galileo-coding-test-output',node=>node.textContent.includes('Stdout truncated at 64 KiB.')&&node.textContent.includes('Stderr truncated at 64 KiB.')));
         await page.screenshot({path:path.join(evidence,'failed-tests-and-output.png')});
       }
     } else {
-      assert.ok(await page.$eval('#answered-footer .lh-coding-test-output',node=>node.textContent.includes('Grading callback failed')||node.textContent.includes('Saved test result is unavailable.')));
+      assert.ok(await page.$eval('#answered-footer .galileo-coding-test-output',node=>node.textContent.includes('Grading callback failed')||node.textContent.includes('Saved test result is unavailable.')));
     }
     assert.equal(await page.evaluate(()=>window.activeBadgeCount),1);
   }
   await page.evaluate(({savedCode,passResult})=>window.host.showAnswered(savedCode,'JavaScript',{result:{...passResult,stdout:'captured line\n'.repeat(3000)}}),{savedCode,passResult});
-  await page.locator('#answered-footer .lh-coding-test-output > button').click();
+  await page.locator('#answered-footer .galileo-coding-test-output > button').click();
   const outputSize=await page.$eval('#answered-footer pre',node=>({maxHeight:parseFloat(getComputedStyle(node).maxHeight),rootFont:parseFloat(getComputedStyle(document.documentElement).fontSize),scrollHeight:node.scrollHeight,clientHeight:node.clientHeight}));
   assert.equal(outputSize.maxHeight,16*outputSize.rootFont,'Keep the 16rem output height cap');
   assert.ok(outputSize.scrollHeight>outputSize.clientHeight,'Large output scrolls inside its code frame');
   await page.evaluate(({savedCode,passResult})=>window.host.showAnswered(savedCode,'JavaScript',{result:passResult},false,undefined,false),{savedCode,passResult});
-  assert.equal(await page.$$eval('#answered-header .lh-coding-test-result__badge',nodes=>nodes.length),0);
+  assert.equal(await page.$$eval('#answered-header .galileo-coding-test-result__badge',nodes=>nodes.length),0);
   assert.equal(await page.$$eval('#answered [data-fixture-badge]',nodes=>nodes.length),1,'Older hosts without a header slot keep the body fallback');
   await page.evaluate(({savedCode,passResult})=>{
     const sentinel=document.createElement('i');sentinel.textContent='host-owned sentinel';document.querySelector('#answered-header').append(sentinel);
@@ -417,27 +417,27 @@ try {
 
   const emptyResult={...passResult,stdout:'',stderr:''};
   await page.evaluate(({savedCode,emptyResult})=>window.host.showAnswered(savedCode,'JavaScript',{result:emptyResult}),{savedCode,emptyResult});
-  assert.equal(await page.$$eval('#answered-card .lh-coding-test-output',nodes=>nodes.length),0,'Silent runs have no empty Test output control');
+  assert.equal(await page.$$eval('#answered-card .galileo-coding-test-output',nodes=>nodes.length),0,'Silent runs have no empty Test output control');
   assert.equal(await page.$eval('#answered-header',node=>node.textContent),'Tests passed','A silent run still retains its badge');
   for(const stdout of [' \t\n','']) {
     await page.evaluate(({savedCode,emptyResult,stdout})=>window.host.showAnswered(savedCode,'JavaScript',{result:{...emptyResult,stdout,stdoutTruncated:stdout===''}}),{savedCode,emptyResult,stdout});
-    await page.locator('#answered-footer .lh-coding-test-output > button').click();
+    await page.locator('#answered-footer .galileo-coding-test-output > button').click();
     assert.deepEqual(await page.$$eval('#answered-footer pre',nodes=>nodes.map(node=>node.textContent)),stdout===''?[]:[stdout],'Preserve whitespace-only output and omit empty boxes');
-    if(stdout==='')assert.match(await page.$eval('#answered-footer .lh-coding-test-output',node=>node.textContent),/Stdout truncated at 64 KiB/);
+    if(stdout==='')assert.match(await page.$eval('#answered-footer .galileo-coding-test-output',node=>node.textContent),/Stdout truncated at 64 KiB/);
   }
 
   const modelSolution='  ```javascript\nfunction example() { return 42; }\n```\n\n**Why:** return the requested value. <script>literal model text</script>  \n';
   await page.evaluate(modelSolution=>window.host.mount({language:'javascript',starterCode:'function example() {}',modelSolution}),modelSolution);
-  assert.equal(await page.$$eval('#editor .lh-coding-model-solution',nodes=>nodes.length),0,'Pending questions never reveal their model solution');
+  assert.equal(await page.$$eval('#editor .galileo-coding-model-solution',nodes=>nodes.length),0,'Pending questions never reveal their model solution');
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),0);
   await page.evaluate(({savedCode,passResult,modelSolution})=>window.host.showAnswered(savedCode,'JavaScript',{result:passResult},true,modelSolution),{savedCode,passResult,modelSolution});
-  const solution='#answered-footer .lh-coding-model-solution > button';
+  const solution='#answered-footer .galileo-coding-model-solution > button';
   assert.equal(await page.$eval(solution,node=>node.textContent),'Model solution');
   assert.equal(await page.$eval(solution,node=>node.getAttribute('aria-expanded')),'false');
-  assert.equal(await page.$$eval('#answered .lh-coding-model-solution',nodes=>nodes.length),0,'Model solution uses the supplied footer, not the answer body');
+  assert.equal(await page.$$eval('#answered .galileo-coding-model-solution',nodes=>nodes.length),0,'Model solution uses the supplied footer, not the answer body');
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),0,'Collapsed model solution mounts no Markdown widget');
   const order=await page.evaluate(()=>{
-    const question=document.querySelector('#answered > .lh-coding-prompt'),code=document.querySelector('#answered > .lh-coding-question'),output=document.querySelector('#answered-footer .lh-coding-test-output'),thinking=document.querySelector('#thinking'),model=document.querySelector('#answered-footer .lh-coding-model-solution');
+    const question=document.querySelector('#answered > .galileo-coding-prompt'),code=document.querySelector('#answered > .galileo-coding-question'),output=document.querySelector('#answered-footer .galileo-coding-test-output'),thinking=document.querySelector('#thinking'),model=document.querySelector('#answered-footer .galileo-coding-model-solution');
     const before=(a,b)=>!!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);
     return[before(question,code),before(code,thinking),before(thinking,output),before(output,model)];
   });
@@ -451,12 +451,12 @@ try {
   assert.equal(await page.$eval(solution,node=>node.textContent),'Hide model solution');
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),1);
   assert.equal(await page.evaluate(()=>window.markdownMounts.at(-1)),modelSolution,'Public Markdown helper receives exact authored text');
-  assert.equal(await page.$eval('#answered-footer .lh-coding-test-output > button',node=>node.getAttribute('aria-expanded')),'false','Solution and output expand independently');
-  await page.locator('#answered-footer .lh-coding-test-output > button').click();
+  assert.equal(await page.$eval('#answered-footer .galileo-coding-test-output > button',node=>node.getAttribute('aria-expanded')),'false','Solution and output expand independently');
+  await page.locator('#answered-footer .galileo-coding-test-output > button').click();
   await page.screenshot({path:path.join(evidence,'quiet-disclosures-expanded.png')});
   await page.focus(solution);await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),0,'Closing disposes the Markdown widget');
-  assert.equal(await page.$eval('#answered-footer .lh-coding-test-output > button',node=>node.getAttribute('aria-expanded')),'true');
+  assert.equal(await page.$eval('#answered-footer .galileo-coding-test-output > button',node=>node.getAttribute('aria-expanded')),'true');
   await page.keyboard.press('Space');
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),1);
   assert.equal(await page.evaluate(()=>window.markdownMounts.at(-1)),modelSolution,'Reopening preserves original solution text');
@@ -468,38 +468,38 @@ try {
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),0,'Abort disposes the independently mounted footer widget');
   assert.equal(await page.evaluate(()=>window.activeBadgeCount),0);
   assert.equal(await page.evaluate(()=>window.activeQuestionCount),0,'Abort disposes the saved question widget');
-  assert.equal(await page.$$eval('#answered .lh-coding-prompt',nodes=>nodes.length),0,'Abort removes the owned question wrapper');
+  assert.equal(await page.$$eval('#answered .galileo-coding-prompt',nodes=>nodes.length),0,'Abort removes the owned question wrapper');
   assert.equal(await page.$eval('#answered-footer',node=>node.textContent),'host footer sentinel','Only owned footer children are removed');
   assert.equal(await page.$eval('#thinking',node=>node.textContent),'YOUR THINKING','Plugin cleanup never touches host thinking');
   await page.evaluate(()=>document.querySelector('#answered-footer').replaceChildren());
 
   await page.evaluate(({savedCode,passResult,modelSolution})=>window.host.showAnswered(savedCode,'JavaScript',{result:passResult},true,modelSolution,false),{savedCode,passResult,modelSolution});
-  assert.equal(await page.$$eval('#answered .lh-coding-model-solution',nodes=>nodes.length),1,'Older hosts retain a readable body fallback');
+  assert.equal(await page.$$eval('#answered .galileo-coding-model-solution',nodes=>nodes.length),1,'Older hosts retain a readable body fallback');
   assert.equal(await page.$eval('#answered-header [data-fixture-badge]',node=>node.textContent),'Tests passed','An older header-only host still receives one legacy badge');
-  await page.locator('#answered .lh-coding-model-solution > button').click();
+  await page.locator('#answered .galileo-coding-model-solution > button').click();
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),1);
   await page.evaluate(()=>window.host.showAnswered('historical code','unbundled-language'));
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),0,'Slot replacement disposes an open solution');
-  assert.equal(await page.$$eval('.lh-coding-model-solution',nodes=>nodes.length),0,'Historical answers have no invented model solution');
+  assert.equal(await page.$$eval('.galileo-coding-model-solution',nodes=>nodes.length),0,'Historical answers have no invented model solution');
   await page.evaluate(({savedCode,passResult,modelSolution})=>window.host.showAnswered(savedCode,'JavaScript',{result:passResult},true,modelSolution,true,true),{savedCode,passResult,modelSolution});
   assert.equal(await page.$eval('#answered-header [data-fixture-host-badge]',node=>node.textContent),'Tests passed');
   assert.equal(await page.$$eval('#answered-card [data-fixture-badge]',nodes=>nodes.length),0,'Do not mount a duplicate manual badge after host acceptance');
-  assert.equal(await page.$$eval('#answered-footer .lh-coding-test-output, #answered-footer .lh-coding-model-solution',nodes=>nodes.length),2,'Host acceptance replaces no footer content');
+  assert.equal(await page.$$eval('#answered-footer .galileo-coding-test-output, #answered-footer .galileo-coding-model-solution',nodes=>nodes.length),2,'Host acceptance replaces no footer content');
   await page.evaluate(()=>window.host.answeredController.abort());
   assert.equal(await page.$$eval('#answered-card [data-fixture-host-badge]',nodes=>nodes.length),0,'Host-owned fixture badge follows the accepted mount lifetime');
   for(const value of [null,'',' \t\n',42]) {
     await page.evaluate(value=>window.host.showAnswered('historical code','unbundled-language',undefined,true,value),value);
-    assert.equal(await page.$$eval('.lh-coding-model-solution',nodes=>nodes.length),0,'Malformed or blank historical solutions are not fabricated');
+    assert.equal(await page.$$eval('.galileo-coding-model-solution',nodes=>nodes.length),0,'Malformed or blank historical solutions are not fabricated');
   }
   await page.evaluate(({savedCode,passResult,modelSolution})=>{window.host.showAnswered(savedCode,'JavaScript',{result:passResult},true,modelSolution);window.abortDuringMarkdownMount=true},{savedCode,passResult,modelSolution});
   await page.locator(solution).click();
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),0,'Abort during a widget mount disposes the just-returned handle');
-  assert.equal(await page.$$eval('.lh-coding-model-solution',nodes=>nodes.length),0);
+  assert.equal(await page.$$eval('.galileo-coding-model-solution',nodes=>nodes.length),0);
   await page.evaluate(()=>{window.abortDuringMarkdownMount=false;window.host.showAnswered('historical code','unbundled-language')});
   assert.equal(await page.evaluate(()=>window.activeQuestionCount),1);
   await page.evaluate(()=>{window.abortDuringMarkdownMount=true;window.host.showAnswered('cancelled code','unbundled-language')});
   assert.equal(await page.evaluate(()=>window.activeQuestionCount),0,'Abort during the question mount disposes the just-returned widget');
-  assert.equal(await page.$$eval('#answered .cm-editor, #answered .lh-coding-prompt',nodes=>nodes.length),0,'An aborted question mount never creates the code view');
+  assert.equal(await page.$$eval('#answered .cm-editor, #answered .galileo-coding-prompt',nodes=>nodes.length),0,'An aborted question mount never creates the code view');
   await page.evaluate(()=>{window.abortDuringMarkdownMount=false;window.host.showAnswered('historical code','unbundled-language')});
 
   for (const language of ['HTML', 'XML', 'JSX']) {
@@ -652,13 +652,13 @@ try {
   assert.equal(await page.$eval('#editor .cm-content',node=>node.contentEditable),'false');
   assert.deepEqual(await state(),{status:'ready',value:wrongCode});
   assert.equal(await page.$eval('#practice-0 .practice-heading',node=>node.textContent),'Coding problemTests failed');
-  assert.equal(await page.$$eval('#practice-0 .lh-coding-model-solution, #practice-0 .lh-coding-prompt',nodes=>nodes.length),0,'A practice attempt neither duplicates the statement nor reveals the committed solution');
+  assert.equal(await page.$$eval('#practice-0 .galileo-coding-model-solution, #practice-0 .galileo-coding-prompt',nodes=>nodes.length),0,'A practice attempt neither duplicates the statement nor reveals the committed solution');
   assert.equal(await page.evaluate(()=>window.activeMarkdownCount),0);
   assert.equal(await page.evaluate(()=>window.activeQuestionCount),0);
   assert.equal(await page.$$eval('#practice-history [contenteditable="true"]',nodes=>nodes.length),0,'Saved attempts are read-only');
-  assert.equal(await page.$eval('#practice-0 [data-submission-footer] > .lh-coding-test-result button',node=>node.textContent),'Test output');
+  assert.equal(await page.$eval('#practice-0 [data-submission-footer] > .galileo-coding-test-result button',node=>node.textContent),'Test output');
   const practiceOrder=await page.$eval('#practice-0',root=>{
-    const code=root.querySelector('.lh-coding-question'),thinking=root.querySelector('[data-submission-thinking]'),output=root.querySelector('.lh-coding-test-result');
+    const code=root.querySelector('.galileo-coding-question'),thinking=root.querySelector('[data-submission-thinking]'),output=root.querySelector('.galileo-coding-test-result');
     const before=(a,b)=>!!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);
     return[before(code,thinking),before(thinking,output)];
   });
@@ -684,18 +684,18 @@ try {
   await page.evaluate(()=>window.host.addSubmitted('historical unprocessed code'));
   assert.equal(await page.$$eval('#practice-3 [data-fixture-badge], #practice-3 button',nodes=>nodes.length),0,'Historical observations are not fabricated');
   await page.evaluate(result=>window.host.addSubmitted('older-host code',{result},false,false),practicePassed);
-  assert.equal(await page.$$eval('#practice-4 [data-submission-body] .lh-coding-test-output, #practice-4 [data-submission-body] [data-fixture-badge]',nodes=>nodes.length),2,'Older hosts keep readable body fallbacks without querying host DOM');
+  assert.equal(await page.$$eval('#practice-4 [data-submission-body] .galileo-coding-test-output, #practice-4 [data-submission-body] [data-fixture-badge]',nodes=>nodes.length),2,'Older hosts keep readable body fallbacks without querying host DOM');
   await page.evaluate(result=>window.host.addSubmitted('host-badged code',{result},true,true,true),practiceFailed);
   assert.equal(await page.$eval('#practice-5 .practice-heading [data-fixture-host-badge]',node=>node.textContent),'Tests failed');
   assert.equal(await page.$$eval('#practice-5 [data-fixture-badge]',nodes=>nodes.length),0);
-  assert.equal(await page.$eval('#practice-5 [data-submission-footer] .lh-coding-test-output button',node=>node.textContent),'Test output');
+  assert.equal(await page.$eval('#practice-5 [data-submission-footer] .galileo-coding-test-output button',node=>node.textContent),'Test output');
   await page.evaluate(result=>window.host.addSubmitted('header-only code',{result},true,false),practicePassed);
   assert.equal(await page.$eval('#practice-6 .practice-heading [data-fixture-badge]',node=>node.textContent),'Tests passed');
-  assert.equal(await page.$eval('#practice-6 [data-submission-body] .lh-coding-test-output button',node=>node.textContent),'Test output');
+  assert.equal(await page.$eval('#practice-6 [data-submission-body] .galileo-coding-test-output button',node=>node.textContent),'Test output');
   assert.doesNotMatch(await page.$eval('#practice-history',node=>node.textContent),new RegExp(privateSolution));
   await page.screenshot({path:path.join(evidence,'practice-multiple-submissions.png')});
   await page.evaluate(()=>window.host.records[0].controller.abort());
-  assert.equal(await page.$$eval('#practice-0 .cm-editor, #practice-0 .lh-coding-test-result, #practice-0 [data-fixture-badge]',nodes=>nodes.length),0);
+  assert.equal(await page.$$eval('#practice-0 .cm-editor, #practice-0 .galileo-coding-test-result, #practice-0 [data-fixture-badge]',nodes=>nodes.length),0);
   assert.equal(await page.$$eval('#practice-1 .cm-editor, #practice-1 [data-fixture-badge]',nodes=>nodes.length),2,'Aborting an old attempt does not dispose its successor');
   await page.evaluate(()=>{window.host.mount({practice:true,language:'C++',starterCode:'int main() {}',modelSolution:'Hidden solution'});window.host.disable()});
   await page.waitForNetworkIdle();

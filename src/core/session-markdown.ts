@@ -1,7 +1,7 @@
 /**
  * Session → markdown — the ONE formatting engine (owner ruling 2026-09-27).
  *
- * Native messages in (LhMessage), readable markdown out: speaker
+ * Native messages in (GalileoMessage), readable markdown out: speaker
  * headers, check blocks and practice outcomes, with optional id anchors.
  * The export route opts into `learnerRecord` for recorded thinking,
  * selections, confidence, revealed answers and timestamps, without ids.
@@ -19,7 +19,7 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { mathFromMarkdown } from "mdast-util-math";
 import { math } from "micromark-extension-math";
 import { citationsToReadableText } from "./citations.ts";
-import type { LhMessage } from "./native-messages.ts";
+import type { GalileoMessage } from "./native-messages.ts";
 import {
 	failedOutputCallIds,
 	PRACTICE_CONCLUDE_TOOL,
@@ -42,7 +42,7 @@ import { answeredOptionLetters, answerForPresentation } from "./answer-presentat
  *  view seam folds cards (clean-only: a refused pose's result is errored
  *  and renders nothing before this join is ever reached). */
 export interface MarkdownContext {
-	messages: ReadonlyArray<LhMessage>;
+	messages: ReadonlyArray<GalileoMessage>;
 	/** toolCallId → the call part's name + arguments. */
 	calls: Map<string, { name: string; args: Record<string, unknown> | undefined }>;
 	failedOutputCalls?: ReadonlySet<string>;
@@ -53,7 +53,7 @@ export interface MarkdownContext {
 	selectedPractice?: NonNullable<ReturnType<typeof selectedPracticeHistoryOf>>;
 }
 
-function markdownContext(messages: ReadonlyArray<LhMessage>, learnerRecord?: boolean): MarkdownContext {
+function markdownContext(messages: ReadonlyArray<GalileoMessage>, learnerRecord?: boolean): MarkdownContext {
 	const calls: MarkdownContext["calls"] = new Map();
 	const answeredInputs = learnerRecord ? new Map<ToolResultMessage, Record<string, unknown>>() : undefined;
 	for (const message of messages) {
@@ -222,7 +222,7 @@ function toolResultBody(result: ToolResultMessage, ctx?: MarkdownContext): { hea
 		const bound = ctx?.messages.some(message => message.role === "assistant" && Array.isArray(message.content) && message.content.some((block, contentIndex) => {
 			if (block.type !== "toolCall") return false;
 			const annotation = readPluginQuestionMessageAnnotation(message, contentIndex);
-			return annotation.status !== "absent" && pluginQuestionResultMatches(result as LhMessage, { messageId: message.id, contentIndex, toolCallId: block.id, toolName: block.name }, annotation);
+			return annotation.status !== "absent" && pluginQuestionResultMatches(result as GalileoMessage, { messageId: message.id, contentIndex, toolCallId: block.id, toolName: block.name }, annotation);
 		}));
 		if (!bound) return { heading: "Question", body: ["Question unavailable"] };
 		if (cancellation) return { heading: "Question", body: ["The question was cancelled without a learner answer."] };
@@ -339,7 +339,7 @@ function toolResultBody(result: ToolResultMessage, ctx?: MarkdownContext): { hea
  * `mid` is the provenance anchor shown when `anchors` is on.
  */
 export function messageMarkdown(
-	message: LhMessage,
+	message: GalileoMessage,
 	mid: string,
 	anchors = true,
 	ctx?: MarkdownContext,
@@ -376,7 +376,7 @@ export function messageMarkdown(
 	} else if (role === "toolResult") {
 		const result = message as ToolResultMessage;
 		if (result.isError || result.toolName === SEND_TO_USER_TOOL) return null; // retry context or output ack, not learning evidence
-		if (message.lhPracticePose || message.lhPracticeClose) {
+		if (message.galileoPracticePose || message.galileoPracticeClose) {
 			const visible = ctx?.selectedPractice?.publicResults.get(ctx.messages.indexOf(message));
 			return visible ? `### ${visible.kind}${anchor}\n\n${citationsToReadableText(visible.statement)}` : null;
 		}
@@ -398,7 +398,7 @@ export function messageMarkdown(
  * mints the document header (`# <title>`).
  */
 export function sessionMarkdown(
-	messages: ReadonlyArray<LhMessage>,
+	messages: ReadonlyArray<GalileoMessage>,
 	opts: { title?: string; anchors?: boolean; learnerRecord?: boolean; createdAt?: string } = {},
 ): string {
 	const blocks: string[] = [];

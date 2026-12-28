@@ -1,6 +1,6 @@
 # Takeaway Notebook
 
-An optional, no-build example for a LearnHarness build with **ordered session-kind prompts**. It is not installed by default. Copy `examples/plugins/takeaway-notebook/` into the plugins directory shown under **Settings → Community plugins** as `takeaway-notebook/`, keeping `dist/manifest.json` where it is. Refresh the list and enable **Takeaway Notebook**.
+An optional, no-build example for a Galileo build with **ordered session-kind prompts**. It is not installed by default. Copy `examples/plugins/takeaway-notebook/` into the plugins directory shown under **Settings → Community plugins** as `takeaway-notebook/`, keeping `dist/manifest.json` where it is. Refresh the list and enable **Takeaway Notebook**.
 
 1. Start a **Takeaway lesson** from the sidebar or select **Notebook** on Home. Try “Teach me why the sky is blue in one short example.” Lesson turns use the app's configured conversation model and may incur cost.
 2. Answer the **One-sentence teach-back** question. The teacher should respond with one plain `Takeaway: …` line. Later, ask what the notebook remembers about the topic to see the `notebook_search` tool.

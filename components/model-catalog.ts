@@ -23,7 +23,7 @@ let antigravityStatusInflight: Promise<AntigravityStatus> | undefined;
  * Settings and picker readers share the check already in flight. */
 export function checkAntigravityStatus(force = true): Promise<AntigravityStatus> {
 	return antigravityStatusInflight ??= fetch(force ? "/api/antigravity" : "/api/antigravity?refresh=cached", {
-		cache: "no-store", headers: { "x-learnharness-antigravity": "1" },
+		cache: "no-store", headers: { "x-galileo-antigravity": "1" },
 	}).then(async (response) => {
 		if (!response.ok) throw new Error("Antigravity status unavailable");
 		const value = await response.json() as AntigravityStatus;

@@ -69,7 +69,7 @@ import {
 	type SteerMessage,
 } from "../core/contracts.ts";
 import type { TurnInput, UserSteerInput } from "../core/input-events.ts";
-import { hasUnresolvedQuestion, endsInDismissal, endsInQuestionRecovery, newUserSteer, probeHandoffOwed, type LhMessage } from "../core/native-messages.ts";
+import { hasUnresolvedQuestion, endsInDismissal, endsInQuestionRecovery, newUserSteer, probeHandoffOwed, type GalileoMessage } from "../core/native-messages.ts";
 import { prepareSubmissionImages, submissionImagePolicyKey } from "./submission-images.ts";
 import { fireJobAbort, isJobLive, jobAbortAuthority, type JobDeliveryAuthority } from "../agent/subagents/aborts.ts";
 import { stores, effectiveSettings } from "./stores.ts";
@@ -146,13 +146,13 @@ interface WakeState {
 	failedHandoffs: Set<string>;
 }
 
-interface LhWakeGlobal {
-	__lhWakePipeline?: WakeState;
+interface GalileoWakeGlobal {
+	__galileoWakePipeline?: WakeState;
 }
 
 function state(): WakeState {
-	const g = globalThis as typeof globalThis & LhWakeGlobal;
-	const s = (g.__lhWakePipeline ??= { queues: new Map(), liveAgents: new Map(), userSteers: new Map(), pumping: new Set(), lastSweepAt: 0, automaticDeferred: new WeakSet(), failedHandoffs: new Set() });
+	const g = globalThis as typeof globalThis & GalileoWakeGlobal;
+	const s = (g.__galileoWakePipeline ??= { queues: new Map(), liveAgents: new Map(), userSteers: new Map(), pumping: new Set(), lastSweepAt: 0, automaticDeferred: new WeakSet(), failedHandoffs: new Set() });
 	s.failedHandoffs ??= new Set();
 	return s;
 }
@@ -200,7 +200,7 @@ function jobIdOf(steer: SteerMessage): string | null {
 /** Call only after canonical conversation persistence. Streaming visibility
  * is not durable acceptance. The saved marker wins over delivery-bookkeeping
  * failures; acknowledging delivery never changes the worker's outcome. */
-export function noteSteersDurable(chatId: string, persisted: readonly LhMessage[]): void {
+export function noteSteersDurable(chatId: string, persisted: readonly GalileoMessage[]): void {
 	for (const message of persisted) {
 		if (message.role === "custom") {
 			if (message.customType === "probe-handoff") state().failedHandoffs.delete(chatId);
@@ -297,7 +297,7 @@ function abandonRevokedDelivery(chatId: string, entry: QueuedSteer): void {
 export function retainJobSteer(chatId: string, message: AgentMessage): boolean {
 	if (message.role !== "custom" || (message.customType !== "subagent-steer" && message.customType !== "subagent-abort")) return true;
 	const jobId = jobIdOf(message as SteerMessage);
-	if (!jobId || (message as LhMessage).id !== `steer_${jobId}`) return true;
+	if (!jobId || (message as GalileoMessage).id !== `steer_${jobId}`) return true;
 	const job = stores.jobStore.getJob(jobId);
 	if (!job || job.chatId !== chatId || job.status === "running" || job.delivery) return true;
 	const saved = stores.chatStore.getChat(chatId);
@@ -403,7 +403,7 @@ export function registerLiveAgent(chatId: string, agent: Agent, allowDeferred = 
  *  (the double-handoff guard — a reconcile keeps it only when its id
  *  never landed in the persisted record). */
 export interface UserSteerEntry {
-	message: LhMessage;
+	message: GalileoMessage;
 	handedTo?: Agent;
 }
 
@@ -431,7 +431,7 @@ export async function prepareAndSteerChat(chatId: string, input: UserSteerInput)
 /** Synchronous live handoff. The registry copy preserves the existing
  * memory-only stranding safety net: undelivered steers ride the next run.
  * No live agent means the caller may fall back to an ordinary send. */
-export function steerLiveChat(chatId: string, message: LhMessage): boolean {
+export function steerLiveChat(chatId: string, message: GalileoMessage): boolean {
 	const agent = state().liveAgents.get(chatId);
 	if (!agent || steerSessionChecks.get(agent)?.() === false) return false;
 	const entry: UserSteerEntry = { message };
@@ -447,7 +447,7 @@ export function steerLiveChat(chatId: string, message: LhMessage): boolean {
  *  (the record holds them); undelivered stay parked for the next run.
  *  Memory-only by design (same tradeoff as job markers): a server
  *  restart drops parked steers — and the whole turn dies with it anyway. */
-export function reconcileUserSteers(chatId: string, persisted: readonly LhMessage[]): void {
+export function reconcileUserSteers(chatId: string, persisted: readonly GalileoMessage[]): void {
 	const q = state().userSteers.get(chatId);
 	if (!q || q.length === 0) return;
 	const ids = new Set(persisted.map((m) => (m as { id?: string }).id));
@@ -933,7 +933,7 @@ async function recoverBoundJob(s: WakeState, job: JobRecord, saved: SavedChatRec
  * stop and its wake loses only the in-memory queue, not the obligation.
  * Recover on mount or when a genuine delivery already owes a wake. The
  * normal registry and wake gates still own delivery. */
-function restoreProbeHandoff(chatId: string, messages: LhMessage[], ignoreFailed = false): QueuedSteer | undefined {
+function restoreProbeHandoff(chatId: string, messages: GalileoMessage[], ignoreFailed = false): QueuedSteer | undefined {
 	if (isTurnRunning(chatId) || (!ignoreFailed && state().failedHandoffs.has(chatId)) || !probeHandoffOwed(messages)) return;
 	const steer = buildProbeHandoffSteer(chatId);
 	if (steerDelivered(messages, steer.id)) return;

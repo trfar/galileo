@@ -1,4 +1,4 @@
-import type { PluginSubmissionOccurrence } from "learnharness-plugin-api";
+import type { PluginSubmissionOccurrence } from "galileo-plugin-api";
 import { occurrenceIdentity } from "./poses.ts";
 import { DEFAULT_DARK_INK_COLOR, DEFAULT_IMAGE_SCALE } from "./settings.ts";
 import type { Reference } from "./reference.ts";

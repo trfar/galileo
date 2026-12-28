@@ -1,5 +1,5 @@
 import type { GraphNode } from "./contracts/graph.ts";
-import type { LhViewMessage, LhViewPart } from "./view.ts";
+import type { GalileoViewMessage, GalileoViewPart } from "./view.ts";
 import { posedPluginQuestionOfPart } from "./tool-parts.ts";
 import { QUESTION_TOOLS } from "./pending.ts";
 import { normalizeQuizType } from "./question-core.ts";
@@ -36,7 +36,7 @@ export function textPartMessageId(partId: string | undefined): string | null {
 
 /** Keep the graph's native-message anchor on its first prose block. Plan
  * links can also target a later block, through the same scroll/highlight. */
-export function sourceTextJumpId(part: Pick<LhViewPart, "id" | "text">, first: ReadonlyMap<string, string>): string | undefined {
+export function sourceTextJumpId(part: Pick<GalileoViewPart, "id" | "text">, first: ReadonlyMap<string, string>): string | undefined {
 	const source = textPartMessageId(part.id);
 	if (!source || typeof part.text !== "string" || !part.text.trim()) return undefined;
 	return first.get(source) === part.id ? source : `plan:${part.id}`;
@@ -44,7 +44,7 @@ export function sourceTextJumpId(part: Pick<LhViewPart, "id" | "text">, first: R
 
 /** A prediction introduces a passage; a check follows one. Stop at a new
  * exchange or assessment rather than borrowing unrelated tutor prose. */
-export function firstTeachingStepByNode(messages: readonly LhViewMessage[]): Map<string, string> {
+export function firstTeachingStepByNode(messages: readonly GalileoViewMessage[]): Map<string, string> {
 	const first = firstSourceTextParts(messages);
 	const steps = new Map<string, string>();
 	const legacy = new Map<string, string>();
@@ -92,7 +92,7 @@ export function firstTeachingStepByNode(messages: readonly LhViewMessage[]): Map
 
 /** One DOM anchor per native teacher message, at its first non-empty prose
  * block. Empty text blocks and intervening tools/thinking do not steal it. */
-export function firstSourceTextParts(messages: readonly LhViewMessage[]): Map<string, string> {
+export function firstSourceTextParts(messages: readonly GalileoViewMessage[]): Map<string, string> {
 	const first = new Map<string, string>();
 	for (const message of messages) {
 		if (message.role !== "assistant") continue;

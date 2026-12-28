@@ -49,7 +49,7 @@ for arbitrary plugin DOM or a new plugin-view context-provider protocol.
 | --- | --- |
 | `sessionId`, `kind`, `title` | The underlying session's identity, teaching/practice kind, and current committed title. |
 | `messages` | Complete detached current browser-native history, with the same visibility as submission-context messages, including potentially streamed or optimistic content. |
-| `transcript` | The existing host-projected transcript (`LhViewMessage` data), including its grouping and parts. Not a DOM serialization, screenshot, or independently parsed transcript. |
+| `transcript` | The existing host-projected transcript (`GalileoViewMessage` data), including its grouping and parts. Not a DOM serialization, screenshot, or independently parsed transcript. |
 | `status` | Existing `ready`, `submitted`, `streaming`, or `error` session status. |
 | `reconciliation` | Existing `ready`, `syncing`, or `failed` canonical-sync status. |
 | `busy`, `compacting` | Current host turn/reconciliation and compaction state. |

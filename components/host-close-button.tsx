@@ -7,5 +7,5 @@ import { cn } from "@/lib/utils";
  * the containing surface, not to this control. */
 export function HostCloseButton({ className, "aria-label": label = "Close", ...props }: Omit<ComponentProps<"button">, "children" | "type">) {
 	return <Button {...props} type="button" variant="ghost" size="icon-xs" aria-label={label}
-		className={cn("lh-no-drag", className)}><X aria-hidden="true" /></Button>;
+		className={cn("galileo-no-drag", className)}><X aria-hidden="true" /></Button>;
 }

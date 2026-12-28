@@ -5,7 +5,7 @@ import { OverlayScrollArea } from "@/components/overlay-scroll";
 import { composingQuestionKey } from "@/components/plugin-question-keys";
 import { TranscriptChevron, TranscriptSummary } from "@/components/transcript-entry";
 import { useMemo, useState, type KeyboardEvent } from "react";
-import type { ArtifactPartProps, LhViewPart } from "@/src/core";
+import type { ArtifactPartProps, GalileoViewPart } from "@/src/core";
 import { storedReadContent, toolResultImages } from "../stored-read-images";
 import { SubmittedImages } from "../submitted-images";
 
@@ -20,7 +20,7 @@ import { SubmittedImages } from "../submitted-images";
  * worth a trace in the transcript.
  */
 
-type ToolCallPart = ArtifactPartProps["part"] & Pick<LhViewPart, "errorText">;
+type ToolCallPart = ArtifactPartProps["part"] & Pick<GalileoViewPart, "errorText">;
 
 /** The collapsed headline argument per tool: path for read/ls/show_image, pattern for
  *  find/grep — shown as given, never resolved (the absolute path lands in
@@ -136,7 +136,7 @@ function ToolCallTrace({ part: p, tool, arg }: { part: ToolCallPart; tool: strin
 						</div>
 					) : out != null ? <ToolPayload kind="Output">{out}</ToolPayload> : null}
 				</div>}
-				{p.errorText == null && out == null && p.state !== "output-available" && <div className="text-(--lh-transcript-quiet) italic">running…</div>}
+				{p.errorText == null && out == null && p.state !== "output-available" && <div className="text-(--galileo-transcript-quiet) italic">running…</div>}
 				{images.length > 0 && <SubmittedImages images={images}
 					labels={images.map((_, index) => images.length === 1 ? filename : `${filename} (${index + 1})`)} />}
 			</div>
@@ -147,8 +147,8 @@ function ToolCallTrace({ part: p, tool, arg }: { part: ToolCallPart; tool: strin
 function ToolPayload({ kind, children }: { kind: "Input" | "Output" | "Error"; children: string }) {
 	return <OverlayScrollArea role="region" aria-label={`Tool ${kind.toLowerCase()}`} data-tool-payload="" tabIndex={0}
 		aria-keyshortcuts="ArrowLeft ArrowRight"
-		areaClassName={`lh-tool-payload min-w-0 flex-none overflow-hidden ${kind === "Input" ? "max-h-32" : "max-h-64"}`}
-		className={`select-text outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring ${kind === "Error" ? "text-error" : "text-(--lh-transcript-quiet)"}`}>
+		areaClassName={`galileo-tool-payload min-w-0 flex-none overflow-hidden ${kind === "Input" ? "max-h-32" : "max-h-64"}`}
+		className={`select-text outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring ${kind === "Error" ? "text-error" : "text-(--galileo-transcript-quiet)"}`}>
 		<pre className="whitespace-pre-wrap wrap-anywhere p-1.5 font-mono text-[11px] leading-relaxed">{children}</pre>
 	</OverlayScrollArea>;
 }

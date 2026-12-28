@@ -6,13 +6,13 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const home = fs.mkdtempSync(path.join(os.tmpdir(), "lh-smoke-server-"));
+const home = fs.mkdtempSync(path.join(os.tmpdir(), "galileo-smoke-server-"));
 const dataDir = path.join(home, "data");
 fs.mkdirSync(dataDir, { recursive: true });
 const port = 3200 + Math.floor(Math.random() * 200);
 const child = spawn(process.execPath, ["--import", "./server/register.mjs", "server/index.ts"], {
 	cwd: root,
-	env: { ...process.env, LH_HOST: "127.0.0.1", LH_PORT: String(port), LH_DATA_DIR: dataDir, LH_AUTH_FILE: path.join(home, "auth.json"), LH_IGNORE_ENV_KEYS: "1" },
+	env: { ...process.env, GALILEO_HOST: "127.0.0.1", GALILEO_PORT: String(port), GALILEO_DATA_DIR: dataDir, GALILEO_AUTH_FILE: path.join(home, "auth.json"), GALILEO_IGNORE_ENV_KEYS: "1" },
 	stdio: ["ignore", "pipe", "pipe"],
 });
 let logs = "";

@@ -5,7 +5,7 @@ import type { Element, ElementContent, Root, RootContent, Text } from "hast";
  * inline code and math move between lines whole unless wider than the
  * column. Chrome may break before a comma after an inline-block, so this
  * groups each span with punctuation directly touching it (no spaces) in a
- * `span.lh-nobreak`. On session surfaces, CSS makes the group the unit that
+ * `span.galileo-nobreak`. On session surfaces, CSS makes the group the unit that
  * moves whole or wraps internally when overwide; elsewhere it is inert.
  *
  * Runs in Streamdown's rehype list, after sanitize/harden and BEFORE
@@ -19,7 +19,7 @@ import type { Element, ElementContent, Root, RootContent, Text } from "hast";
  * letters never do, so text without spaces (CJK) keeps wrapping normally.
  * Punctuation between two spans ("$a$,$b$") joins them into one group.
  */
-export const NOBREAK_CLASS = "lh-nobreak";
+export const NOBREAK_CLASS = "galileo-nobreak";
 
 const LEADING = /^\p{P}+/u;
 const TRAILING = /\p{P}+$/u;

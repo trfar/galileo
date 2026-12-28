@@ -27,7 +27,7 @@ import { SessionKindIcon } from "@/components/session-kind-icon";
 import { GRAPH_RECORD_ID, kindCatalog, kindsForRecord, type HomeRecord } from "@/components/session-kind-catalog";
 
 /** Home's shown record, persisted client-side (stage C, owner C2). */
-const HOME_RECORD_KEY = "lh:home-record";
+const HOME_RECORD_KEY = "galileo:home-record";
 const noHomeRecordSubscription = () => () => {};
 const homeRecordOnServer = () => undefined;
 function readHomeRecord(): string {
@@ -74,7 +74,7 @@ function RecordSwitcher({ records, current, onPick }: { records: readonly HomeRe
 			aria-expanded={open}
 			aria-label={`Shown record: ${current.label}`}
 			onClick={() => setOpen((value) => !value)}
-			className={`${RECORD_TRIGGER} lh-no-drag bg-background/80 text-muted-foreground transition-colors hover:text-foreground`}
+			className={`${RECORD_TRIGGER} galileo-no-drag bg-background/80 text-muted-foreground transition-colors hover:text-foreground`}
 		>
 			<RecordSwitcherLabel label={current.label} />
 		</button>
@@ -292,7 +292,7 @@ export function Home({
 
 	return (
 		<div ref={frameRef} data-page-frame="" className="flex h-dvh min-w-0">
-			<div data-lh-panel="main" className="relative min-w-0 flex-1">
+			<div data-galileo-panel="main" className="relative min-w-0 flex-1">
 			{/* Window-drag strip (merged chrome, owner 2026-09-17): a dedicated
 			    mask element, deliberately FIRST in the DOM. Electron's app-region
 			    mask resolves by DOM order — a no-drag element subtracts only drag
@@ -302,7 +302,7 @@ export function Home({
 			    Placed first, every carved control (chrome row, node detail card,
 			    the toggle) comes later and subtracts correctly. Pure mask: it
 			    never needs to receive events — the mask routes the pixels. */}
-			<div className="lh-drag absolute inset-x-0 top-0 h-13" aria-hidden="true" />
+			<div className="galileo-drag absolute inset-x-0 top-0 h-13" aria-hidden="true" />
 
 			{/* The main view — full-bleed (owner, graph-view round 1): no
 			    padding on any side; it runs from the sidebar to the right edge

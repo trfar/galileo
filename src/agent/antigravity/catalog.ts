@@ -10,8 +10,8 @@ import { ANTIGRAVITY_API, ANTIGRAVITY_PROVIDER } from "./constants.ts";
 import { assertAntigravityRuntime } from "./installation.ts";
 import { acpEffortOption, acpModelOption, acpSessionId, effortLevelMap, setAdvertisedModel, type AcpOffer, type AcpSelect, type AcpSelectionClient } from "./model-selection.ts";
 
-const CATALOG_KEY = Symbol.for("lh.antigravity.models");
-const ADMISSION_KEY = Symbol.for("lh.antigravity.runtime-admission");
+const CATALOG_KEY = Symbol.for("galileo.antigravity.models");
+const ADMISSION_KEY = Symbol.for("galileo.antigravity.runtime-admission");
 const catalogGlobal = globalThis as typeof globalThis & {
 	[CATALOG_KEY]?: readonly Model<Api>[];
 	[ADMISSION_KEY]?: () => boolean;
@@ -96,7 +96,7 @@ export class AntigravityCatalogRetirementError extends Error {
 /** Use the user's installed, unmodified CLI and its native sign-in. No
  * authenticate, session/prompt, MCP tools, or credential-file inspection. */
 export async function probeAntigravityModels(binary: string, run: RunCatalogCli = runCatalogCli, signal?: AbortSignal): Promise<Model<Api>[]> {
-	const cwd = await mkdtemp(join(tmpdir(), "lh-agy-catalog-"));
+	const cwd = await mkdtemp(join(tmpdir(), "galileo-agy-catalog-"));
 	let client: AcpClient | undefined;
 	try {
 		signal?.throwIfAborted();

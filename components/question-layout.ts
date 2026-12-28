@@ -337,7 +337,7 @@ export function createQuestionProbe(parts: QuestionParts, host: HTMLElement = pa
 	};
 	arrange("stacked");
 	const ch = doc.createElement("div");
-	ch.className = "lh-prose";
+	ch.className = "galileo-prose";
 	Object.assign(ch.style, { position: "absolute", width: `${MEASURE_CH}ch`, height: "0" });
 	wrapper.append(ch);
 	host.append(wrapper);

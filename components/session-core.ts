@@ -33,9 +33,9 @@ import {
 	sendToUserText,
 	writeAheadDismissalConcludeIndex,
 	type ChatInput,
-	type LhMarkerMessage,
-	type LhMessage,
-	type LhViewMessage,
+	type GalileoMarkerMessage,
+	type GalileoMessage,
+	type GalileoViewMessage,
 	type LiveExecution,
 	type QuestionAnswerData,
 	type QuestionDraft,
@@ -62,7 +62,7 @@ export interface PluginProblemDraft { submission: PluginProblemSubmissionState; 
 export interface PluginQuestionAvailability { questionId: string; status: "available" | "unavailable" }
 export interface SessionRecordSnapshot {
 	pluginProblemAvailability?: PluginProblemAvailability;
-	messages: LhMessage[];
+	messages: GalileoMessage[];
 	turnError?: string;
 	pluginQuestionAvailability?: PluginQuestionAvailability;
 	turnInFlight?: boolean;
@@ -166,7 +166,7 @@ export async function* sseEvents(reader: ReadableStreamDefaultReader<Uint8Array>
 
 /** The dangling question call's tool name (the optimistic answer result's
  *  toolName — the server stamps the same from its own record scan). */
-export function pendingCallTool(messages: readonly LhMessage[], toolCallId: string): string | null {
+export function pendingCallTool(messages: readonly GalileoMessage[], toolCallId: string): string | null {
 	// Match projection's newest-occurrence pairing for pre-uniquifier records.
 	for (let mi = messages.length - 1; mi >= 0; mi--) {
 		const m = messages[mi]!;
@@ -186,7 +186,7 @@ export function pendingCallTool(messages: readonly LhMessage[], toolCallId: stri
  * POST adoption gate, never weaker byte matching. Only `c_` entries are ever
  * absorbed (live turn content is never dropped).
  */
-export function absorbed(m: LhMessage, record: readonly LhMessage[]): boolean {
+export function absorbed(m: GalileoMessage, record: readonly GalileoMessage[]): boolean {
 	if (typeof m.id !== "string" || !m.id.startsWith("c_")) return false;
 	const role = (m as { role?: string }).role;
 	if (role === "user") {
@@ -210,12 +210,12 @@ export function absorbed(m: LhMessage, record: readonly LhMessage[]): boolean {
 		// copy for the whole turn). TOTAL over roles by identity key — a
 		// marker is itself when its customType AND structured details match;
 		// types that never appear optimistically simply never reach here.
-		const marker = m as LhMarkerMessage;
+		const marker = m as GalileoMarkerMessage;
 		return record.some(
 			(r) =>
 				(r as { role?: string }).role === "custom" &&
-				(r as LhMarkerMessage).customType === marker.customType &&
-				sameDetails((r as LhMarkerMessage).details, marker.details),
+				(r as GalileoMarkerMessage).customType === marker.customType &&
+				sameDetails((r as GalileoMarkerMessage).details, marker.details),
 		);
 	}
 	return false;
@@ -231,7 +231,7 @@ function sameDetails(a: unknown, b: unknown): boolean {
 // The last native block is the best available indication of which Markdown
 // can still grow. Use its projected step, not the last displayed part:
 // projectView moves reasoning above prose and groups several native messages.
-function activeMarkdownPartId(message: LhMessage | undefined, view: readonly LhViewMessage[]): string | undefined {
+function activeMarkdownPartId(message: GalileoMessage | undefined, view: readonly GalileoViewMessage[]): string | undefined {
 	if (message?.role !== "assistant") return undefined;
 	const block = message.content.at(-1);
 	const kind = !block || block.type === "thinking" ? "reasoning"
@@ -253,13 +253,13 @@ function activeMarkdownPartId(message: LhMessage | undefined, view: readonly LhV
 
 export interface SessionState {
 	pluginProblemAvailability?: PluginProblemAvailability;
-	messages: LhViewMessage[];
+	messages: GalileoViewMessage[];
 	/** Inline widget owners may bridge this connection's replay gap. Never transcript data. */
 	replayDemoIds: readonly string[];
 	/** Client-only presentation: the active Markdown part, distinct from turn/tool liveness. */
 	activeMarkdownPartId: string | undefined;
-	nativeMessages: LhMessage[];
-	canonicalMessages: LhMessage[];
+	nativeMessages: GalileoMessage[];
+	canonicalMessages: GalileoMessage[];
 	/** Server-read history only; optimistic bubbles are not delivery proof. */
 	hasConfirmedConversation: boolean;
 	/** Completed conversation usage; null after compaction or before first usage. */
@@ -289,7 +289,7 @@ export interface SteerQueueItem {
  *  question) keeps its line: honest "waiting" until the next run drains it. */
 export function visibleQueuedSteers(
 	queue: readonly SteerQueueItem[],
-	messages: readonly LhMessage[],
+	messages: readonly GalileoMessage[],
 ): SteerQueueItem[] {
 	const ids = new Set(messages.map((m) => (m as { id?: string }).id));
 	return queue.filter((s) => !ids.has(s.id));
@@ -297,7 +297,7 @@ export function visibleQueuedSteers(
 
 export interface SessionModelOptions extends SessionModelDeps {
 	chatId: string;
-	initialMessages: LhMessage[];
+	initialMessages: GalileoMessage[];
 	pluginRecordBoundPractice?: boolean;
 	kindAdmission?: SessionKindAdmission;
 	/** Retained, memory-only server failure when reopening a session. */
@@ -326,8 +326,8 @@ export class SessionModel {
 	// THE STATE: the record (server canon) + the live tail (this client's
 	// optimistic appends and the streaming turn's messages). The tail dies
 	// at every full sync; the write-ahead absorbs the optimistic entries.
-	private base: LhMessage[];
-	private tail: LhMessage[] = [];
+	private base: GalileoMessage[];
+	private tail: GalileoMessage[] = [];
 	private questionDrafts = new Map<string, NativeQuestionDraft>();
 	private pluginQuestionDrafts = new Map<string, PluginQuestionDraft>();
 	private pluginProblemDrafts = new Map<string, PluginProblemDraft>();
@@ -377,7 +377,7 @@ export class SessionModel {
 	/** Synchronous ready check for the gate (send/read mount logic). */
 	readyRef = true;
 
-	private history?: { base: LhMessage[]; tail: LhMessage[]; messages: LhMessage[] };
+	private history?: { base: GalileoMessage[]; tail: GalileoMessage[]; messages: GalileoMessage[] };
 	private replayDemos?: { owner: AbortController; ids: readonly string[] };
 
 	constructor(opts: SessionModelOptions) {
@@ -407,7 +407,7 @@ export class SessionModel {
 
 	/** Status/dock updates do not change native history. Immutable message
 	 * identities let all historical question readers share the same analysis. */
-	private nativeHistory(): LhMessage[] {
+	private nativeHistory(): GalileoMessage[] {
 		if (this.history?.base === this.base && this.history.tail === this.tail) return this.history.messages;
 		const messages = copyImmutableData([...this.base, ...this.tail]);
 		this.history = { base: this.base, tail: this.tail, messages };
@@ -691,7 +691,7 @@ export class SessionModel {
 			case "message_start":
 			case "message_update":
 			case "message_end": {
-				const message = agent.message as LhMessage & {
+				const message = agent.message as GalileoMessage & {
 					role?: string;
 					id?: string;
 				};
@@ -729,7 +729,7 @@ export class SessionModel {
 				// unambiguous. An explicit message.id (if one ever appears on
 				// the wire) still wins.
 				const id = message.id ?? this.streamingMessageId ?? localId();
-				const withId = copyImmutableData({ ...message, id } as LhMessage);
+				const withId = copyImmutableData({ ...message, id } as GalileoMessage);
 				if (agent.type === "message_end") {
 					this.incompleteUsageIds.delete(id);
 					if (message.role === "assistant" && message.stopReason === "error") {
@@ -781,7 +781,7 @@ export class SessionModel {
 					this.tail = [
 						...this.tail,
 						...(agent.toolResults as ToolResultMessage[]).map(
-							(r) => ({ ...r, id: localId() }) as unknown as LhMessage,
+							(r) => ({ ...r, id: localId() }) as unknown as GalileoMessage,
 						),
 					];
 				});
@@ -1015,7 +1015,7 @@ export class SessionModel {
 		// The optimistic appends — exactly the messages the server's
 		// write-ahead will persist (inputAppends), with LOCAL ids so
 		// adoption can tell them from the record's absorbed copies.
-		const optimistic: LhMessage[] = [];
+		const optimistic: GalileoMessage[] = [];
 		if (input.type === "text") optimistic.push({ ...newUserMessage(input.text, input.images), id: localId() });
 		else if (input.type === "thinking") {
 			// The practice submissions (2026-10-04): the marker lands
@@ -1293,7 +1293,7 @@ export class SessionModel {
 		return clipboard;
 	}
 
-	private forgetResolvedDrafts(record: readonly LhMessage[], livePendingKey?: string): void {
+	private forgetResolvedDrafts(record: readonly GalileoMessage[], livePendingKey?: string): void {
 		const pendingKey = pendingQuestionOf(record)?.key;
 		for (const key of this.questionDrafts.keys()) {
 			if (key !== pendingKey && key !== livePendingKey) this.questionDrafts.delete(key);
@@ -1304,12 +1304,12 @@ export class SessionModel {
 	}
 
 	/** Full snapshot swap (the idle settle sync — server canon). */
-	setMessages(record: LhMessage[], turnError?: string, availability?: PluginQuestionAvailability, problemAvailability?: PluginProblemAvailability): void {
+	setMessages(record: GalileoMessage[], turnError?: string, availability?: PluginQuestionAvailability, problemAvailability?: PluginProblemAvailability): void {
 		this.invalidateCanonicalReads();
 		this.replaceMessages(record, turnError, availability, problemAvailability);
 	}
 
-	private replaceMessages(record: LhMessage[], turnError?: string, availability?: PluginQuestionAvailability, problemAvailability?: PluginProblemAvailability, preparingReplay = false): void {
+	private replaceMessages(record: GalileoMessage[], turnError?: string, availability?: PluginQuestionAvailability, problemAvailability?: PluginProblemAvailability, preparingReplay = false): void {
 		if (this.imagePostOwner) return;
 		record = copyImmutableData(record);
 		const liveAssistants = preparingReplay ? [] : this.tail.filter(message => message.role === "assistant");
@@ -1348,12 +1348,12 @@ export class SessionModel {
 	 * record already carries by id and optimistic entries it has absorbed
 	 * (their server-stamped copies just landed; without this messages double).
 	 */
-	adoptRecord(record: LhMessage[]): void {
+	adoptRecord(record: GalileoMessage[]): void {
 		this.invalidateCanonicalReads();
 		this.appendMessages(record);
 	}
 
-	private appendMessages(record: LhMessage[], availability?: PluginQuestionAvailability, updateAvailability = false, problemAvailability?: PluginProblemAvailability): "full" | "prefix" | undefined {
+	private appendMessages(record: GalileoMessage[], availability?: PluginQuestionAvailability, updateAvailability = false, problemAvailability?: PluginProblemAvailability): "full" | "prefix" | undefined {
 		if (this.imagePostOwner) return;
 		const unsettled = this.statusValue === "submitted" || this.statusValue === "streaming" || this.tail.some(m => m.role === "assistant");
 		if (unsettled) {
@@ -1386,7 +1386,7 @@ export class SessionModel {
 
 	/** Automatic mount/sync continuation is never permission to retry a
 	 * failed turn. Read current model truth, not a stale React closure. */
-	async continueIfOwed(record: readonly LhMessage[]): Promise<void> {
+	async continueIfOwed(record: readonly GalileoMessage[]): Promise<void> {
 		if (this.readyRef && !this.automaticContinuationBlocked && this.getState().error === null && needsContinuation(record)) {
 			await this.send({ type: "continue" });
 		}

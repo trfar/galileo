@@ -105,7 +105,7 @@ coincidence or arbitrary result tokens do not. Immutable snapshots bind host-min
 question ID, exact call occurrence, owner/type/label/version/variant, validated input,
 schemas, `showThinking`, refinement and grading requirements, and teach role/node.
 
-App-only `lhQuestions` metadata is indexed by assistant content position. Attempt
+App-only `galileoQuestions` metadata is indexed by assistant content position. Attempt
 annotations carry visibility facts but no pending authority. Ungraded snapshots use
 local protocol v1; graded ones use v2 with `requiresGrading: true` (section 6).
 Selected snapshots use local protocol v3, freezing the effective teacher presentation
@@ -226,7 +226,7 @@ saved outcome for the renderer's plugin/type/version. It runs before `mountAnswe
 hook exists; otherwise the badge can accompany the host's default saved body. Return the same
 [`PluginBadgeProps`](plugin-api/plugin-ui.md#pluginbadgeprops) as `ctx.ui.mountBadge`:
 `{ text: string, color?: string }`. You choose the text and optional CSS color; there is no
-fixed verdict list. Prefer `var(--lh-success)`, `var(--lh-warning)`, and `var(--lh-error)` for
+fixed verdict list. Prefer `var(--galileo-success)`, `var(--galileo-warning)`, and `var(--galileo-error)` for
 theme-aware tones, or omit `color` for a neutral badge.
 
 An accepted descriptor replaces only `headerContainer`; the host draws one native-style badge,

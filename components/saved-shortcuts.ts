@@ -9,7 +9,7 @@ import { uiPreference } from "./ui-preferences";
 
 const kept = new WeakSet<Window>();
 const unsaved = new WeakSet<Window>();
-const UNSAVED_EVENT = "lh:shortcuts-unsaved-changed";
+const UNSAVED_EVENT = "galileo:shortcuts-unsaved-changed";
 
 /** True while the desktop file couldn't be read, or the last write to it failed. */
 export const shortcutsUnsaved = (win: Window): boolean => unsaved.has(win);
@@ -26,7 +26,7 @@ function setUnsaved(win: Window & typeof globalThis, failed: boolean): void {
 }
 
 export function keepShortcutsAcrossLaunches(win: Window & typeof globalThis): void {
-	if (!win.lh?.uiPreferences || kept.has(win)) return;
+	if (!win.galileo?.uiPreferences || kept.has(win)) return;
 	kept.add(win);
 	const file = uiPreference(win.document, SHORTCUTS_KEY);
 	const save = () => {

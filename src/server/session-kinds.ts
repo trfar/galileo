@@ -3,7 +3,7 @@
 import type { ChatKind, ChatSessionKindBinding, PluginSessionKindId, SavedChatRecord } from "../core/contracts/chat.ts";
 import type { PreparedPluginSessionKind } from "../core/plugin-session-kinds.ts";
 import type { PluginSessionShape } from "../core/plugins.ts";
-import { hasProbeDone, type LhMessage } from "../core/native-messages.ts";
+import { hasProbeDone, type GalileoMessage } from "../core/native-messages.ts";
 import { parsePluginKindId, savedSessionKindBinding, type ConversationPhase } from "../core/session-kinds.ts";
 import { getPluginHost } from "./plugins.ts";
 import { CONVERSATION_TOOL_NAMES } from "../agent/teacher-agent.ts";
@@ -104,7 +104,7 @@ export function sessionShape(kind: ChatSessionKind): PluginSessionShape {
 	return kind.binding?.shape ?? "teaching";
 }
 
-export function turnPhaseOf(shape: PluginSessionShape, messages: readonly LhMessage[]): ConversationPhase {
+export function turnPhaseOf(shape: PluginSessionShape, messages: readonly GalileoMessage[]): ConversationPhase {
 	if (shape !== "teaching") return shape;
 	return hasProbeDone(messages) ? "teach" : "probe";
 }

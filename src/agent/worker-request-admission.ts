@@ -3,8 +3,8 @@ import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-s
 import { markUnadmittedUsage } from "./subscription-request-cycle.ts";
 import { savedWorkAvailable } from "./saved-work-consumption.ts";
 
-const POOL_KEY = Symbol.for("lh.worker-request-admission.pool.v1");
-const WRAPPED_KEY = Symbol.for("lh.worker-request-admission.wrapped.v1");
+const POOL_KEY = Symbol.for("galileo.worker-request-admission.pool.v1");
+const WRAPPED_KEY = Symbol.for("galileo.worker-request-admission.wrapped.v1");
 const DEFAULT_LIMIT = 8;
 type Waiter = { state: "queued" | "active" | "cancelled"; grant: (release: () => void) => void; release?: () => void };
 type Pool = { getLimit: () => number; limit: number; active: number; queue: Waiter[] };
@@ -91,7 +91,7 @@ export function refreshWorkerRequestAdmission(): void {
 type StreamArgs = Parameters<StreamFunction>;
 type Terminal = Extract<AssistantMessageEvent, { type: "done" | "error" }>;
 type Continuation = { message: AssistantMessage; handoff: (owner: AbortSignal) => (() => void) | undefined };
-const CONTINUATIONS_KEY = Symbol.for("lh.worker-request-admission.continuations.v1");
+const CONTINUATIONS_KEY = Symbol.for("galileo.worker-request-admission.continuations.v1");
 const continuationGlobal = globalThis as typeof globalThis & { [CONTINUATIONS_KEY]?: WeakMap<AbortSignal, { offer?: Continuation }> };
 const continuations = continuationGlobal[CONTINUATIONS_KEY] ??= new WeakMap();
 

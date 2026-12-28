@@ -6,13 +6,13 @@
  * Next chip both key on it.
  */
 
-import { practiceProblemForCall, type LhMessage, type PluginSessionShape } from "@/src/core";
+import { practiceProblemForCall, type GalileoMessage, type PluginSessionShape } from "@/src/core";
 
 export function nextProblemReady({ shape, idle, messages }: {
 	shape: PluginSessionShape;
 	/** No pending question, no dock owner, no active problem, not compacting, not busy. */
 	idle: boolean;
-	messages: readonly LhMessage[];
+	messages: readonly GalileoMessage[];
 }): boolean {
 	return shape === "practice" && idle && messages.some(
 		(m) => m.role === "assistant" && m.content.some(

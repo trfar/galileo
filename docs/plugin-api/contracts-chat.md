@@ -160,7 +160,7 @@ export interface ChatRecord {
     title: string;
     createdAt: string;
     updatedAt: string;
-    messages: LhMessage[];
+    messages: GalileoMessage[];
     imageSnapshots?: Record<string, ImageSnapshot>;
     kind?: ChatKind;
     tree?: PlanTree;
@@ -172,7 +172,7 @@ export interface ChatRecord {
 }
 ```
 
-**Related types:** [ChatKind](contracts-chat.md#chatkind), [ChatSettings](contracts-chat.md#chatsettings), [ExtractionRunUsage](contracts-chat.md#extractionrunusage), [ImageSnapshot](contracts-chat.md#imagesnapshot), [LhMessage](native-messages.md#lhmessage), [PlanTree](contracts-plan.md#plantree), [SideChatThread](contracts-chat.md#sidechatthread), [TurnUsage](contracts-chat.md#turnusage).
+**Related types:** [ChatKind](contracts-chat.md#chatkind), [ChatSettings](contracts-chat.md#chatsettings), [ExtractionRunUsage](contracts-chat.md#extractionrunusage), [ImageSnapshot](contracts-chat.md#imagesnapshot), [GalileoMessage](native-messages.md#lhmessage), [PlanTree](contracts-plan.md#plantree), [SideChatThread](contracts-chat.md#sidechatthread), [TurnUsage](contracts-chat.md#turnusage).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
@@ -217,7 +217,7 @@ updatedAt: string;
 ### ChatRecord messages
 
 ```ts
-messages: LhMessage[];
+messages: GalileoMessage[];
 ```
 
 ### ChatRecord imageSnapshots

@@ -2715,9 +2715,9 @@ export interface PluginRecordBatch {
     readonly chatId: string;
     readonly sessionKindId: ChatKind;
     readonly batchId: string;
-    readonly messages: readonly LhMessage[];
+    readonly messages: readonly GalileoMessage[];
     readonly context: {
-        readonly messages: readonly LhMessage[];
+        readonly messages: readonly GalileoMessage[];
         readonly batchMessageIndexes: readonly number[];
         readonly batchMessageFingerprints: readonly string[];
         readonly practiceProblems?: readonly PluginRecordPracticeProblem[];
@@ -2726,7 +2726,7 @@ export interface PluginRecordBatch {
 }
 ```
 
-**Related types:** [ChatKind](contracts-chat.md#chatkind), [LhMessage](native-messages.md#lhmessage), [PluginRecordPracticeProblem](plugins.md#pluginrecordpracticeproblem).
+**Related types:** [ChatKind](contracts-chat.md#chatkind), [GalileoMessage](native-messages.md#lhmessage), [PluginRecordPracticeProblem](plugins.md#pluginrecordpracticeproblem).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
@@ -2776,7 +2776,7 @@ Only uncovered members of the batch, unfiltered (user, assistant including
 thinking and tool calls, tool results, markers). Filtering is the plugin's.
 
 ```ts
-readonly messages: readonly LhMessage[];
+readonly messages: readonly GalileoMessage[];
 ```
 
 ### PluginRecordBatch context
@@ -2785,7 +2785,7 @@ One immutable saved transcript per run. Context alone does not earn coverage.
 
 ```ts
 readonly context: {
-    readonly messages: readonly LhMessage[];
+    readonly messages: readonly GalileoMessage[];
     readonly batchMessageIndexes: readonly number[];
     readonly batchMessageFingerprints: readonly string[];
     readonly practiceProblems?: readonly PluginRecordPracticeProblem[];
@@ -2795,7 +2795,7 @@ readonly context: {
 ### PluginRecordBatch context.messages
 
 ```ts
-readonly messages: readonly LhMessage[];
+readonly messages: readonly GalileoMessage[];
 ```
 
 ### PluginRecordBatch context.batchMessageIndexes

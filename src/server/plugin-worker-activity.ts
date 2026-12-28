@@ -15,10 +15,10 @@ interface Activation {
 	cancel(taskId: string): void;
 	cleanup(): void;
 }
-interface ActivityGlobal { __lhPluginWorkerActivity?: Map<string, Activation> }
+interface ActivityGlobal { __galileoPluginWorkerActivity?: Map<string, Activation> }
 function registry(): Map<string, Activation> {
 	const global = globalThis as typeof globalThis & ActivityGlobal;
-	return global.__lhPluginWorkerActivity ??= new Map();
+	return global.__galileoPluginWorkerActivity ??= new Map();
 }
 
 /** One registration per activation. Old signals/callbacks cannot erase a replacement. */

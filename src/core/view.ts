@@ -33,7 +33,7 @@
  */
 
 import type { AssistantMessage, ImageContent, ToolResultMessage } from "@earendil-works/pi-ai";
-import type { LhMarkerMessage, LhMessage } from "./native-messages.ts";
+import type { GalileoMarkerMessage, GalileoMessage } from "./native-messages.ts";
 import { nativePoseBlocked, PRACTICE_CONCLUDE_TOOL, problemInputForConclude, SEND_TO_USER_TOOL, sendToUserText, pluginQuestionResultMatches, selectedPracticeHistoryOf, isSelectedPracticeSubmission, type PracticeTargetAnnotation } from "./native-messages.ts";
 import { omitLegacyPluginAnswerConfidence, readPluginQuestionMessageAnnotation, readPluginQuestionCancellation, type PluginQuestionAnnotationRead } from "./plugin-questions.ts";
 import { pluginProblemForCall, type PluginProblemSnapshot } from "./plugin-problems.ts";
@@ -47,7 +47,7 @@ import { withTranscriptViewSource as sourced } from "./transcript-view-source.ts
  * scanners. type selects the part vocabulary; common fields are optional
  * because text, tools and data parts carry different payloads. Additional
  * fields remain unknown through the index signature and require narrowing. */
-export interface LhViewPart extends Record<string, unknown> {
+export interface GalileoViewPart extends Record<string, unknown> {
 	type: string;
 	id?: string;
 	text?: string;
@@ -74,10 +74,10 @@ export interface LhViewPart extends Record<string, unknown> {
 }
 
 /** A view message: user (bubble) or assistant (one continuous run). */
-export interface LhViewMessage {
+export interface GalileoViewMessage {
 	id: string;
 	role: "user" | "assistant";
-	parts: LhViewPart[];
+	parts: GalileoViewPart[];
 	/** The subagentResult meta the steer cards read (marker details). */
 	metadata?: unknown;
 }
@@ -107,12 +107,12 @@ export interface LiveTurnState {
 	streamingIds: ReadonlySet<string>;
 }
 
-function textPart(text: string): LhViewPart {
+function textPart(text: string): GalileoViewPart {
 	return { type: "text", text, state: "done" };
 }
 
 /** The result a tool part should show, from a native toolResult. */
-function applyResult(part: LhViewPart, result: ToolResultMessage): void {
+function applyResult(part: GalileoViewPart, result: ToolResultMessage): void {
 	if (part.pluginQuestion) {
 		// Authored payload/error prose must never escape through generic trace.
 		if (result.isError) { part.state = "output-error"; return; }
@@ -135,7 +135,7 @@ function applyResult(part: LhViewPart, result: ToolResultMessage): void {
 }
 
 /** Does this assistant group carry a successful plan_init (the splice target)? */
-function lastSuccessfulPlanInit(parts: LhViewPart[]): number {
+function lastSuccessfulPlanInit(parts: GalileoViewPart[]): number {
 	let idx = -1;
 	parts.forEach((p, i) => {
 		if (p.type !== "tool-plan_init") return;
@@ -147,8 +147,8 @@ function lastSuccessfulPlanInit(parts: LhViewPart[]): number {
 
 /** Project the native record (+ live turn working list) into the client's
  *  view messages. Pure: the same input always projects to the same list. */
-export function projectView(messages: readonly LhMessage[], live?: LiveTurnState, pluginRecordBoundPractice = false): LhViewMessage[] {
-	const out: LhViewMessage[] = [];
+export function projectView(messages: readonly GalileoMessage[], live?: LiveTurnState, pluginRecordBoundPractice = false): GalileoViewMessage[] {
+	const out: GalileoViewMessage[] = [];
 	const practice = selectedPracticeHistoryOf(messages);
 	// Output calls become text rather than tool parts, so read settled
 	// failures up front: a failed call must retain the normal error path.
@@ -159,11 +159,11 @@ export function projectView(messages: readonly LhMessage[], live?: LiveTurnState
 		}
 	}
 
-	const lastAssistant = (): LhViewMessage | undefined => {
+	const lastAssistant = (): GalileoViewMessage | undefined => {
 		const last = out[out.length - 1];
 		return last && last.role === "assistant" ? last : undefined;
 	};
-	const findToolPart = (result: LhMessage & ToolResultMessage): LhViewPart | undefined => {
+	const findToolPart = (result: GalileoMessage & ToolResultMessage): GalileoViewPart | undefined => {
 		for (let i = out.length - 1; i >= 0; i--) {
 			// NEWEST-FIRST part scan within a group (the Lacan heal, 2026-10-04):
 			// a result pairs with the most RECENT call carrying its id. Unique
@@ -180,7 +180,7 @@ export function projectView(messages: readonly LhMessage[], live?: LiveTurnState
 					if (pluginQuestionResultMatches(result, occurrence, part.pluginQuestion) || (result.isError && part.pluginQuestion.status !== "posed")) return part;
 					continue;
 				}
-				if (!result.lhQuestionOccurrence && !readPluginQuestionCancellation(result.details)) return part;
+				if (!result.galileoQuestionOccurrence && !readPluginQuestionCancellation(result.details)) return part;
 			}
 		}
 		return undefined;
@@ -212,7 +212,7 @@ export function projectView(messages: readonly LhMessage[], live?: LiveTurnState
 
 		if (role === "user") {
 			const content = m.content as string | Array<{ type: string; text?: string }>;
-			const parts = typeof content === "string" ? [textPart(content)] : content.flatMap((block): LhViewPart[] => {
+			const parts = typeof content === "string" ? [textPart(content)] : content.flatMap((block): GalileoViewPart[] => {
 				if (block.type === "text") return [textPart(block.text as string)];
 				if (block.type === "image") return [{ ...block as ImageContent }];
 				return [];
@@ -228,7 +228,7 @@ export function projectView(messages: readonly LhMessage[], live?: LiveTurnState
 			}
 			if (isSelectedPracticeSubmission(m, practice)) {
 				const accepted = practice?.admittedAttempts.get(mi);
-				const part: LhViewPart = { type: "data-selected-plugin-problem-submission", id: `ps_${m.id}` };
+				const part: GalileoViewPart = { type: "data-selected-plugin-problem-submission", id: `ps_${m.id}` };
 				if (accepted) {
 					const { submission, thinking, images } = accepted.data;
 					part.data = { submission, thinking, ...(images ? { images } : {}) };
@@ -237,14 +237,14 @@ export function projectView(messages: readonly LhMessage[], live?: LiveTurnState
 				continue;
 			}
 			const before = out.length;
-			projectMarker(m as LhMarkerMessage, mi, out);
+			projectMarker(m as GalileoMarkerMessage, mi, out);
 			if (out.length > before) sourced(out[before]!, m, mi);
 			continue;
 		}
 
 		if (role === "toolResult") {
-			const result = m as LhMessage & ToolResultMessage;
-			if (result.lhPracticePose || result.lhPracticeClose) continue;
+			const result = m as GalileoMessage & ToolResultMessage;
+			if (result.galileoPracticePose || result.galileoPracticeClose) continue;
 			const part = findToolPart(result);
 			if (part && !part.selectedProblem && !part.pluginConclusion && part.type !== "tool-selected-practice-unavailable") applyResultTo(part, result);
 			continue;
@@ -260,8 +260,8 @@ export function projectView(messages: readonly LhMessage[], live?: LiveTurnState
 			// UNDER the message. The view canon owns presentation order:
 			// stable-partition each assistant message, reasoning parts first
 			// (their own order kept), then everything else.
-			const rest: LhViewPart[] = [];
-			const reasoning: LhViewPart[] = [];
+			const rest: GalileoViewPart[] = [];
+			const reasoning: GalileoViewPart[] = [];
 			let textN = 0;
 			let reasoningN = 0;
 			// LIVE IS POSITIVE EVIDENCE (owner, 2026-10-05): a call renders
@@ -289,9 +289,9 @@ export function projectView(messages: readonly LhMessage[], live?: LiveTurnState
 					const savedPose = practice?.poses.get(mi)?.get(contentIndex);
 					const savedClose = practice?.accepted.find(candidate => candidate.resultMessageIndex > mi && candidate.close.occurrence.messageId === m.id &&
 						candidate.close.occurrence.contentIndex === contentIndex && candidate.close.occurrence.toolCallId === block.id && candidate.close.occurrence.toolName === block.name);
-					if (savedPose || savedClose || (Array.isArray(m.lhPracticePoseAttempts) && m.lhPracticePoseAttempts.includes(contentIndex)) ||
-						(Array.isArray(m.lhPracticeCloseAttempts) && m.lhPracticeCloseAttempts.includes(contentIndex))) {
-						const part: LhViewPart = savedPose ? { type: "tool-selected-practice-pose", selectedProblem: true, input: { statement: savedPose.snapshot.input.statement } }
+					if (savedPose || savedClose || (Array.isArray(m.galileoPracticePoseAttempts) && m.galileoPracticePoseAttempts.includes(contentIndex)) ||
+						(Array.isArray(m.galileoPracticeCloseAttempts) && m.galileoPracticeCloseAttempts.includes(contentIndex))) {
+						const part: GalileoViewPart = savedPose ? { type: "tool-selected-practice-pose", selectedProblem: true, input: { statement: savedPose.snapshot.input.statement } }
 							: savedClose ? { type: "tool-selected-practice-close", pluginConclusion: { statement: savedClose.close.input.statement, resultMessageIndex: savedClose.resultMessageIndex } }
 							: { type: "tool-selected-practice-unavailable", state: streamingMessage ? "input-streaming" : "output-error" };
 						rest.push(sourced({ ...part, toolCallId: block.id }, m, mi, contentIndex));
@@ -339,7 +339,7 @@ export function projectView(messages: readonly LhMessage[], live?: LiveTurnState
 					rest.push(part);
 				}
 			}
-			const parts: LhViewPart[] = [...reasoning, ...rest];
+			const parts: GalileoViewPart[] = [...reasoning, ...rest];
 			if (parts.length === 0) {
 				// An arrived-but-silent STREAMING message (owner, optimistic
 				// round 3, 2026-10-02): the turn's first applied event can
@@ -391,8 +391,8 @@ function toolPartOf(
 	block: { id: string; name: string; arguments?: unknown },
 	live: LiveTurnState | undefined,
 	streamingMessage: boolean,
-): LhViewPart {
-	const part: LhViewPart = {
+): GalileoViewPart {
+	const part: GalileoViewPart = {
 		type: `tool-${block.name}`,
 		toolCallId: block.id,
 		input: block.arguments,
@@ -427,7 +427,7 @@ function toolPartOf(
 	return part;
 }
 
-function applyResultTo(part: LhViewPart | undefined, result: ToolResultMessage): void {
+function applyResultTo(part: GalileoViewPart | undefined, result: ToolResultMessage): void {
 	if (part) {
 		// Fork 2 (owner, Wave D): the clean "Question posed" placeholder
 		// (details: null — tool-execute questionResult) is client-owned
@@ -455,7 +455,7 @@ function applyResultTo(part: LhViewPart | undefined, result: ToolResultMessage):
 }
 
 /** A marker's projected message (handoff/steers) or splice (plan block). */
-function projectMarker(marker: LhMarkerMessage, messageIndex: number, out: LhViewMessage[]): void {
+function projectMarker(marker: GalileoMarkerMessage, messageIndex: number, out: GalileoViewMessage[]): void {
 	switch (marker.customType) {
 		case "graph-context": {
 			// The session's map context (owner, 2026-10-04): user-side —

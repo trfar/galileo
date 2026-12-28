@@ -15,7 +15,7 @@
  *
  * UI-ONLY CONTENT (owner ruling, fork 1 + the plan's custom-message
  * taxonomy): the probe→teach handoff, sub-agent steers,
- * and plan blocks are LhMarkerMessage — this app's declaration-merged
+ * and plan blocks are GalileoMarkerMessage — this app's declaration-merged
  * member of pi-agent-core's CustomAgentMessages extension point, shaped
  * exactly like pi's own CustomMessage ({role:"custom", customType,
  * content, display, details}). ONE seam — toLlmMessages, wired as the
@@ -73,7 +73,7 @@ export const INTERRUPTED_TEXT =
  * model-visible), `display` marks messages the UI renders (our projection
  * keys rendering on customType; the flag documents intent).
  */
-export interface LhMarkerMessage {
+export interface GalileoMarkerMessage {
 	/** Record identity (pi messages carry no id — see the file header). */
 	id: string;
 	role: "custom";
@@ -102,7 +102,7 @@ export interface LhMarkerMessage {
 
 declare module "@earendil-works/pi-agent-core" {
 	interface CustomAgentMessages {
-		lhMarker: LhMarkerMessage;
+		galileoMarker: GalileoMarkerMessage;
 	}
 }
 
@@ -115,7 +115,7 @@ export interface PracticeTargetAnnotation {
 }
 
 /** A record message: a native pi message (or our marker) plus the record id. */
-export type LhMessage = (UserMessage | AssistantMessage | ToolResultMessage | LhMarkerMessage) & {
+export type GalileoMessage = (UserMessage | AssistantMessage | ToolResultMessage | GalileoMarkerMessage) & {
 	id: string;
 	/** CLI-reported effective context budget, not a catalog model maximum.
 	 * App-only metadata: never transmitted as provider/model message content. */
@@ -124,23 +124,23 @@ export type LhMessage = (UserMessage | AssistantMessage | ToolResultMessage | Lh
 	 * from cumulative prompt usage. App-only metadata; not model input. */
 	cliContextUsed?: number;
 	/** Host-owned occurrence annotations, never model input. */
-	lhQuestions?: PluginQuestionOccurrenceMap;
+	galileoQuestions?: PluginQuestionOccurrenceMap;
 	/** Exact binding for genuine plugin-question results (details stays public envelope). */
-	lhQuestionOccurrence?: PluginQuestionOccurrence;
+	galileoQuestionOccurrence?: PluginQuestionOccurrence;
 	/** Host-only accepted target identity, not tool output or model context. */
-	lhPracticeTarget?: PracticeTargetAnnotation;
+	galileoPracticeTarget?: PracticeTargetAnnotation;
 	/** Host-settled selected practice occurrences; none are model input. */
-	lhPracticePose?: SelectedPracticePoseAck;
-	lhPracticeClose?: SelectedPracticeCloseAck;
-	lhPracticeAttempt?: PluginQuestionOccurrence;
+	galileoPracticePose?: SelectedPracticePoseAck;
+	galileoPracticeClose?: SelectedPracticeCloseAck;
+	galileoPracticeAttempt?: PluginQuestionOccurrence;
 	/** Visibility only: owner tool slots that must not fall through to raw arguments. */
-	lhPracticePoseAttempts?: readonly number[];
-	lhPracticeCloseAttempts?: readonly number[];
+	galileoPracticePoseAttempts?: readonly number[];
+	galileoPracticeCloseAttempts?: readonly number[];
 };
 
 /** Latest response only: never borrow an older process/model's window when
  * a fresh response has no metadata. Compaction invalidates the old report. */
-export function cliContextWindowOf(messages: readonly LhMessage[]): { model: string; tokens: number } | null {
+export function cliContextWindowOf(messages: readonly GalileoMessage[]): { model: string; tokens: number } | null {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const message = messages[i]!;
 		if (message.role === "custom" && message.customType === "compaction") return null;
@@ -154,16 +154,16 @@ export function cliContextWindowOf(messages: readonly LhMessage[]): { model: str
 
 /** A record message list is assignable to the agent's context — that IS
  *  the replay (ui-stream/chat-handler assign it to initialState.messages). */
-export function asAgentMessages(messages: readonly LhMessage[]): AgentMessage[] {
+export function asAgentMessages(messages: readonly GalileoMessage[]): AgentMessage[] {
 	return messages as unknown as AgentMessage[];
 }
 
 /** Side-question markers (#16) never change what the record's tail
  *  means: a closed side thread leaves a dismissal pause, a Retry, a
  *  recovery, or an owed continuation exactly as it found them. */
-export function isSideQuestionMarker(m: LhMessage | AgentMessage | undefined): boolean {
+export function isSideQuestionMarker(m: GalileoMessage | AgentMessage | undefined): boolean {
 	if ((m as { role?: string } | undefined)?.role !== "custom") return false;
-	const type = (m as LhMarkerMessage).customType;
+	const type = (m as GalileoMarkerMessage).customType;
 	return type === "side-question" || type === "side-question-told";
 }
 
@@ -171,9 +171,9 @@ export function isSideQuestionMarker(m: LhMessage | AgentMessage | undefined): b
  *  batch: closed side threads, compaction dividers (which land between a posed
  *  question and its answer, or after a turn settles — #518), and UI-only plan
  *  blocks (which land after plan_init in a mixed plan_init + quiz batch). */
-export function isNeutralTailMarker(m: LhMessage | AgentMessage | undefined): boolean {
+export function isNeutralTailMarker(m: GalileoMessage | AgentMessage | undefined): boolean {
 	if ((m as { role?: string } | undefined)?.role !== "custom") return false;
-	const type = (m as LhMarkerMessage).customType;
+	const type = (m as GalileoMarkerMessage).customType;
 	return type === "side-question" || type === "side-question-told" || type === "compaction" || type === "plan-block";
 }
 
@@ -218,7 +218,7 @@ export function userFacingTextOf(content: unknown, failedOutputCalls?: ReadonlyS
 /** Failed output calls remain retry context, not delivered teaching.
  * Truncated calls can have valid-looking partial arguments. Failed/aborted
  * generations do not execute their calls at all, so may have no result. */
-export function failedOutputCallIds(messages: readonly LhMessage[]): ReadonlySet<string> {
+export function failedOutputCallIds(messages: readonly GalileoMessage[]): ReadonlySet<string> {
 	const failed = new Set<string>();
 	for (const message of messages) {
 		if (message.role === "toolResult" && message.toolName === SEND_TO_USER_TOOL && message.isError) {
@@ -258,7 +258,7 @@ export function nativeAnswerContent(answerText: string, images?: PluginSubmissio
 	return content;
 }
 
-export function newUserMessage(text: string, images?: readonly ImageContent[]): LhMessage & UserMessage {
+export function newUserMessage(text: string, images?: readonly ImageContent[]): GalileoMessage & UserMessage {
 	return {
 		id: newMessageId(),
 		role: "user",
@@ -272,7 +272,7 @@ export function newUserMessage(text: string, images?: readonly ImageContent[]): 
  *  rides agent.steer(), the live stream's message events, and the settled
  *  record, so the optimistic queued indicator and the transcript card
  *  upsert by one identity. */
-export function newUserSteer(text: string, id: string, images?: readonly ImageContent[]): LhMessage & UserMessage {
+export function newUserSteer(text: string, id: string, images?: readonly ImageContent[]): GalileoMessage & UserMessage {
 	return { id, role: "user", content: nativeInlineImageContent(text, images), timestamp: Date.now() };
 }
 
@@ -286,7 +286,7 @@ export function newAnswerResult(
 	toolCallId: string,
 	toolName: string,
 	answer: unknown,
-): LhMessage & ToolResultMessage {
+): GalileoMessage & ToolResultMessage {
 	return {
 		id: newMessageId(),
 		role: "toolResult",
@@ -303,7 +303,7 @@ export function newAnswerResult(
 
 /** The probe→teach handoff wake: scaffolding, not speech — the model reads
  *  HANDOFF_TEXT, the UI renders the quiet system line. */
-export function newHandoffMessage(chatId: string): LhMarkerMessage {
+export function newHandoffMessage(chatId: string): GalileoMarkerMessage {
 	return {
 		id: `steer_probe_${chatId}`,
 		role: "custom",
@@ -321,7 +321,7 @@ export function newHandoffMessage(chatId: string): LhMarkerMessage {
 export function newPlanBlockMessage(
 	planCallId: string,
 	block: unknown,
-): LhMarkerMessage {
+): GalileoMarkerMessage {
 	return {
 		id: `pb_${Date.now().toString(36)}_${randomHex(4)}`,
 		role: "custom",
@@ -355,7 +355,7 @@ export interface GraphContextPick {
  *  to a user message by toLlmMessages like every marker); `details`
  *  feeds the transcript's collapsible GraphContextCard. No more seed
  *  text glued into the first prompt. */
-export function newGraphContextMessage(picks: readonly GraphContextPick[], chains: readonly string[]): LhMarkerMessage {
+export function newGraphContextMessage(picks: readonly GraphContextPick[], chains: readonly string[]): GalileoMarkerMessage {
 	// IDS FIRST (owner round 9, 2026-10-05 — the mastery-trace contract):
 	// each proposition is introduced ONCE with its id, name, and statement;
 	// the problem tool's `target` field takes these ids (names normalize to
@@ -392,7 +392,7 @@ export function newGraphContextMessage(picks: readonly GraphContextPick[], chain
  *  content label is the single "Your thinking"; `details` keeps the raw
  *  payload for the transcript card. One problem may carry many
  *  submissions. */
-export function newThinkingMessage(problemCallId: string, text: string, images?: readonly ImageContent[]): LhMarkerMessage {
+export function newThinkingMessage(problemCallId: string, text: string, images?: readonly ImageContent[]): GalileoMarkerMessage {
 	return {
 		id: newMessageId(),
 		role: "custom",
@@ -410,7 +410,7 @@ export function newThinkingMessage(problemCallId: string, text: string, images?:
  *  single-sourced NEXT_PROBLEM_TEXT — the model's unambiguous go-ahead;
  *  the transcript renders its own compact line off the marker (never
  *  the content). */
-export function newNextMessage(): LhMarkerMessage {
+export function newNextMessage(): GalileoMarkerMessage {
 	return {
 		id: newMessageId(),
 		role: "custom",
@@ -428,7 +428,7 @@ export function newNextMessage(): LhMarkerMessage {
  *  (concludedByDismissalPair below) — the agent sees the dismissal as a
  *  conclude call it "made" with outcome "dismissed", so the slot-freed
  *  state and the dismissal read through the one vocabulary it owns. */
-export function newProblemDismissedMarker(problemCallId: string): LhMarkerMessage {
+export function newProblemDismissedMarker(problemCallId: string): GalileoMarkerMessage {
 	return {
 		id: newMessageId(),
 		role: "custom",
@@ -440,7 +440,7 @@ export function newProblemDismissedMarker(problemCallId: string): LhMarkerMessag
 	};
 }
 
-export function newSelectedPracticeDismissedMarker(problemId: string, occurrence: PluginQuestionOccurrence): LhMarkerMessage {
+export function newSelectedPracticeDismissedMarker(problemId: string, occurrence: PluginQuestionOccurrence): GalileoMarkerMessage {
 	return {
 		id: newMessageId(), role: "custom", customType: "selected-practice-dismissed",
 		content: "The learner dismissed the active practice problem without a conclusion.",
@@ -460,7 +460,7 @@ const dismissalConcludeCallId = (problemCallId: string): string => `call_conc_${
  *  pair appends at most once per marker). */
 export function concludedByDismissalPair(
 	problemCallId: string,
-): [LhMessage & AssistantMessage, LhMessage & ToolResultMessage] {
+): [GalileoMessage & AssistantMessage, GalileoMessage & ToolResultMessage] {
 	const callId = dismissalConcludeCallId(problemCallId);
 	const now = Date.now();
 	// The stamps are placeholders by design: history serialization reads
@@ -510,7 +510,7 @@ function isDismissalConcludeSource(message: AssistantMessage): boolean {
  *  no fresh input or output can precede it in the same write-ahead batch.
  *  A steer left by an earlier wake is a separate attempt. If it is not
  *  already adopted, fail closed and let full reconciliation show the pair. */
-export function writeAheadDismissalConcludeIndex(record: readonly LhMessage[], from: number): number {
+export function writeAheadDismissalConcludeIndex(record: readonly GalileoMessage[], from: number): number {
 	let index = from;
 	while (index < record.length && record[index]!.role !== "assistant") index++;
 	const conclude = record[index], ack = record[index + 1];
@@ -551,7 +551,7 @@ export function writeAheadDismissalConcludeIndex(record: readonly LhMessage[], f
  *  subject is the call, not a dangling result). */
 /** The ids of tool calls whose results are CLEAN (not errored) — the only
  *  calls that ever happened, per the honest-activation ruling. */
-function cleanToolCallIds(messages: readonly LhMessage[]): Set<string> {
+function cleanToolCallIds(messages: readonly GalileoMessage[]): Set<string> {
 	const ids = new Set<string>();
 	for (const m of messages) {
 		if ((m as { role?: string }).role !== "toolResult") continue;
@@ -563,21 +563,21 @@ function cleanToolCallIds(messages: readonly LhMessage[]): Set<string> {
 
 /** Undefined is legacy absence; a present but invalid annotation cannot
  * turn the original model spelling into accepted target identity. */
-function readPracticeTarget(messages: readonly LhMessage[], ownerIndex: number, occurrence: PluginSubmissionOccurrence,
+function readPracticeTarget(messages: readonly GalileoMessage[], ownerIndex: number, occurrence: PluginSubmissionOccurrence,
 	pluginProblem?: PluginSavedProblemSnapshot): PracticeTargetAnnotation | null | undefined {
-	const results: (LhMessage & ToolResultMessage)[] = [];
+	const results: (GalileoMessage & ToolResultMessage)[] = [];
 	for (let i = ownerIndex + 1; i < messages.length; i++) {
 		const entry = messages[i]!;
 		if (entry.role === "assistant" || entry.role === "user") break;
 		if (entry.role === "toolResult" && entry.toolCallId === occurrence.toolCallId && entry.toolName === occurrence.toolName) results.push(entry);
 	}
-	if (!results.some(result => Object.hasOwn(result, "lhPracticeTarget"))) return undefined;
+	if (!results.some(result => Object.hasOwn(result, "galileoPracticeTarget"))) return undefined;
 	const ack = results[0];
 	const owner = messages[ownerIndex];
 	if (results.length !== 1 || !ack || ack.isError !== false || owner?.role !== "assistant" ||
 		owner.content.filter(call => call.type === "toolCall" && call.id === occurrence.toolCallId).length !== 1 ||
 		messages.some((message, index) => index !== ownerIndex && message.id === occurrence.messageId)) return null;
-	const stamp = ack.lhPracticeTarget;
+	const stamp = ack.galileoPracticeTarget;
 	if (!stamp || typeof stamp !== "object" || !stamp.occurrence || !samePluginQuestionOccurrence(stamp.occurrence, occurrence) || !isRecordKindRef(stamp.recordKindId)) return null;
 	const { target } = stamp;
 	if (target !== undefined && (!Array.isArray(target) || !target.length || new Set(target).size !== target.length ||
@@ -589,7 +589,7 @@ function readPracticeTarget(messages: readonly LhMessage[], ownerIndex: number, 
 }
 
 /** Common practice pose recognition, independent of the currently enabled plugins. */
-export function practiceProblemForCall(messages: readonly LhMessage[], occurrence: PluginSubmissionOccurrence): {
+export function practiceProblemForCall(messages: readonly GalileoMessage[], occurrence: PluginSubmissionOccurrence): {
 	input: unknown; pluginProblem?: PluginSavedProblemSnapshot; practiceTarget?: PracticeTargetAnnotation | null;
 } | null {
 	const ownerIndex = messages.findIndex(message => message.id === occurrence.messageId && message.role === "assistant");
@@ -612,7 +612,7 @@ export function practiceProblemForCall(messages: readonly LhMessage[], occurrenc
  * BEFORE this physical conclude call, never a later pose in the same batch.
  * Legacy conclude-only solutionReveal fallback remains owned by the card. */
 export function modelSolutionForConclude(
-	messages: readonly LhMessage[],
+	messages: readonly GalileoMessage[],
 	concludeCallId: string,
 ): string | undefined {
 	const input = problemInputForConclude(messages, concludeCallId);
@@ -626,7 +626,7 @@ export function modelSolutionForConclude(
  * and refusal law as the reveal: a pose the record never acked (a
  * refused call) folds nothing. */
 export function problemInputForConclude(
-	messages: readonly LhMessage[],
+	messages: readonly GalileoMessage[],
 	conclude: string | PluginSubmissionOccurrence,
 ): { statement?: unknown; mode?: unknown; target?: unknown; modelSolution?: unknown; practiceTarget?: PracticeTargetAnnotation | null } | undefined {
 	let mi = messages.findIndex(m => m.role === "assistant" && (typeof conclude === "string"
@@ -671,7 +671,7 @@ function publicLegacyProblemInput(input: unknown, practiceTarget?: PracticeTarge
 }
 
 export function activeProblemOf(
-	messages: readonly LhMessage[],
+	messages: readonly GalileoMessage[],
 	/** Spoiler protection still considers an unresolved blocked pose private. */
 	includeBlocked = false,
 ): { toolCallId: string; input: unknown; pluginProblem?: PluginSavedProblemSnapshot } | null {
@@ -680,11 +680,11 @@ export function activeProblemOf(
 }
 
 /** Exact source of the same clean activation selected by activeProblemOf. */
-export function activeProblemOccurrenceOf(messages: readonly LhMessage[]): PluginSubmissionOccurrence | null {
+export function activeProblemOccurrenceOf(messages: readonly GalileoMessage[]): PluginSubmissionOccurrence | null {
 	return activeProblemCallOf(messages)?.occurrence ?? null;
 }
 
-function activeProblemCallOf(messages: readonly LhMessage[], includeBlocked = false): { occurrence: PluginSubmissionOccurrence; input: unknown; pluginProblem?: PluginSavedProblemSnapshot } | null {
+function activeProblemCallOf(messages: readonly GalileoMessage[], includeBlocked = false): { occurrence: PluginSubmissionOccurrence; input: unknown; pluginProblem?: PluginSavedProblemSnapshot } | null {
 	const selected = selectedPracticeHistoryOf(messages);
 	if (selected) {
 		const active = selected.active;
@@ -701,7 +701,7 @@ function activeProblemCallOf(messages: readonly LhMessage[], includeBlocked = fa
 		const m = messages[mi]!;
 		const role = (m as { role?: string }).role;
 		if (role === "custom") {
-			const marker = m as LhMarkerMessage;
+			const marker = m as GalileoMarkerMessage;
 			if (marker.customType === "problem-dismissed") return null;
 			continue;
 		}
@@ -742,8 +742,8 @@ type ActivePracticeOccurrence = NonNullable<ReturnType<typeof practiceProblemFor
 
 /** Mixed selected/native practice has one slot. Slow path only on transcripts
  * with selected authority; older sessions retain their exact historical fold. */
-export function selectedPracticeHistoryOf(messages: readonly LhMessage[]) {
-	if (!messages.some(message => message.lhPracticePose !== undefined)) return null;
+export function selectedPracticeHistoryOf(messages: readonly GalileoMessage[]) {
+	if (!messages.some(message => message.galileoPracticePose !== undefined)) return null;
 	let active: ActivePracticeOccurrence | null = null;
 	let attempts: SelectedPracticeAttempt[] = [];
 	const accepted: { pose: SelectedPracticePoseAck; poseMessageIndex: number; close: SelectedPracticeCloseAck; resultMessageIndex: number; attempts: readonly SelectedPracticeAttempt[] }[] = [];
@@ -753,18 +753,18 @@ export function selectedPracticeHistoryOf(messages: readonly LhMessage[]) {
 	const dismissals = new Set<number>();
 	const publicResults = new Map<number, { kind: "Problem" | "Concluded"; statement: string }>();
 	const admittedAttempts = new Map<number, SelectedPracticeAttempt>();
-	const confirmedAdditiveSubmissions = new Set<LhMessage>();
+	const confirmedAdditiveSubmissions = new Set<GalileoMessage>();
 	const selectedProblemIds = new Set<string>();
 	const seen = new Set<string>();
 	const ambiguous = new Set<string>();
 	for (const message of messages) {
-		const snapshot = message.lhPracticePose?.snapshot;
+		const snapshot = message.galileoPracticePose?.snapshot;
 		if (snapshot?.protocolVersion === 2 && typeof snapshot.problemId === "string") selectedProblemIds.add(snapshot.problemId);
 		if (typeof message.id !== "string" || !message.id) continue;
 		if (seen.has(message.id)) ambiguous.add(message.id);
 		seen.add(message.id);
 	}
-	const uniqueId = (message: LhMessage | undefined) => typeof message?.id === "string" && !!message.id && !ambiguous.has(message.id);
+	const uniqueId = (message: GalileoMessage | undefined) => typeof message?.id === "string" && !!message.id && !ambiguous.has(message.id);
 	for (const [messageIndex, message] of messages.entries()) {
 		if (message.role === "custom") {
 			if (!active) continue;
@@ -836,9 +836,9 @@ export function selectedPracticeHistoryOf(messages: readonly LhMessage[]) {
 
 /** A selected attempt must never fall back to additive rendering, even if its
  * authority is missing. The ID is only a privacy hint; the fold admits it. */
-export function isSelectedPracticeSubmission(message: LhMessage, history: ReturnType<typeof selectedPracticeHistoryOf>): boolean {
+export function isSelectedPracticeSubmission(message: GalileoMessage, history: ReturnType<typeof selectedPracticeHistoryOf>): boolean {
 	if (message.role !== "custom" || message.customType !== "plugin-problem-submission") return false;
-	if (Object.hasOwn(message, "lhPracticeAttempt")) return true;
+	if (Object.hasOwn(message, "galileoPracticeAttempt")) return true;
 	if (history?.confirmedAdditiveSubmissions.has(message)) return false;
 	const problemId = (message.details as { problemId?: unknown } | null)?.problemId;
 	return typeof problemId === "string" && history?.selectedProblemIds.has(problemId) === true;
@@ -848,13 +848,13 @@ export function isSelectedPracticeSubmission(message: LhMessage, history: Return
  *  text/continue appends read this: the pair rides the user's next input
  *  (input-events). Newest-marker-wins scan: the first dismissal marker or
  *  conclude call from the end decides. */
-export function pendingProblemDismissalOf(messages: readonly LhMessage[]): string | null {
+export function pendingProblemDismissalOf(messages: readonly GalileoMessage[]): string | null {
 	const cleanCallIds = cleanToolCallIds(messages);
 	for (let mi = messages.length - 1; mi >= 0; mi--) {
 		const m = messages[mi]!;
 		const role = (m as { role?: string }).role;
 		if (role === "custom") {
-			const marker = m as LhMarkerMessage;
+			const marker = m as GalileoMarkerMessage;
 			if (marker.customType === "problem-dismissed") {
 				return (marker.details as { problemCallId?: unknown }).problemCallId as string;
 			}
@@ -923,12 +923,12 @@ export function toLlmMessages(messages: readonly AgentMessage[]): Message[] {
 	// in the retained tail are then skipped, including older summaries
 	// whose stored positions still lie after the cut. A cut naming a
 	// missing id degrades honestly (everything renders — never throw).
-	const lhMessages = messages as readonly LhMessage[];
-	const active = activeCompactionOf(lhMessages);
+	const galileoMessages = messages as readonly GalileoMessage[];
+	const active = activeCompactionOf(galileoMessages);
 	let start = 0;
 	let head: Message | null = null;
 	if (active) {
-		const kept = keptIndexFor(lhMessages, active);
+		const kept = keptIndexFor(galileoMessages, active);
 		if (kept > 0) {
 			start = kept;
 			head = {
@@ -958,7 +958,7 @@ export function toLlmMessages(messages: readonly AgentMessage[]): Message[] {
 		const m = messages[i]!;
 		const role = (m as { role?: string }).role;
 		if (role === "custom") {
-			const marker = m as LhMarkerMessage;
+			const marker = m as GalileoMarkerMessage;
 			// UI-only markers: plan blocks, and problem dismissals (the
 			// synthesized conclude pair carries the model's face). A selected
 			// dismissal instead reaches the next request as its own plain event.
@@ -980,8 +980,8 @@ export function toLlmMessages(messages: readonly AgentMessage[]): Message[] {
 			continue;
 		}
 		// Strip app-only id/CLI context metadata: the wire carries the native shape only.
-		const { id: _id, cliContextWindow: _cliContextWindow, cliContextUsed: _cliContextUsed, lhQuestions: _lhQuestions, lhQuestionOccurrence: _lhQuestionOccurrence, lhPracticeTarget: _lhPracticeTarget, lhPracticePose: _lhPracticePose, lhPracticeClose: _lhPracticeClose,
-			lhPracticeAttempt: _lhPracticeAttempt, lhPracticePoseAttempts: _lhPracticePoseAttempts, lhPracticeCloseAttempts: _lhPracticeCloseAttempts, ...native } = m as LhMessage;
+		const { id: _id, cliContextWindow: _cliContextWindow, cliContextUsed: _cliContextUsed, galileoQuestions: _lhQuestions, galileoQuestionOccurrence: _lhQuestionOccurrence, galileoPracticeTarget: _lhPracticeTarget, galileoPracticePose: _lhPracticePose, galileoPracticeClose: _lhPracticeClose,
+			galileoPracticeAttempt: _lhPracticeAttempt, galileoPracticePoseAttempts: _lhPracticePoseAttempts, galileoPracticeCloseAttempts: _lhPracticeCloseAttempts, ...native } = m as GalileoMessage;
 		// Learner citations are links in the record; the wire carries them
 		// expanded (core/citations.ts) — the one model-facing rewrite.
 		out.push(role === "user" ? expandUserCitations(native as UserMessage) : (native as Message));
@@ -997,8 +997,8 @@ export function toLlmMessages(messages: readonly AgentMessage[]): Message[] {
 			for (const call of calls) {
 				const contentIndex = assistant.content.indexOf(call);
 				const annotation = readPluginQuestionMessageAnnotation(m, contentIndex);
-				const occurrence = { messageId: (m as LhMessage).id, contentIndex, toolCallId: call.id, toolName: call.name };
-				if (annotation.status === "absent" || annotation.status === "attempt" ? answered.has(call.id) : messages.slice(i + 1).some(result => pluginQuestionResultMatches(result as LhMessage, occurrence, annotation))) continue;
+				const occurrence = { messageId: (m as GalileoMessage).id, contentIndex, toolCallId: call.id, toolName: call.name };
+				if (annotation.status === "absent" || annotation.status === "attempt" ? answered.has(call.id) : messages.slice(i + 1).some(result => pluginQuestionResultMatches(result as GalileoMessage, occurrence, annotation))) continue;
 				out.push({
 					role: "toolResult",
 					toolCallId: call.id,
@@ -1018,7 +1018,7 @@ export function toLlmMessages(messages: readonly AgentMessage[]): Message[] {
 /** Match host results to the exact occurrence. Neither a reused native id,
  * a temporary ack nor an arbitrary result grants answer authority. */
 export function pluginQuestionResultMatches(
-	message: LhMessage,
+	message: GalileoMessage,
 	occurrence: PluginQuestionOccurrence,
 	annotation: PluginQuestionAnnotationRead,
 ): boolean {
@@ -1027,7 +1027,7 @@ export function pluginQuestionResultMatches(
 	if (cancellation && samePluginQuestionOccurrence(cancellation.occurrence, occurrence)) {
 		return annotation.status !== "unreadable" || !annotation.identity || cancellation.questionId === annotation.identity.questionId;
 	}
-	if (annotation.status !== "posed" || !message.lhQuestionOccurrence || !samePluginQuestionOccurrence(message.lhQuestionOccurrence, occurrence)) return false;
+	if (annotation.status !== "posed" || !message.galileoQuestionOccurrence || !samePluginQuestionOccurrence(message.galileoQuestionOccurrence, occurrence)) return false;
 	return readPluginQuestionAnswer(message.details, annotation.snapshot) !== null;
 }
 
@@ -1044,10 +1044,10 @@ export interface PluginQuestionCall {
  * omitted. Attempts (including failed ones) NEVER grant pending authority.
  * Unlike builtin history, saved plugin authority survives later assistants. */
 const pluginQuestionHistory = new ImmutableReadCache<PluginQuestionCall[]>();
-export function pluginQuestionCallsOf(messages: readonly LhMessage[]): PluginQuestionCall[] {
+export function pluginQuestionCallsOf(messages: readonly GalileoMessage[]): PluginQuestionCall[] {
 	return pluginQuestionHistory.read(messages, undefined, () => scanPluginQuestionCalls(messages));
 }
-function scanPluginQuestionCalls(messages: readonly LhMessage[]): PluginQuestionCall[] {
+function scanPluginQuestionCalls(messages: readonly GalileoMessage[]): PluginQuestionCall[] {
 	const calls: PluginQuestionCall[] = [];
 	for (let mi = messages.length - 1; mi >= 0; mi--) {
 		const message = messages[mi]!;
@@ -1068,22 +1068,22 @@ function scanPluginQuestionCalls(messages: readonly LhMessage[]): PluginQuestion
 }
 
 /** Saved authority only; no current registry/tool-name lookup or live ack. */
-export function pendingPluginQuestionOf(messages: readonly LhMessage[]): PluginSavedQuestionSnapshot | undefined {
+export function pendingPluginQuestionOf(messages: readonly GalileoMessage[]): PluginSavedQuestionSnapshot | undefined {
 	return pluginQuestionCallsOf(messages).find(call => call.status === "answerable")?.snapshot;
 }
 
 /** A host terminal error is bound to the exact AGY assistant occurrence,
  * never an arbitrary later assistant or an unrelated provider's question. */
-function nativePoseErrorSnapshot(entry: LhMessage): boolean {
+function nativePoseErrorSnapshot(entry: GalileoMessage): boolean {
 	return entry.role === "assistant" && entry.provider === ANTIGRAVITY_PROVIDER && entry.stopReason === "error" && (entry.errorMessage === ANTIGRAVITY_POSE_UNSYNCHRONIZED || entry.errorMessage === ANTIGRAVITY_POSE_METADATA_UNAVAILABLE);
 }
-export function nativePoseBlocked(message: LhMessage, tail: readonly LhMessage[]): boolean {
+export function nativePoseBlocked(message: GalileoMessage, tail: readonly GalileoMessage[]): boolean {
 	return message.role === "assistant" && message.provider === ANTIGRAVITY_PROVIDER && tail.some(entry => nativePoseErrorSnapshot(entry) && entry.id === antigravityPoseErrorId(message.id));
 }
 
 /** Current learner-facing AGY poses that depend on native continuation.
  * Selected practice uses its saved acknowledgments instead of the native ref. */
-export function nativePoseSources(messages: readonly LhMessage[]): (LhMessage & AssistantMessage)[] {
+export function nativePoseSources(messages: readonly GalileoMessage[]): (GalileoMessage & AssistantMessage)[] {
 	if (!messages.some(message => message.role === "assistant" && message.provider === ANTIGRAVITY_PROVIDER)) return [];
 	const problem = activeProblemCallOf(messages);
 	const ids = new Set([
@@ -1091,14 +1091,14 @@ export function nativePoseSources(messages: readonly LhMessage[]): (LhMessage & 
 		...pluginQuestionCallsOf(messages).filter(call => call.status === "answerable" || call.status === "unreadable").map(call => call.occurrence.messageId),
 		problem?.pluginProblem?.protocolVersion === 2 ? undefined : problem?.occurrence.messageId,
 	]);
-	return messages.filter((message): message is LhMessage & AssistantMessage => message.role === "assistant" && message.provider === ANTIGRAVITY_PROVIDER && ids.has(message.id));
+	return messages.filter((message): message is GalileoMessage & AssistantMessage => message.role === "assistant" && message.provider === ANTIGRAVITY_PROVIDER && ids.has(message.id));
 }
 
 /** The pending-question gate (findPendingToolCall's native twin): the
  *  NEWEST assistant message's FIRST answerable question-tool call with no
  *  result in the tail — never a failed generation or malformed fragment. */
 export function danglingQuestionOf(
-	messages: readonly LhMessage[],
+	messages: readonly GalileoMessage[],
 ): { toolCallId: string; tool: string; input: unknown } | null {
 	const question = questionCallsOf(messages).find(call => call.status === "answerable");
 	return question ? { toolCallId: question.toolCallId, tool: question.tool, input: question.input } : null;
@@ -1107,7 +1107,7 @@ export function danglingQuestionOf(
 /** Unique native call ids are stable even when a live message's local id is
  * replaced by its persisted stamp. Only colliding ids need an occurrence-
  * qualified draft/reset key; this never changes stored ids or the wire. */
-export function nativeSubmissionDraftKey(messages: readonly LhMessage[], occurrence: Pick<PluginSubmissionOccurrence, "messageId" | "contentIndex" | "toolCallId">): string {
+export function nativeSubmissionDraftKey(messages: readonly GalileoMessage[], occurrence: Pick<PluginSubmissionOccurrence, "messageId" | "contentIndex" | "toolCallId">): string {
 	let occurrences = 0;
 	for (const message of messages) {
 		// A streamed c_ assistant can temporarily coexist with its saved
@@ -1122,7 +1122,7 @@ export function nativeSubmissionDraftKey(messages: readonly LhMessage[], occurre
 }
 
 /** The same authority, retaining native boundaries for the client dock. */
-export function pendingQuestionOf(messages: readonly LhMessage[]): PendingQuestion | null {
+export function pendingQuestionOf(messages: readonly GalileoMessage[]): PendingQuestion | null {
 	// turn_end includes the temporary questionResult acknowledgement. The
 	// view ignores it too: it is NOT the learner's answer. Exclude it only
 	// from client authority, leaving persisted/server result policy intact.
@@ -1138,7 +1138,7 @@ export function pendingQuestionOf(messages: readonly LhMessage[]): PendingQuesti
 /** Only the transient c_ result with the questionResult contract qualifies.
  * Real answers have details; errors/aborts remain resolving results. A saved
  * null result is not reinterpreted by this client-only compatibility seam. */
-function isLiveQuestionPlaceholder(message: LhMessage): boolean {
+function isLiveQuestionPlaceholder(message: GalileoMessage): boolean {
 	return message.role === "toolResult" && message.id.startsWith("c_") &&
 		!message.isError && message.details === null &&
 		(QUESTION_TOOLS as readonly string[]).includes(message.toolName);
@@ -1151,7 +1151,7 @@ export interface QuestionCall extends Omit<PendingQuestion, "key"> {
 /** Newest native assistant only; siblings remain in call order. No result
  * alone is NOT proof of a posed question: failed generations never execute
  * their calls, and older records can contain truncated/unvalidated inputs. */
-export function questionCallsOf(messages: readonly LhMessage[]): QuestionCall[] {
+export function questionCallsOf(messages: readonly GalileoMessage[]): QuestionCall[] {
 	for (let mi = messages.length - 1; mi >= 0; mi--) {
 		const assistant = messages[mi]!;
 		if (assistant.role !== "assistant") continue;
@@ -1177,12 +1177,12 @@ export function questionCallsOf(messages: readonly LhMessage[]): QuestionCall[] 
 
 /** Background wakes must still wait for an explicit learner action when a
  * question is unusable. Releasing the composer is not permission to retry. */
-export function hasUnresolvedQuestion(messages: readonly LhMessage[]): boolean {
+export function hasUnresolvedQuestion(messages: readonly GalileoMessage[]): boolean {
 	return questionCallsOf(messages).length > 0 || pluginQuestionCallsOf(messages).some(call => call.status === "answerable" || call.status === "unreadable");
 }
 
 /** Client placeholders are loop acknowledgements, not learner answers. */
-export function malformedQuestionsOf(messages: readonly LhMessage[]): QuestionCall[] {
+export function malformedQuestionsOf(messages: readonly GalileoMessage[]): QuestionCall[] {
 	return questionCallsOf(messages.filter(message => !isLiveQuestionPlaceholder(message))).filter(call => call.status === "malformed");
 }
 
@@ -1191,7 +1191,7 @@ export function malformedQuestionsOf(messages: readonly LhMessage[]): QuestionCa
  *  later result must match both call id and tool name, must not be an
  *  error, and must not explicitly refuse with details.ok:false. Older
  *  clean acknowledgments without ok:true still count. No history changes. */
-export function probeDoneResultIds(messages: readonly LhMessage[]): Set<string> {
+export function probeDoneResultIds(messages: readonly GalileoMessage[]): Set<string> {
 	const calls = new Set<string>();
 	const results = new Set<string>();
 	for (const m of messages) {
@@ -1213,13 +1213,13 @@ export function probeDoneResultIds(messages: readonly LhMessage[]): Set<string> 
 
 /** The probe→teach construction seam (chat-handler and the tool guard):
  *  only a concluded call plus a matching successful result means teach. */
-export function hasProbeDone(messages: readonly LhMessage[]): boolean {
+export function hasProbeDone(messages: readonly GalileoMessage[]): boolean {
 	return probeDoneResultIds(messages).size > 0;
 }
 
 /** Every toolResult id in the record — answer-event validation (the call
  *  must be a DANGLING question call, not an already-answered one). */
-export function answeredCallIds(messages: readonly LhMessage[]): Set<string> {
+export function answeredCallIds(messages: readonly GalileoMessage[]): Set<string> {
 	return resultIdsFrom(messages);
 }
 
@@ -1245,7 +1245,7 @@ export function answeredCallIds(messages: readonly LhMessage[]): Set<string> {
 /** Is this record message a user-dismissed question result? The full
  *  answer rides the toolResult's `details` (newAnswerResult) — the
  *  dismissal pause and the continuation fold both read it. */
-function isDismissedResult(m: LhMessage): boolean {
+function isDismissedResult(m: GalileoMessage): boolean {
 	if ((m as { role?: string }).role !== "toolResult") return false;
 	const details = (m as { details?: unknown }).details as { dismissed?: unknown } | undefined;
 	return details?.dismissed === true || readPluginQuestionCancellation((m as ToolResultMessage).details) !== null;
@@ -1257,7 +1257,7 @@ function isDismissedResult(m: LhMessage): boolean {
  *  the wake pipeline holds job deliveries in the steer queue until the
  *  next send. Derived from the tail — no latch to persist or clear; any
  *  user message flips it off by changing the record. */
-export function endsInDismissal(record: readonly LhMessage[]): boolean {
+export function endsInDismissal(record: readonly GalileoMessage[]): boolean {
 	const messages = tailIgnoringNeutralMarkers(record);
 	const last = messages[messages.length - 1];
 	return last !== undefined && (isDismissedResult(last) || (last.role === "custom" && last.customType === "selected-practice-dismissed" &&
@@ -1267,7 +1267,7 @@ export function endsInDismissal(record: readonly LhMessage[]): boolean {
 /** The recovery click authorizes its immediate replacement turn, not an
  * automatic restart if only the write-ahead error results survived. No new
  * stored latch: explicit input or replacement output changes this tail. */
-export function endsInQuestionRecovery(record: readonly LhMessage[]): boolean {
+export function endsInQuestionRecovery(record: readonly GalileoMessage[]): boolean {
 	const messages = tailIgnoringNeutralMarkers(record);
 	const last = messages[messages.length - 1];
 	return last?.role === "toolResult" && last.isError &&
@@ -1289,11 +1289,11 @@ export function nativeInputCause(message: AgentMessage, history: readonly AgentM
 	if (message.role === "toolResult") {
 		const pluginAnswer = readPluginQuestionAnswer(message.details);
 		if (pluginAnswer) {
-			return pluginQuestionCallsOf(history as readonly LhMessage[]).some(call => call.annotation.status === "posed" && pluginQuestionResultMatches(message as LhMessage, call.occurrence, call.annotation)) ? "learner" : "unrecognizable";
+			return pluginQuestionCallsOf(history as readonly GalileoMessage[]).some(call => call.annotation.status === "posed" && pluginQuestionResultMatches(message as GalileoMessage, call.occurrence, call.annotation)) ? "learner" : "unrecognizable";
 		}
 		if (readPluginQuestionCancellation(message.details)) return "neutral";
 		if (message.isError && (message.details as { questionRecovery?: unknown } | null)?.questionRecovery === true) {
-			return questionCallsOf(history as readonly LhMessage[]).some(call => call.status === "malformed" && call.toolCallId === message.toolCallId && call.tool === message.toolName) ? "learner" : "unrecognizable";
+			return questionCallsOf(history as readonly GalileoMessage[]).some(call => call.status === "malformed" && call.toolCallId === message.toolCallId && call.tool === message.toolName) ? "learner" : "unrecognizable";
 		}
 		if (!(QUESTION_TOOLS as readonly string[]).includes(message.toolName) || message.isError || message.details == null || (message.details as { dismissed?: boolean }).dismissed) return "neutral";
 		const details = message.details as Partial<QuestionAnswerData>;
@@ -1304,7 +1304,7 @@ export function nativeInputCause(message: AgentMessage, history: readonly AgentM
 	return "unrecognizable";
 }
 /** Full persisted native record, including pre-compaction causes. Never guessed foreground. */
-export function reconstructRequestCause(messages: readonly LhMessage[]): ReconstructedCause {
+export function reconstructRequestCause(messages: readonly GalileoMessage[]): ReconstructedCause {
 	let inherited: ReconstructedCause = "ambiguous";
 	let triggers: NativeInputCause[] = [];
 	const seen = new Map<string, string>();
@@ -1335,7 +1335,7 @@ export function reconstructRequestCause(messages: readonly LhMessage[]): Reconst
 
 // The trailing results batch (contiguous modulo neutral record markers such as
 // compaction dividers, UI-only plan blocks, and closed side-question notes).
-function trailingToolResultStart(messages: readonly LhMessage[]): number | undefined {
+function trailingToolResultStart(messages: readonly GalileoMessage[]): number | undefined {
 	if (messages.at(-1)?.role !== "toolResult") return undefined;
 	let start = messages.length - 1;
 	while (start > 0 && (messages[start - 1]?.role === "toolResult" || isNeutralTailMarker(messages[start - 1]))) {
@@ -1347,7 +1347,7 @@ function trailingToolResultStart(messages: readonly LhMessage[]): number | undef
 /** A clean conclusion at the tail owes the server's handoff, not an
  * automatic client continuation. A later learner answer still owes its
  * reaction, and a delivered handoff or subsequent turn ends this tail. */
-export function probeHandoffOwed(record: readonly LhMessage[]): boolean {
+export function probeHandoffOwed(record: readonly GalileoMessage[]): boolean {
 	const messages = tailIgnoringNeutralMarkers(record);
 	const start = trailingToolResultStart(messages);
 	if (start === undefined || messages[start - 1]?.role !== "assistant") return false;
@@ -1358,7 +1358,7 @@ export function probeHandoffOwed(record: readonly LhMessage[]): boolean {
 		nativeInputCause(message, messages.slice(0, concludedAt + 1 + index)) === "learner");
 }
 
-export function needsContinuation(record: readonly LhMessage[]): boolean {
+export function needsContinuation(record: readonly GalileoMessage[]): boolean {
 	const messages = tailIgnoringNeutralMarkers(record);
 	if (pluginQuestionCallsOf(messages).some(call => call.status === "answerable" || call.status === "unreadable")) return false;
 	const start = trailingToolResultStart(messages);
@@ -1377,7 +1377,7 @@ export function needsContinuation(record: readonly LhMessage[]): boolean {
 	if (!owner || (owner as { role?: string }).role !== "assistant") return false;
 	const content = (owner as { content?: unknown }).content;
 	if (!Array.isArray(content)) return false;
-	const results = messages.slice(start).filter((m): m is LhMessage & ToolResultMessage => m.role === "toolResult");
+	const results = messages.slice(start).filter((m): m is GalileoMessage & ToolResultMessage => m.role === "toolResult");
 	if (probeHandoffOwed(messages)) return false;
 	// PRACTICE (owner design, 2026-10-04): a batch acking a problem POSE
 	// owes nothing — terminate:true ended that turn DELIBERATELY (the
@@ -1398,7 +1398,7 @@ export function needsContinuation(record: readonly LhMessage[]): boolean {
 	return calls.length > 0 && calls.every((b) => {
 		const contentIndex = content.indexOf(b);
 		const annotation = readPluginQuestionMessageAnnotation(owner, contentIndex);
-		return annotation.status === "absent" || annotation.status === "attempt" ? answered.has(b.id!) : results.some(result => pluginQuestionResultMatches(result as LhMessage, {
+		return annotation.status === "absent" || annotation.status === "attempt" ? answered.has(b.id!) : results.some(result => pluginQuestionResultMatches(result as GalileoMessage, {
 			messageId: owner.id, contentIndex, toolCallId: b.id!, toolName: b.name!,
 		}, annotation));
 	});

@@ -1,18 +1,18 @@
 # Plain HTTP on all interfaces: reachable on the LAN as
 # http://<host-ip>:3000. Put a TLS-terminating proxy (e.g. Caddy) in
-# front if you want HTTPS, and set LH_SECURE_COOKIE to "1" then.
+# front if you want HTTPS, and set GALILEO_SECURE_COOKIE to "1" then.
 # Update: docker compose pull && docker compose up -d
 services:
   galileo:
     image: ghcr.io/trfar/galileo:latest
     restart: unless-stopped
     environment:
-      LH_HOST: "0.0.0.0"
-      LH_PORT: "3000"
-      LH_DATA_DIR: /data
+      GALILEO_HOST: "0.0.0.0"
+      GALILEO_PORT: "3000"
+      GALILEO_DATA_DIR: /data
       # Behind a TLS-terminating proxy (e.g. Caddy, nginx), session cookies
       # are marked Secure automatically via x-forwarded-proto.
-      # LH_SECURE_COOKIE: "1" # optional override: force Secure cookies
+      # GALILEO_SECURE_COOKIE: "1" # optional override: force Secure cookies
     ports:
       - "3000:3000"
     volumes:

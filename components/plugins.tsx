@@ -54,9 +54,9 @@ export function createPluginWindowOwner(host: PluginHost) {
 
 declare global {
 	interface Window {
-		__lhImportPlugin?: (url: string) => Promise<PluginFrontendModule>;
-		__lhPluginLoader?: Promise<void>;
-		__lhPluginWindow?: ReturnType<typeof createPluginWindowOwner>;
+		__galileoImportPlugin?: (url: string) => Promise<PluginFrontendModule>;
+		__galileoPluginLoader?: Promise<void>;
+		__galileoPluginWindow?: ReturnType<typeof createPluginWindowOwner>;
 	}
 }
 
@@ -64,21 +64,21 @@ declare global {
  * Next/Webpack chunk. This public module installs the native import wrapper;
  * await its load event before ever asking it to import a package asset. */
 export async function importPluginModule(url: string): Promise<PluginFrontendModule> {
-	if (!window.__lhImportPlugin) {
-		window.__lhPluginLoader ??= new Promise<void>((resolve, reject) => {
+	if (!window.__galileoImportPlugin) {
+		window.__galileoPluginLoader ??= new Promise<void>((resolve, reject) => {
 			const script = document.createElement("script");
 			script.type = "module";
 			script.src = "/plugin-loader.js";
 			script.onload = () => {
-				if (window.__lhImportPlugin) resolve();
+				if (window.__galileoImportPlugin) resolve();
 				else reject(new Error("Plugin module loader did not initialize"));
 			};
 			script.onerror = () => { script.remove(); reject(new Error("Plugin module loader could not be loaded")); };
 			document.head.appendChild(script);
-		}).catch(error => { window.__lhPluginLoader = undefined; throw error; });
-		await window.__lhPluginLoader;
+		}).catch(error => { window.__galileoPluginLoader = undefined; throw error; });
+		await window.__galileoPluginLoader;
 	}
-	return window.__lhImportPlugin!(url);
+	return window.__galileoImportPlugin!(url);
 }
 
 export function PluginsProvider({ children }: { children: ReactNode }) {
@@ -90,12 +90,12 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
 	const [manager, setManager] = useState<PluginFrontendManager | null>(null);
 	const [uiStore, setUiStore] = useState<ReturnType<typeof createPluginUiStore> | null>(null);
 	useEffect(() => {
-		if (!window.__lhPluginWindow || window.__lhPluginWindow.disposed) {
-			window.__lhPluginWindow = createPluginWindowOwner({
+		if (!window.__galileoPluginWindow || window.__galileoPluginWindow.disposed) {
+			window.__galileoPluginWindow = createPluginWindowOwner({
 				reservedCodeBlockLanguages: [BUILTIN_MERMAID_LANGUAGE], reservedToolNames: reservedToolRendererNames(),
 				fetch: (...args) => fetch(...args), importModule: importPluginModule,
 				pathname: () => window.location.pathname, navigate: path => routerRef.current.push(path),
-				openSettings: pluginId => window.dispatchEvent(new CustomEvent("lh:open-plugin-settings", { detail: pluginId })),
+				openSettings: pluginId => window.dispatchEvent(new CustomEvent("galileo:open-plugin-settings", { detail: pluginId })),
 				style: (url, onError) => {
 					const link = document.createElement("link");
 					link.rel = "stylesheet"; link.href = url; link.onerror = onError;
@@ -104,7 +104,7 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
 				},
 			});
 		}
-		const owner = window.__lhPluginWindow;
+		const owner = window.__galileoPluginWindow;
 		setManager(owner.manager);
 		setUiStore(owner.uiStore);
 		return owner.acquire();

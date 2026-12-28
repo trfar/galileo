@@ -66,7 +66,7 @@ export function renderTranscriptFlow(groups: readonly TranscriptGroup[], pluginA
 						nodes.push(<TranscriptRule key={proseSeamKey} />);
 					} else {
 						const sameRun = kind === previous || kind === "transient" || previous === "transient";
-						space = <div aria-hidden="true" className={`lh-transcript-space${sameRun ? "" : " lh-transcript-space-change"}`} />;
+						space = <div aria-hidden="true" className={`galileo-transcript-space${sameRun ? "" : " galileo-transcript-space-change"}`} />;
 					}
 				}
 				previous = kind;
@@ -75,7 +75,7 @@ export function renderTranscriptFlow(groups: readonly TranscriptGroup[], pluginA
 			}
 			// Keep the row mounted as its rule or actions change.
 			const body = rail || (actionRail && (kind === "prose" || kind === "block"))
-				? <div className="lh-transcript-action-entry" data-session-overview-entry={overviewId} tabIndex={-1}>{node}
+				? <div className="galileo-transcript-action-entry" data-session-overview-entry={overviewId} tabIndex={-1}>{node}
 					{(actions || (pluginActions && descriptor)) && <TranscriptRowActions scope={pluginActions} {...descriptor} native={actions} dockNeighbor={dockNeighbor} />}
 				</div>
 				: node;

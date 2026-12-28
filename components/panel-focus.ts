@@ -2,7 +2,7 @@
 
 /**
  * The page's side-by-side panels and which one the learner is in. A panel is
- * any element marked `data-lh-panel` ("main" for the page's own column), so a
+ * any element marked `data-galileo-panel` ("main" for the page's own column), so a
  * new one only needs the mark. Each remembers where focus last was in it.
  */
 
@@ -12,8 +12,8 @@ import { closestThroughShadow, followShadowRoots, placeFocus } from "./focus-ori
 import type { InteractionLayersController } from "./interaction-layers";
 import { isShownOnPage } from "./plugin-input-focus";
 
-export const PANEL = "[data-lh-panel]";
-export const FLOATING_WINDOW = "[data-lh-floating-window]";
+export const PANEL = "[data-galileo-panel]";
+export const FLOATING_WINDOW = "[data-galileo-floating-window]";
 const remembered = new WeakMap<Element, HTMLElement>();
 /** Where focus or the mouse last was, for when nothing holds focus. */
 let lastPanel: HTMLElement | null = null;
@@ -22,7 +22,7 @@ const isShown = (panel: HTMLElement) => panel.isConnected &&
 	!panel.closest("[hidden], [inert], [aria-hidden='true']") && panel.getBoundingClientRect().width > 0;
 
 export const mainPanel = (doc: Document): HTMLElement | null =>
-	[...doc.querySelectorAll<HTMLElement>('[data-lh-panel="main"]')].find(isShown) ?? null;
+	[...doc.querySelectorAll<HTMLElement>('[data-galileo-panel="main"]')].find(isShown) ?? null;
 
 export function currentPanel(doc: Document, origin: Element | null): HTMLElement | null {
 	const focused = origin && closestThroughShadow(origin, PANEL) as HTMLElement | null;

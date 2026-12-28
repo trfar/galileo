@@ -6,7 +6,7 @@
 
 This is the complete structural reference generated from the matching portable SDK. It includes public type exports, every declared field/method/overload, nested object members and referenced local supporting types. Follow the linked guides for lifecycle, validation, recovery and interaction rules; types alone do not promise runtime behavior.
 
-The SDK is **type-only**. Call the contexts supplied by LearnHarness, not runtime imports from `learnharness-plugin-api`. Host implementation functions/constants may occur in declaration files; they are not callable SDK exports. Supporting declarations below explain type relationships, not extra plugin capabilities. Opaque identities remain host-created.
+The SDK is **type-only**. Call the contexts supplied by Galileo, not runtime imports from `galileo-plugin-api`. Host implementation functions/constants may occur in declaration files; they are not callable SDK exports. Supporting declarations below explain type relationships, not extra plugin capabilities. Opaque identities remain host-created.
 
 ## Entry points
 
@@ -58,7 +58,7 @@ The SDK is **type-only**. Call the contexts supplied by LearnHarness, not runtim
 | [GraphNode](contracts-graph.md#graphnode) | `contracts-graph` |
 | [GraphSnapshot](contracts-graph.md#graphsnapshot) | `contracts-graph` |
 | [JsonValue](plugin-questions.md#jsonvalue) | `plugin-questions` |
-| [LhMessage](native-messages.md#lhmessage) | `native-messages` |
+| [GalileoMessage](native-messages.md#lhmessage) | `native-messages` |
 | [ModelCatalogResponse](contracts-models.md#modelcatalogresponse) | `contracts-models` |
 | [NativePluginProblemDefinition](plugin-problems.md#nativepluginproblemdefinition) | `plugin-problems` |
 | [NotesSource](contracts-graph.md#notessource) | `contracts-graph` |
@@ -309,7 +309,7 @@ These are reachable through public data, event, inheritance or helper-type relat
 - [ServerEvent](events.md#serverevent) — `events`
 - [ServerEvents](events.md#serverevents) — `events`
 - [ServerEventType](events.md#servereventtype) — `events`
-- [LhMarkerMessage](native-messages.md#lhmarkermessage) — `native-messages`
+- [GalileoMarkerMessage](native-messages.md#lhmarkermessage) — `native-messages`
 - [PracticeTargetAnnotation](native-messages.md#practicetargetannotation) — `native-messages`
 - [Phase3](phases.md#phase3) — `phases`
 - [SelectedPracticeCloseAck](plugin-practice.md#selectedpracticecloseack) — `plugin-practice`
@@ -349,11 +349,11 @@ These are reachable through public data, event, inheritance or helper-type relat
 - [MODEL_SLOTS](settings.md#model_slots) — `settings`
 - [ModelSlot](settings.md#modelslot) — `settings`
 - [ModelSlotName](settings.md#modelslotname) — `settings`
-- [LhViewMessage](view.md#lhviewmessage) — `view`
-- [LhViewPart](view.md#lhviewpart) — `view`
+- [GalileoViewMessage](view.md#lhviewmessage) — `view`
+- [GalileoViewPart](view.md#lhviewpart) — `view`
 
 ## External types
 
-Standard JavaScript/DOM types (`Promise`, `AbortSignal`, `File`, `HTMLElement`, and utility types) use their standard contracts. Pi model/messages/tools and TypeBox schemas use the exact peer versions declared by the bundled SDK's `package.json`. Supply those peers when typechecking; they are development types, not permission to import private LearnHarness runtime modules.
+Standard JavaScript/DOM types (`Promise`, `AbortSignal`, `File`, `HTMLElement`, and utility types) use their standard contracts. Pi model/messages/tools and TypeBox schemas use the exact peer versions declared by the bundled SDK's `package.json`. Supply those peers when typechecking; they are development types, not permission to import private Galileo runtime modules.
 
 Coverage: **228 public types**, **68 supporting declarations**, **1304 declared member signatures/variants**. Generation contains no build timestamps or absolute source paths.

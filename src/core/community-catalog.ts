@@ -1,8 +1,8 @@
 import { normalizePluginIcon } from "./plugin-icon.ts";
 
-export const COMMUNITY_FEED_URL = "https://learnharness.ai/community-plugins.json";
-export const COMMUNITY_SECURITY_URL = "https://github.com/amosblomqvist/learnharness/security/advisories/new";
-export const COMMUNITY_CREDIT_URL = "https://github.com/tn-lorenz/awesome-learnharness";
+export const COMMUNITY_FEED_URL = "https://galileo.ai/community-plugins.json";
+export const COMMUNITY_SECURITY_URL = "https://github.com/trfar/galileo/security/advisories/new";
+export const COMMUNITY_CREDIT_URL = "https://github.com/tn-lorenz/awesome-galileo";
 export const COMMUNITY_FEED_LIMIT = 256 * 1024;
 export const COMMUNITY_README_LIMIT = 256 * 1024;
 export const COMMUNITY_README_MARKDOWN_LIMIT = 128 * 1024;
@@ -123,5 +123,5 @@ export function communityReleaseAsset(listing: CommunityListing, release: Commun
 }
 export function communityListingReport({ id, repository }: Pick<CommunityListing, "id" | "repository">) {
 	const params = new URLSearchParams({ labels: "community-plugin", title: `Catalog listing: ${id}`, body: `Plugin ID: ${id}\nSource: ${communitySource(repository)}\n\nWhat is wrong with the listing?\n\nFor suspected malicious code or security problems, use private vulnerability reporting instead.` });
-	return `https://github.com/amosblomqvist/learnharness/issues/new?${params}`;
+	return `https://github.com/trfar/galileo/issues/new?${params}`;
 }

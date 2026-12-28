@@ -66,9 +66,9 @@ export function ProblemCard({ part }: ArtifactPartProps) {
 	const input = (part.input ?? {}) as { statement?: string };
 	const statement = typeof input.statement === "string" ? input.statement : "";
 	return (
-		<div data-testid="problem-card" className="lh-card-enter rounded-xl border bg-card p-4">
+		<div data-testid="problem-card" className="galileo-card-enter rounded-xl border bg-card p-4">
 			<div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Problem</div>
-			<div className="lh-prose text-[15px]">
+			<div className="galileo-prose text-[15px]">
 				<ToolContentResponse>{statement}</ToolContentResponse>
 			</div>
 		</div>
@@ -89,9 +89,9 @@ const OUTCOME_LABEL: Record<string, string> = {
  * cost), surrendered red (the problem beat the learner), moved on muted
  * (the agent's call, not a verdict against him). */
 const OUTCOME_COLOR: Record<string, string | undefined> = {
-	solved: "var(--lh-success)",
-	solvedWithHints: "var(--lh-warning)",
-	surrendered: "var(--lh-error)",
+	solved: "var(--galileo-success)",
+	solvedWithHints: "var(--galileo-warning)",
+	surrendered: "var(--galileo-error)",
 };
 
 export function ConcludeCard({ part }: ArtifactPartProps) {
@@ -118,7 +118,7 @@ export function ConcludeCard({ part }: ArtifactPartProps) {
 	}
 
 	return (
-		<div data-testid="conclude-card" className="lh-card-enter relative rounded-xl border bg-card p-4">
+		<div data-testid="conclude-card" className="galileo-card-enter relative rounded-xl border bg-card p-4">
 			{/* The heading row (owner round 3, 2026-10-05): plain 'Concluded'
 			    eyebrow + the outcome in the quiz cards' EXACT chip register —
 			    no more two same-weight headings stacked. */}
@@ -142,7 +142,7 @@ export function ConcludeCard({ part }: ArtifactPartProps) {
 					<div className="my-3 border-t" />
 					<div>
 						<div className="mb-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Model solution</div>
-						<div className="lh-prose text-[15px]">
+						<div className="galileo-prose text-[15px]">
 							<ToolContentResponse>{reveal}</ToolContentResponse>
 						</div>
 					</div>

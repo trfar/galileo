@@ -145,14 +145,14 @@ function CommunityUpdateSettings({ id, reportedError }: { id: string; reportedEr
 		</a>
 		<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1">
 			<div className="min-w-0 flex-[1_1_5.5rem]">
-				{status && <span role="status" className="block break-words font-prose text-(length:--lh-prose-size)">{status}</span>}
+				{status && <span role="status" className="block break-words font-prose text-(length:--galileo-prose-size)">{status}</span>}
 				{hint && <span className="block break-words text-xs text-muted-foreground/70">{hint}</span>}
 			</div>
 			<Button type="button" variant="outline" size="sm" className="shrink-0" disabled={!next || busy || settings.checking} onClick={() => void update()}>Update now</Button>
 		</div>
 		{failure && <p role="alert" className="break-words text-xs text-destructive">{failure}</p>}
 		{suppressedVersion && <p className="break-words text-xs text-muted-foreground">Version {suppressedVersion} couldn’t be updated. Automatic updates won’t retry that version on this build. Choose Update now to try again.</p>}
-		{automaticUpdates !== undefined && <SettingsRow label="Automatic updates" hint="Turning this on checks for updates at startup and at most daily. Verified updates finish the next time LearnHarness starts.">
+		{automaticUpdates !== undefined && <SettingsRow label="Automatic updates" hint="Turning this on checks for updates at startup and at most daily. Verified updates finish the next time Galileo starts.">
 			<Toggle label="Automatic updates" checked={automaticUpdates} disabled={savingAutomatic} onChange={enabled => void setAutomatic(enabled)} />
 		</SettingsRow>}
 		{automaticError && <p role="alert" className="break-words text-xs text-destructive">{automaticError}</p>}

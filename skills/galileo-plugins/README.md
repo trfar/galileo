@@ -1,7 +1,7 @@
-# LearnHarness plugin authoring skill
+# Galileo plugin authoring skill
 
 This is the **whole skill**, not just its `SKILL.md` instructions. The downloaded
-`learnharness-plugins/` folder contains indexed Markdown documentation, a complete
+`galileo-plugins/` folder contains indexed Markdown documentation, a complete
 API reference, canonical official-plugin source projects, Hello and focused no-build
 recipes, and the type-only public API SDK. No repository clone or internet connection is needed
 to read the materials or try the Hello plugin. Model-using examples require your
@@ -9,12 +9,12 @@ configured connection and may incur cost when explicitly run.
 
 ## Give it to your coding agent
 
-1. In LearnHarness, open **Settings → Community plugins → Download authoring skill**.
-2. Extract the ZIP somewhere writable. Keep the entire `learnharness-plugins/` folder.
+1. In Galileo, open **Settings → Community plugins → Download authoring skill**.
+2. Extract the ZIP somewhere writable. Keep the entire `galileo-plugins/` folder.
 3. Give your coding agent the folder path and this instruction:
 
-   > Read `/path/to/learnharness-plugins/SKILL.md`. Use the bundled documentation,
-   > examples and API types to help me build a LearnHarness plugin. Ask me about
+   > Read `/path/to/galileo-plugins/SKILL.md`. Use the bundled documentation,
+   > examples and API types to help me build a Galileo plugin. Ask me about
    > product behavior before implementing it.
 
 Start with [the skill instructions](SKILL.md), then the authoring guide's documentation
@@ -26,7 +26,7 @@ be listed automatically.
 To make this **skill** discoverable by your coding agent, put the **whole folder** in your
 coding agent's supported skills directory, following that agent's documentation.
 Agents use different project/global locations and may require a reload or explicit
-activation. LearnHarness does not choose a location or install/configure an agent.
+activation. Galileo does not choose a location or install/configure an agent.
 If the agent has no skills feature, the explicit file-path instruction still works.
 Copying only `SKILL.md` breaks access to its supporting materials.
 
@@ -34,7 +34,7 @@ The extracted examples are authoring material, not already-installed plugins.
 Hello and the focused recipes include built packages you can copy into the writable
 plugins directory. Official Core source projects have reserved IDs and cannot be
 installed as unchanged Community copies. Follow the example guide;
-do not install the entire skill folder as a LearnHarness plugin.
+do not install the entire skill folder as a Galileo plugin.
 
 ## Compatibility
 
@@ -65,13 +65,13 @@ forward compatibility or change the host's compatibility rules.
 - `plugins/`: the actual Flashcards, Coding Questions, Drawing Pad, Rich Code Blocks,
   Session Notes and UI Showcase source projects, including build configuration, tests and licenses.
   Generated builds, dependencies, local SDK copies and learner data are excluded.
-- `types/`: the local `learnharness-plugin-api` type-only package. It has no runtime
+- `types/`: the local `galileo-plugin-api` type-only package. It has no runtime
   exports; TypeScript projects must supply its declared peer dependencies during
   development. The app never installs dependencies for a plugin.
 - `bundle.json`: version information for these exact materials.
-- `LICENSE`: the existing LearnHarness AGPL license, including for the example code.
+- `LICENSE`: the existing Galileo AGPL license, including for the example code.
 
 Keep these directories together. Build dependencies are not bundled. Some included
-source-project tests require a LearnHarness checkout or an explicitly supplied host;
+source-project tests require a Galileo checkout or an explicitly supplied host;
 the project READMEs label those boundaries. Plugin builds, dependency installation,
 coding-agent setup and any paid/model work remain separate actions under your control.

@@ -186,11 +186,11 @@ export function DraftShell({
 		 * orientation. The chain picker then owns the column top exactly
 		 * like the graph view's — no stacked bars. */
 		<div ref={frameRef} data-page-frame="" className="flex h-dvh min-w-0">
-			<div data-lh-panel="main" className="relative flex min-w-0 flex-1">
+			<div data-galileo-panel="main" className="relative flex min-w-0 flex-1">
 			{/* Window-drag strip — deliberately FIRST in the DOM (the mask
 			    law: no-drag subtraction resolves by DOM order, so every
 			    carved control later in the tree subtracts correctly). */}
-			<div className="lh-drag absolute inset-x-0 top-0 h-13" aria-hidden="true" />
+			<div className="galileo-drag absolute inset-x-0 top-0 h-13" aria-hidden="true" />
 			<div className="flex min-w-0 flex-1 flex-col">
 				<div ref={bodyRef} data-page-main-body="" className="relative flex min-h-0 flex-1">
 					{/* The pointer-events pattern (953b22b): the sticky wrapper is

@@ -70,7 +70,7 @@ function TranscriptPluginButton({ registration, target, manager, button, icon }:
 	const ref = useRef<HTMLButtonElement>(null);
 	const invoke = useMemo(() => (origin: HTMLButtonElement, anchor?: HTMLButtonElement) => {
 		const direct = ref.current;
-		const row = direct?.closest<HTMLElement>(".lh-transcript-action-entry");
+		const row = direct?.closest<HTMLElement>(".galileo-transcript-action-entry");
 		if (!direct || !row) return false;
 		return manager.tryRunTranscriptEntryAction(registration, target, {
 			isEligible(boundary) {

@@ -16,7 +16,7 @@ export interface UIPreference {
 
 export function uiPreference(document: Document, key: UIPreferenceKey): UIPreference {
 	const win = document.defaultView;
-	const desktop = win?.lh?.uiPreferences;
+	const desktop = win?.galileo?.uiPreferences;
 	if (!desktop) return {
 		read: () => win?.localStorage.getItem(key) ?? null,
 		write: raw => win?.localStorage.setItem(key, raw),

@@ -4,7 +4,7 @@ import { standardKeymap, history, historyKeymap, indentMore, insertNewlineAndInd
 import { bracketMatching, indentUnit, LanguageDescription, syntaxHighlighting } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { oneDarkHighlightStyle } from "@codemirror/theme-one-dark";
-import type { PluginQuestionAnswerState, PluginQuestionEditorHandle, PluginQuestionEditorProps, PluginProblemEditorHandle, PluginProblemEditorProps } from "learnharness-plugin-api";
+import type { PluginQuestionAnswerState, PluginQuestionEditorHandle, PluginQuestionEditorProps, PluginProblemEditorHandle, PluginProblemEditorProps } from "galileo-plugin-api";
 import { isReady, normalizeLineEndings, type CodingPayload, type CodingQuestionPayload } from "./contract.ts";
 import { supportsSyntaxDiagnostics, syntaxDiagnosticsExtension } from "./diagnostics.ts";
 
@@ -22,9 +22,9 @@ function codeFromAnswer(answer: PluginQuestionAnswerState): string {
 function createCodeView(container: HTMLElement, language: string, code: string, active: boolean, onChange?: (code: string) => void) {
   const document = container.ownerDocument;
   const frame = document.createElement("div");
-  frame.className = "lh-coding-question";
+  frame.className = "galileo-coding-question";
   const header = document.createElement("div");
-  header.className = "lh-coding-question__header";
+  header.className = "galileo-coding-question__header";
   const label = document.createElement("span");
   label.textContent = language;
   const status = document.createElement("span");
@@ -108,7 +108,7 @@ function createCodeView(container: HTMLElement, language: string, code: string, 
 /** The manifest stylesheet can load after the frontend module. Check only
  * our frame, whose content box changes when the stylesheet adds its border. */
 function waitForEditorStyles(frame: HTMLElement, win: Window, signal: AbortSignal) {
-  const styled = () => win.getComputedStyle(frame).getPropertyValue("--lh-coding-editor-ready").trim() === "1";
+  const styled = () => win.getComputedStyle(frame).getPropertyValue("--galileo-coding-editor-ready").trim() === "1";
   if (styled() || signal.aborted) return;
   return new Promise<void>(resolve => {
     const observer = new ResizeObserver(() => { if (styled()) finish(); });

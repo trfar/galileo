@@ -77,7 +77,7 @@ export interface PdfReaderOptions {
 	headless?: HeadlessApi;
 	/** Optional assistant-turn cap; omitted = no turn-count limit. */
 	maxIterations?: number;
-	/** Debug: raw provider-event recording key (LH_PROVIDER_EVENTS=1). */
+	/** Debug: raw provider-event recording key (GALILEO_PROVIDER_EVENTS=1). */
 	chatId?: string;
 	/** Test seam for Antigravity ACP pdf-reader runs. */
 	runAcp?: RunAcpBinary;

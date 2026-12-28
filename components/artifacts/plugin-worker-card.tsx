@@ -1,6 +1,6 @@
 "use client";
 
-import type { LhViewPart, PluginBackgroundMeta, PluginBackgroundResult } from "@/src/core";
+import type { GalileoViewPart, PluginBackgroundMeta, PluginBackgroundResult } from "@/src/core";
 import { PluginToolRenderer } from "@/components/plugin-renderers";
 import { PluginWorkerResultSurface } from "@/components/plugin-worker-result";
 import { MessageResponse } from "@/components/ai-elements/message";
@@ -9,7 +9,7 @@ import { TranscriptChevron, TranscriptSummary } from "@/components/transcript-en
 
 /** A later marker is not a native tool result: the original call keeps its ack.
  * Preserve explicit data (including null/false) instead of treating it as absent. */
-export function pluginBackgroundPart(result: PluginBackgroundResult, toolCallId: string): LhViewPart & { background: PluginBackgroundMeta } {
+export function pluginBackgroundPart(result: PluginBackgroundResult, toolCallId: string): GalileoViewPart & { background: PluginBackgroundMeta } {
 	return {
 		type: `tool-${result.toolName}`,
 		toolCallId,

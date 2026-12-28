@@ -409,7 +409,7 @@ function SessionCoverageRing({ chatId, refreshKey }: { chatId: string; refreshKe
 	if (basis === null || coverage === null) return null;
 	if (basis.status === "unavailable") {
 		return (
-			<div className="lh-no-drag relative shrink-0">
+			<div className="galileo-no-drag relative shrink-0">
 				<Hint label="Extraction is paused: this session's record plugin is disabled or not installed" side="bottom">
 					<span data-testid="coverage-ring-unavailable" className="relative flex size-5 items-center justify-center opacity-40">
 						<CoverageRingGlyph fill={0} running={false} />
@@ -421,7 +421,7 @@ function SessionCoverageRing({ chatId, refreshKey }: { chatId: string; refreshKe
 
 	const fill = ringFill(coverage.uncoveredTokens, basis.chunkTokens);
 	return (
-		<div ref={rootRef} className="lh-no-drag relative shrink-0">
+		<div ref={rootRef} className="galileo-no-drag relative shrink-0">
 			<Hint
 				// Trimmed (owner, subtlety round 2026-09-25).
 				label="How much of this session isn't mapped yet"

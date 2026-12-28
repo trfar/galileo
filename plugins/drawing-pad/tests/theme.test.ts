@@ -15,8 +15,8 @@ it("reads app mode and every palette color, including surface-only edits, withou
     });
     assert.equal(appPalette().mode, "dark"); let before = appPalette().key;
     mode = "light"; assert.equal(appPalette().mode, "light"); assert.notEqual(appPalette().key, before);
-    for (const name of ["--background", "--foreground", "--card", "--border", "--muted-foreground", "--lh-accent",
-      "--lh-ink-strong", "--lh-ink-italic", "--lh-ink-code", "--lh-error", "--lh-success", "--lh-warning"]) {
+    for (const name of ["--background", "--foreground", "--card", "--border", "--muted-foreground", "--galileo-accent",
+      "--galileo-ink-strong", "--galileo-ink-italic", "--galileo-ink-code", "--galileo-error", "--galileo-success", "--galileo-warning"]) {
       before = appPalette().key; values.set(name, "#abcdef"); assert.notEqual(appPalette().key, before, name);
     }
   } finally {

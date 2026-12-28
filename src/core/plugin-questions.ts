@@ -557,8 +557,8 @@ function readAnnotation(value: unknown, expected?: PluginQuestionOccurrence): Pl
 	} catch { return unreadable(); }
 }
 function readMessageAnnotation(message: unknown, contentIndex: number): PluginQuestionAnnotationRead {
-	if (!record(message) || !own(message, "lhQuestions")) return { status: "absent" };
-	const map = message.lhQuestions;
+	if (!record(message) || !own(message, "galileoQuestions")) return { status: "absent" };
+	const map = message.galileoQuestions;
 	if (!record(map)) return { status: "unreadable" };
 	if (!own(map, String(contentIndex))) return { status: "absent" };
 	if (message.role !== "assistant" || !text(message.id) || !Number.isSafeInteger(contentIndex) || contentIndex < 0 || !Array.isArray(message.content)) return { status: "unreadable" };

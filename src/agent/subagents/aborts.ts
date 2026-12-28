@@ -28,13 +28,13 @@ interface JobAbortRegistration {
 	deliveryAuthority?: JobDeliveryAuthority;
 }
 
-interface LhAbortGlobal {
-	__lhJobAborts?: Map<string, JobAbortRegistration>;
+interface GalileoAbortGlobal {
+	__galileoJobAborts?: Map<string, JobAbortRegistration>;
 }
 
 function registry(): Map<string, JobAbortRegistration> {
-	const g = globalThis as typeof globalThis & LhAbortGlobal;
-	return (g.__lhJobAborts ??= new Map());
+	const g = globalThis as typeof globalThis & GalileoAbortGlobal;
+	return (g.__galileoJobAborts ??= new Map());
 }
 
 /** The runner registers its controller at job start (idempotent overwrite). */

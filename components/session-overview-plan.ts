@@ -1,5 +1,5 @@
 import {
-	normalizeQuizType, posedPluginQuestionOfPart, QUESTION_TOOLS, type LhViewMessage, type LhViewPart,
+	normalizeQuizType, posedPluginQuestionOfPart, QUESTION_TOOLS, type GalileoViewMessage, type GalileoViewPart,
 	type Phase3, type PlanNode, type PlanTree,
 } from "@/src/core";
 import { isSubagentSteer, transcriptTeachingCut } from "./transcript-rows";
@@ -7,10 +7,10 @@ import { isSubagentSteer, transcriptTeachingCut } from "./transcript-rows";
 /** A prediction opens its node's passage. A check can identify the prose
  * immediately before it, but not prose across another question or learner
  * turn. Don't infer a node from words in the lesson or from an answer. */
-export function teachingPlanNodes(rows: readonly LhViewMessage[], phases: readonly Phase3[]) {
-	const owner = new Map<LhViewMessage | LhViewPart, string>();
+export function teachingPlanNodes(rows: readonly GalileoViewMessage[], phases: readonly Phase3[]) {
+	const owner = new Map<GalileoViewMessage | GalileoViewPart, string>();
 	let active: string | undefined;
-	let preceding: (LhViewMessage | LhViewPart)[] = [];
+	let preceding: (GalileoViewMessage | GalileoViewPart)[] = [];
 	for (const [index, row] of rows.entries()) {
 		if (phases[index] !== "teach") continue;
 		if (row.role !== "assistant") {

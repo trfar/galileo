@@ -115,8 +115,8 @@ export function MinimalHome({
 	}, []);
 	useEffect(() => {
 		readState();
-		window.addEventListener("lh:graph-revision", readState);
-		return () => window.removeEventListener("lh:graph-revision", readState);
+		window.addEventListener("galileo:graph-revision", readState);
+		return () => window.removeEventListener("galileo:graph-revision", readState);
 	}, [readState]);
 
 	// The practice chip opens the table in select mode (GraphView's law):
@@ -148,13 +148,13 @@ export function MinimalHome({
 			{/* The chrome survivors in the graph view's own places (owner,
 			    2026-10-06): the top-right column — actions row (Chains +
 			    Import, the same 36px band pills), the cost pill BELOW it.
-			    The column carries lh-no-drag EXACTLY like the graph
+			    The column carries galileo-no-drag EXACTLY like the graph
 			    chrome's (the DOM-order mask law): without it the drag band
 			    swallows the clicks in Electron — the buttons dragged the
 			    window instead. Node search and the render-settings gear are
 			    canvas things and stay gone; Import ALWAYS renders (the
 			    entry law). */}
-			<div data-graph-right-chrome="" className="lh-no-drag lh-wco-floating absolute top-2 z-10 flex flex-col items-end gap-2">
+			<div data-graph-right-chrome="" className="galileo-no-drag galileo-wco-floating absolute top-2 z-10 flex flex-col items-end gap-2">
 				<div className="flex min-w-0 items-start gap-2">
 					<div className="graph-chrome-fade-in shrink-0 rounded-xl border bg-card/85 px-1 py-[3px] shadow-lg backdrop-blur">
 						<Hint label="Every reasoning chain" side="bottom">

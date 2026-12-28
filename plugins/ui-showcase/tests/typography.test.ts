@@ -15,8 +15,8 @@ function rule(selector: string): string {
 test("showcase explanatory copy follows appearance reading tokens without changing the gallery baseline", () => {
   const prose = rule(".ui-showcase-note");
   assert.match(prose, /font-family:\s*var\(--font-prose\)/);
-  assert.match(prose, /font-size:\s*var\(--lh-prose-size\)/);
-  assert.match(prose, /line-height:\s*var\(--lh-prose-leading\)/);
+  assert.match(prose, /font-size:\s*var\(--galileo-prose-size\)/);
+  assert.match(prose, /line-height:\s*var\(--galileo-prose-leading\)/);
   assert.doesNotMatch(rule(".ui-showcase"), /font(?:-family|-size)?\s*:/);
   for (const selector of [".ui-showcase-heading", ".ui-showcase-label", ".ui-showcase-state"]) {
     assert.doesNotMatch(rule(selector), /font-size:|font-weight:|line-height:/, `${selector}: use canonical UI utilities`);
@@ -41,7 +41,7 @@ test("headings use compact settings chrome and labels/readouts use the UI ladder
       assert.ok(node, selector);
       for (const token of tokens) assert.ok(node.classList.contains(token), `${selector}: ${token}`);
     }
-    assert.equal(f.root.querySelector(".lh-prose"), null, "no gallery-wide prose inheritance");
+    assert.equal(f.root.querySelector(".galileo-prose"), null, "no gallery-wide prose inheritance");
     assert.equal(f.root.querySelector(".ui-showcase-note")!.textContent, "Reading explanation");
     assert.equal(f.root.querySelector('[data-example="fixture"] > div:last-child')!.className, "", "widget slot stays neutral");
   } finally { scope.dispose(); f.restore(); }

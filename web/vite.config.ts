@@ -11,8 +11,8 @@ const pkg = JSON.parse(readFileSync(resolve(rootDir, "package.json"), "utf8")) a
 
 export default defineConfig({
 	define: {
-		"process.env.LH_VERSION": JSON.stringify(pkg.version),
-		"process.env.LH_HOMEPAGE": JSON.stringify(pkg.homepage),
+		"process.env.GALILEO_VERSION": JSON.stringify(pkg.version),
+		"process.env.GALILEO_HOMEPAGE": JSON.stringify(pkg.homepage),
 	},
 	root: webDir,
 	publicDir: resolve(rootDir, "public"),

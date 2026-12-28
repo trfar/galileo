@@ -2,10 +2,10 @@
 interface AuthBoot {
 	/** Names owned by the original launch environment. */
 	realEnv: Set<string>;
-	/** Names reflected into process.env by LearnHarness's key store. */
+	/** Names reflected into process.env by Galileo's key store. */
 	fillGap: Set<string>;
 }
-const BOOT_KEY = Symbol.for("lh.authBoot");
+const BOOT_KEY = Symbol.for("galileo.authBoot");
 
 export function authEnvRecord(): AuthBoot {
 	const g = globalThis as Record<symbol, AuthBoot | undefined>;
@@ -13,7 +13,7 @@ export function authEnvRecord(): AuthBoot {
 	return g[BOOT_KEY];
 }
 
-/** External CLIs own their authentication. Never pass LearnHarness-only injections. */
+/** External CLIs own their authentication. Never pass Galileo-only injections. */
 export function externalCliEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
 	const result = { ...env };
 	const { realEnv, fillGap } = authEnvRecord();
@@ -22,7 +22,7 @@ export function externalCliEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.Pro
 	}
 	// The per-launch desktop API capability is for the trusted window only
 	// (same rule as the browser-service helper's spawn env).
-	delete result.LH_DESKTOP_API_SECRET;
-	delete result.LH_DESKTOP_SERVER;
+	delete result.GALILEO_DESKTOP_API_SECRET;
+	delete result.GALILEO_DESKTOP_SERVER;
 	return result;
 }

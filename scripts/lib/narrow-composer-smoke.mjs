@@ -10,7 +10,7 @@ const longModel = "gemini-3.1-flash-lite-preview";
 const bar = '[data-testid="stats-bar"]';
 const panel = '[data-right-panel]:not([hidden])';
 const mic = '[data-testid="dictation-toggle"]';
-const shots = process.env.LH_NARROW_COMPOSER_SHOTS;
+const shots = process.env.GALILEO_NARROW_COMPOSER_SHOTS;
 async function width(page, width, height = 600) {
 	await page.setViewport({ width, height });
 	// The companion's ResizeObserver recomputes its flex width after a
@@ -23,7 +23,7 @@ async function openPanel(page) {
 	// model catalog, and open it directly in the saved docked mode.
 	await page.waitForFunction(() => performance.getEntriesByType("resource").some(entry => entry.name.endsWith(location.pathname.replace("/chat/", "/api/chats/") + "/side-chats")), { timeout: 8000 });
 	await page.evaluate(() => {
-		localStorage.setItem("lh:side-thread-mode", "panel");
+		localStorage.setItem("galileo:side-thread-mode", "panel");
 		document.querySelector('[data-testid="side-conversation-button"]').click();
 	});
 	await paneState(page, true, true);
@@ -42,15 +42,15 @@ function paneState(page, sidebar, companion) {
 async function geometry(page) {
 	return page.$eval(bar, bar => {
 		const get = id => bar.querySelector(`[data-testid="${id}"]`);
-		const log = (document.querySelector(".lh-chat-session-layout") ?? document).querySelector('[role="log"]');
-		const dock = bar.closest(".lh-chat-dock");
-		const overlay = bar.closest(".lh-chat-dock-overlay");
+		const log = (document.querySelector(".galileo-chat-session-layout") ?? document).querySelector('[role="log"]');
+		const dock = bar.closest(".galileo-chat-dock");
+		const overlay = bar.closest(".galileo-chat-dock-overlay");
 		const box = node => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; };
 		const dictate = get("dictation-toggle"), label = dictate.querySelector("span");
 		const model = get("stats-model"), thinking = get("stats-thinking"), stats = get("stats-summary"), meter = get("dictation-meter");
 		const m = box(model), t = box(thinking), d = box(dictate);
-		const lane = dictate.closest(".lh-composer-dictation");
-		const statsCompact = stats && getComputedStyle(stats.querySelector(".lh-composer-stats-compact")).display !== "none";
+		const lane = dictate.closest(".galileo-composer-dictation");
+		const statsCompact = stats && getComputedStyle(stats.querySelector(".galileo-composer-stats-compact")).display !== "none";
 		const logWidth = log?.clientWidth;
 		const modelText = model.firstElementChild, thinkingText = thinking.firstElementChild;
 		const stacked = t.y >= m.bottom;
@@ -62,7 +62,7 @@ async function geometry(page) {
 			labelClipped: !!(labelShown && label.scrollWidth > label.clientWidth),
 			stats: stats && box(stats), statsCompact, lane: box(lane), paintClip: getComputedStyle(lane).clipPath,
 			meter: meter && box(meter), stackHeight: stacked ? t.bottom - m.y : 0,
-			bar: box(bar), baseWidth: bar.closest(".lh-composer-fit")?.clientWidth ?? bar.clientWidth, pane: logWidth,
+			bar: box(bar), baseWidth: bar.closest(".galileo-composer-fit")?.clientWidth ?? bar.clientWidth, pane: logWidth,
 			excess: [document.documentElement, log, dock, overlay, bar, meter].filter(Boolean).map(el => el.scrollWidth - el.clientWidth),
 			font: getComputedStyle(model).fontFamily, rem: getComputedStyle(document.documentElement).fontSize,
 			fontLoaded: [...document.fonts].some(face => face.family === "JetBrains Mono" && face.status === "loaded"),
@@ -74,16 +74,16 @@ async function geometry(page) {
  * row can influence the input to the next layout pass. */
 async function stageBoundaries(page) {
 	return page.$eval(bar, bar => {
-		const fit = bar.closest(".lh-composer-fit");
+		const fit = bar.closest(".galileo-composer-fit");
 		const dictate = bar.querySelector('[data-testid="dictation-toggle"]');
 		const label = dictate.querySelector("span");
 		const model = bar.querySelector('[data-testid="stats-model"]');
 		const thinking = bar.querySelector('[data-testid="stats-thinking"]');
 		const labelOf = model.firstElementChild;
 		const stats = bar.querySelector('[data-testid="stats-summary"]');
-		const compact = stats?.querySelector(".lh-composer-stats-compact");
+		const compact = stats?.querySelector(".galileo-composer-stats-compact");
 		const cost = stats?.querySelector('[data-testid="stats-cost"]')?.firstChild;
-		const lane = dictate.closest(".lh-composer-dictation");
+		const lane = dictate.closest(".galileo-composer-dictation");
 		const start = fit.clientWidth;
 		const end = stats ? 50 : 105;
 		const before = fit.style.width;
@@ -118,7 +118,7 @@ async function stageBoundaries(page) {
 				cost.nodeValue = "$1234.56 + ChatGPT + Claude + CLI";
 				if (JSON.stringify(scan()) !== JSON.stringify(points)) throw Error("live stats changed toolbar breakpoints");
 				fit.style.width = `${start}px`;
-				const full = stats.querySelector(".lh-composer-stats-full");
+				const full = stats.querySelector(".galileo-composer-stats-full");
 				if (!(full.scrollWidth > full.clientWidth && getComputedStyle(full).textOverflow === "ellipsis")) throw Error("long stats are not ellipsized in place");
 			}
 			return points;
@@ -325,7 +325,7 @@ export async function checkNarrowComposer({ browser, base, data, request, child,
 			// thresholds with one stable viewport measurement per frame.
 			for (const [left, right] of [[true, true], [false, true], [false, false], [true, false]]) {
 				if ((await page.$eval("aside.sidebar-motion", el => el.getAttribute("aria-hidden") === "false")) !== left) {
-					await page.evaluate(() => window.dispatchEvent(new Event("lh:kbd-toggle-sidebar")));
+					await page.evaluate(() => window.dispatchEvent(new Event("galileo:kbd-toggle-sidebar")));
 				}
 				if (right !== Boolean(await page.$(panel))) {
 					await page.click(right ? "[data-right-panel-reveal]" : '[aria-label="Hide right panel"]');
@@ -376,7 +376,7 @@ export async function checkNarrowComposer({ browser, base, data, request, child,
 					// A constrained draft dock models the available width a
 					// plugin companion can leave without installing test plugins.
 					await page.$eval(bar, (node, width) => {
-						const dock = node.closest(".lh-composer-fit").parentElement;
+						const dock = node.closest(".galileo-composer-fit").parentElement;
 						const style = getComputedStyle(dock);
 						dock.style.maxWidth = `${width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)}px`;
 					}, frame);

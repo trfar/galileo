@@ -1,11 +1,11 @@
-import type { PluginFrontendContext } from "learnharness-plugin-api";
+import type { PluginFrontendContext } from "galileo-plugin-api";
 import { captureBackground } from "./capture.ts";
 import { mountReference } from "./reference.ts";
 import type { Draft } from "./state.ts";
 
 // Read the selected app palette, not the operating system's color preference.
-const colors = ["--background", "--foreground", "--muted-foreground", "--border", "--lh-ink-strong", "--lh-ink-italic",
-  "--lh-ink-code", "--lh-accent", "--card", "--lh-error", "--lh-success", "--lh-warning"];
+const colors = ["--background", "--foreground", "--muted-foreground", "--border", "--galileo-ink-strong", "--galileo-ink-italic",
+  "--galileo-ink-code", "--galileo-accent", "--card", "--galileo-error", "--galileo-success", "--galileo-warning"];
 export function appPalette(): { key: string; mode: "dark" | "light" } {
   const root = typeof document === "undefined" ? undefined : document.documentElement;
   const mode = root?.classList.contains("light") ? "light" : "dark";

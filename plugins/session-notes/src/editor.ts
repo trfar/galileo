@@ -1,7 +1,7 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } from "@codemirror/commands";
 import { EditorSelection, EditorState, StateEffect, StateField, Text, Transaction, type Range } from "@codemirror/state";
 import { Decoration, EditorView, keymap, runScopeHandlers, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import type { PluginUi } from "learnharness-plugin-api";
+import type { PluginUi } from "galileo-plugin-api";
 import { codeHighlighting, type CodeSource } from "./highlighting.ts";
 import { projectMarkdown, type CaretText, type RenderSpan } from "./markdown.ts";
 
@@ -20,7 +20,7 @@ class MarkdownWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const { block, source } = this.span;
     const slot = view.dom.ownerDocument.createElement(block ? "div" : "span");
-    slot.className = block ? "lh-notes-block" : "lh-notes-inline";
+    slot.className = block ? "galileo-notes-block" : "galileo-notes-inline";
     const widget = this.ui.mountMarkdown(slot, { text: source }, { signal: this.signal });
     const size = block ? new ResizeObserver(() => view.requestMeasure()) : null;
     const paint = block ? null : new MutationObserver(() => view.requestMeasure());
@@ -143,7 +143,7 @@ function caretInBlock(widget: Element, span: RenderSpan, event: MouseEvent): num
 
 const blockPointerSelection = EditorView.mouseSelectionStyle.of((view, start) => {
   if (start.button !== 0 || start.detail !== 1 || !(start.target instanceof Element)) return null;
-  const widget = start.target.closest(".lh-notes-block");
+  const widget = start.target.closest(".galileo-notes-block");
   if (!widget) return null;
   const span = widget instanceof HTMLElement ? widgets.get(widget)?.span : undefined;
   if (!span) return null;
@@ -176,7 +176,7 @@ const blockPointerSelection = EditorView.mouseSelectionStyle.of((view, start) =>
 });
 
 function liveMarkdown(ui: EditorUi, signal: AbortSignal) {
-  const delimiter = Decoration.mark({ class: "lh-notes-delimiter" });
+  const delimiter = Decoration.mark({ class: "galileo-notes-delimiter" });
   const hidden = Decoration.replace({});
   const textMark: Record<string, Decoration> = {
     strong: Decoration.mark({ tagName: "strong" }),
@@ -192,21 +192,21 @@ function liveMarkdown(ui: EditorUi, signal: AbortSignal) {
     let revealedDiagram: number | undefined;
     for (const line of lines) {
       const attrs: Record<string, string> = {};
-      if (line.heading) attrs["data-lh-md-heading"] = String(line.heading);
+      if (line.heading) attrs["data-galileo-md-heading"] = String(line.heading);
       const code = line.code;
       if (code && (!code.reveal || at(code.reveal.from, code.reveal.to))) {
-        attrs["data-lh-md-code"] = code.part;
+        attrs["data-galileo-md-code"] = code.part;
         if (code.marker && !at(line.from, line.from + line.text.length)) {
-          attrs["data-lh-md-code-fence"] = "";
+          attrs["data-galileo-md-code-fence"] = "";
           ranges.push(hidden.range(line.from, line.from + line.text.length));
         }
       }
-      if (line.quote) attrs["data-lh-md-quote"] = "";
-      if (line.list) attrs["data-lh-md-list"] = "";
-      if (line.gap) attrs["data-lh-md-gap"] = line.gap;
-      if (line.list || line.quote) attrs.style = `--lh-md-list-depth:${line.list};--lh-md-quote-depth:${line.quote};--lh-md-item-start:${line.top};--lh-md-item-end:${line.bottom}`;
+      if (line.quote) attrs["data-galileo-md-quote"] = "";
+      if (line.list) attrs["data-galileo-md-list"] = "";
+      if (line.gap) attrs["data-galileo-md-gap"] = line.gap;
+      if (line.list || line.quote) attrs.style = `--galileo-md-list-depth:${line.list};--galileo-md-quote-depth:${line.quote};--galileo-md-item-start:${line.top};--galileo-md-item-end:${line.bottom}`;
       const reveal = at(line.from, line.from + line.prefix) || !!line.heading && at(line.from, line.from + line.text.length);
-      if (line.marker && !reveal) attrs["data-lh-md-marker"] = line.marker;
+      if (line.marker && !reveal) attrs["data-galileo-md-marker"] = line.marker;
       if (Object.keys(attrs).length) ranges.push(Decoration.line({ attributes: attrs }).range(line.from));
       if (line.prefix) ranges.push((reveal ? delimiter : hidden).range(line.from, line.from + line.prefix));
     }
@@ -301,8 +301,8 @@ function syntaxMarks(highlight: PluginUi["highlightCode"], signal: AbortSignal,
 
     private paint() {
       const marks = this.blocks.flatMap(({ from, source }) => this.coloring.get(source).map(token => {
-        const style = [token.light && `--lh-notes-token-light:${token.light}`, token.dark && `--lh-notes-token-dark:${token.dark}`].filter(Boolean).join(";");
-        return Decoration.mark({ class: "lh-notes-token", attributes: { style } }).range(from + token.from, from + token.to);
+        const style = [token.light && `--galileo-notes-token-light:${token.light}`, token.dark && `--galileo-notes-token-dark:${token.dark}`].filter(Boolean).join(";");
+        return Decoration.mark({ class: "galileo-notes-token", attributes: { style } }).range(from + token.from, from + token.to);
       }));
       this.decorations = Decoration.set(marks, true);
     }
@@ -324,7 +324,7 @@ export function mountEditor(container: HTMLElement, ui: EditorUi, text: string, 
   const doc = Text.of(text.split(/\r\n?|\n/));
   const view = new EditorView({ parent: container, state: EditorState.create({ doc, selection: { anchor: doc.length }, extensions: [
     history(), keymap.of([...defaultKeymap, ...historyKeymap, ...(registerTab ? [indentWithTab] : [])]), EditorView.lineWrapping,
-    EditorView.contentAttributes.of({ class: "lh-prose", "aria-label": "Session notes", spellcheck: "true" }),
+    EditorView.contentAttributes.of({ class: "galileo-prose", "aria-label": "Session notes", spellcheck: "true" }),
     EditorView.domEventObservers({ focus() { blurredSelection = undefined; }, blur(event, view) {
       // CodeMirror's legacy clipboard fallback can focus a temporary input
       // inside the editor's slot without moving the user to another surface.

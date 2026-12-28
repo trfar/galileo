@@ -29,7 +29,7 @@ import { createAppAgent } from "./app-agent.ts";
 import type { AcpFrontendOptions, RunAcpBinary } from "./antigravity/acp-agent.ts";
 import { acpHistoryTurnStarts, type AcpHistoryHandoffOptions } from "./antigravity/handoff.ts";
 import type { SideChatMessage, SideChatThread } from "../core/contracts/chat.ts";
-import type { LhMessage } from "../core/native-messages.ts";
+import type { GalileoMessage } from "../core/native-messages.ts";
 import { providerEventObserver } from "./provider-events.ts";
 import { PATHS } from "../../config.ts";
 import { sideAnchorContext, sideChatLessonHandoff, sideQuestionText, type SideModelTurn } from "../core/side-chat.ts";
@@ -98,7 +98,7 @@ export function sideNativeMessages(messages: readonly SideChatMessage[], engine:
 /** Reuse the ordinary side model's safe view before applying any budget.
  * Reserve the visible live assessment (never the key), plus the explicit
  * anchor if new or still retained. Ordinary lesson turns are quoted context. */
-export function nativeSideLessonHandoff(messages: readonly LhMessage[], thread: SideChatThread, first: boolean): Pick<AcpHistoryHandoffOptions, "lessonContext" | "lessonTurns"> {
+export function nativeSideLessonHandoff(messages: readonly GalileoMessage[], thread: SideChatThread, first: boolean): Pick<AcpHistoryHandoffOptions, "lessonContext" | "lessonTurns"> {
 	const { start, assessment, archive } = sideChatLessonHandoff(messages);
 	const retained = messages.slice(start);
 	const anchor = first || retained.some(message => message.id === thread.anchor.messageId) ? sideAnchorContext(thread) : "";

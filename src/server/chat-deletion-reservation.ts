@@ -1,8 +1,8 @@
 /** Process-local source exclusion, shared across Next route module instances.
  * This is a reservation, not deletion intent to resume after a restart. */
-interface DeletionReservations { __lhChatDeletionReservations?: Map<string, object> }
+interface DeletionReservations { __galileoChatDeletionReservations?: Map<string, object> }
 const host = globalThis as typeof globalThis & DeletionReservations;
-const reservations = host.__lhChatDeletionReservations ??= new Map();
+const reservations = host.__galileoChatDeletionReservations ??= new Map();
 
 export const deletionPending = { code: "chat_deletion_pending", error: "This session is being deleted — try again when deletion finishes." } as const;
 export const chatDeletionReserved = (id: string): boolean => reservations.has(id);

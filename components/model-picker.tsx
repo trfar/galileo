@@ -167,7 +167,7 @@ export function ModelControl({ chatId, onModelChange, seed, onFit }: {
 	// menu's own surface keeps it open: the toggle buttons live inside the
 	// container, and the menu BODY lives in a portal on document.body
 	// (MenuShell) — never a container descendant, so its rows are carved
-	// out via [data-lh-menu] (the settings sections' discipline; without
+	// out via [data-galileo-menu] (the settings sections' discipline; without
 	// it a row's pointerdown counts as outside and eats the pick —
 	// live-caught in the fix wave, broken since the MenuShell migration).
 	useEffect(() => {
@@ -176,7 +176,7 @@ export function ModelControl({ chatId, onModelChange, seed, onFit }: {
 			const popup = interactions.getTopLayer();
 			if (popup?.kind !== "popup" || !containerRef.current?.contains(popup.anchorRef?.current ?? null) || !interactions.isElementEligible(popup.rootRef.current)) return;
 			const t = e.target as Element;
-			if (t instanceof Element && t.closest("[data-lh-menu]")) return;
+			if (t instanceof Element && t.closest("[data-galileo-menu]")) return;
 			if (containerRef.current && !containerRef.current.contains(t)) {
 				setOpen(null);
 			}
@@ -276,8 +276,8 @@ export function ModelControl({ chatId, onModelChange, seed, onFit }: {
 			setError(null);
 			refresh(); // mid-session key changes widen the menu (cache fix)
 		};
-		window.addEventListener("lh:kbd-open-model-picker", onOpenPicker);
-		return () => window.removeEventListener("lh:kbd-open-model-picker", onOpenPicker);
+		window.addEventListener("galileo:kbd-open-model-picker", onOpenPicker);
+		return () => window.removeEventListener("galileo:kbd-open-model-picker", onOpenPicker);
 	}, [refresh, interactions]);
 
 	useEffect(() => {
@@ -289,8 +289,8 @@ export function ModelControl({ chatId, onModelChange, seed, onFit }: {
 			if (next === undefined) return;
 			apply(effectiveProvider ?? "", effectiveId ?? "", next);
 		};
-		window.addEventListener("lh:kbd-cycle-thinking", onCycleThinking);
-		return () => window.removeEventListener("lh:kbd-cycle-thinking", onCycleThinking);
+		window.addEventListener("galileo:kbd-cycle-thinking", onCycleThinking);
+		return () => window.removeEventListener("galileo:kbd-cycle-thinking", onCycleThinking);
 	}, [levels, effectiveLevel, effectiveProvider, effectiveId, apply, interactions]);
 
 	// Selecting a model (click and Enter share one path): keep the
@@ -319,8 +319,8 @@ export function ModelControl({ chatId, onModelChange, seed, onFit }: {
 	};
 
 	return (
-		<div ref={containerRef} className="lh-composer-model relative flex items-center gap-1.5" data-testid="model-control"
-			style={{ "--lh-thinking-label-width": `${modelLabelCells(thinkingLabel)}ch` } as CSSProperties}>
+		<div ref={containerRef} className="galileo-composer-model relative flex items-center gap-1.5" data-testid="model-control"
+			style={{ "--galileo-thinking-label-width": `${modelLabelCells(thinkingLabel)}ch` } as CSSProperties}>
 			<Hint
 				label={displayId ? `${displayProvider ? `${displayProvider}:` : ""}${displayId}` : "Model selector"}
 				action="open-model-picker"

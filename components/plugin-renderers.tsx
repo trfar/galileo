@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { QUESTION_TOOLS, type ArtifactPartProps, type LhViewPart, type PluginCodeBlockProps, type PluginToolRenderProps } from "@/src/core";
+import { QUESTION_TOOLS, type ArtifactPartProps, type GalileoViewPart, type PluginCodeBlockProps, type PluginToolRenderProps } from "@/src/core";
 import { usePlugins } from "@/components/plugins";
 import { type CodeBlockRegistration, type PluginSnapshot, type ToolRendererRegistration, type PluginMount } from "@/components/plugin-manager";
 import { artifactRenderers, artifactTranscriptEntryKind, artifactTranscriptKind, showsSettledArtifact } from "@/components/artifacts";
@@ -65,7 +65,7 @@ export function nativeToolResultText(result: PluginToolRenderProps["result"]): s
 	return result.content.map(block => block.type === "text" ? block.text : `[Image attached to the model: ${block.mimeType}]`).join("\n");
 }
 
-export function toolFallbackPart(part: LhViewPart): ArtifactPartProps["part"] {
+export function toolFallbackPart(part: GalileoViewPart): ArtifactPartProps["part"] {
 	return {
 		...part, type: part.type, state: part.state ?? "input-available", toolCallId: part.toolCallId ?? "",
 		output: part.output ?? part.result?.details ?? nativeToolResultText(part.result),
@@ -75,7 +75,7 @@ export function toolFallbackPart(part: LhViewPart): ArtifactPartProps["part"] {
 /** Ordinary tools retain the expandable trace; accepted background calls use
  * the native dispatch/status card. Custom renderers replace either default body.
  * Disabled, failed, or uninstalled renderers never make native results vanish. */
-export function PluginToolRenderer({ part, fallback: suppliedFallback }: { part: LhViewPart; fallback?: ReactNode }) {
+export function PluginToolRenderer({ part, fallback: suppliedFallback }: { part: GalileoViewPart; fallback?: ReactNode }) {
 	const { snapshot } = usePlugins();
 	const jobs = useContext(JobsContext);
 	const toolName = part.type.slice("tool-".length);
@@ -100,7 +100,7 @@ export function PluginToolRenderer({ part, fallback: suppliedFallback }: { part:
 	return <RendererMount registration={registration} mount={mount} label={`Plugin tool (${toolName})`} fallback={fallback} />;
 }
 
-function pluginToolPresentation(part: LhViewPart, registrations: PluginSnapshot["toolRenderers"], jobs: React.ContextType<typeof JobsContext>) {
+function pluginToolPresentation(part: GalileoViewPart, registrations: PluginSnapshot["toolRenderers"], jobs: React.ContextType<typeof JobsContext>) {
 	const registration = isToolState(part.state)
 		? registrations.find(entry => entry.renderer.toolName === part.type.slice("tool-".length))
 		: undefined;
@@ -118,7 +118,7 @@ function isToolState(state: unknown): state is PluginToolRenderProps["state"] {
 	return state === "input-streaming" || state === "input-available" || state === "output-available" || state === "output-error";
 }
 
-function builtinToolPresentation(part: LhViewPart) {
+function builtinToolPresentation(part: GalileoViewPart) {
 	const toolName = part.type.slice("tool-".length);
 	const Builtin = Object.hasOwn(artifactRenderers, toolName) ? artifactRenderers[toolName] : undefined;
 	const reserved = Builtin || toolName === "plan_init" || (QUESTION_TOOLS as readonly string[]).includes(toolName);
@@ -133,7 +133,7 @@ function builtinToolPresentation(part: LhViewPart) {
 /** Registered plugin bodies and their fallbacks both occupy the same slot. A
  * built-in live-only trace, however, may disappear at the ACK (e.g. plan_init).
  * Keep it visible without using it to commit a prose rule. */
-export function transcriptToolPresentation(part: LhViewPart) {
+export function transcriptToolPresentation(part: GalileoViewPart) {
 	const builtin = builtinToolPresentation(part);
 	return builtin ?? { visibility: "work" as const, entryKind: "tool" as const };
 }
@@ -141,7 +141,7 @@ export function transcriptToolPresentation(part: LhViewPart) {
 /** Called by chat's default tool branch AFTER its explicit question/dock
  * handling. Built-in cards and the hidden settled plan call remain exclusive;
  * only the generic fallback slot is extensible by plugins. */
-export function ToolPartRenderer({ part }: { part: LhViewPart }) {
+export function ToolPartRenderer({ part }: { part: GalileoViewPart }) {
 	// Attempts/unreadable metadata must never fall through to raw payloads or
 	// validator error text, including when the renderer is missing.
 	if (part.pluginQuestion) return <p role="status" className="text-xs text-muted-foreground">Question unavailable</p>;

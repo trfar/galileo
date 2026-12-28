@@ -254,7 +254,7 @@ const HOVER_STEP = 14;
 /** THE adapter: 12 theme colors → the CSS variables set on <html>.
  *  `--accent` stays the shadcn HOVER surface (derived from `surface`, so
  *  hovers never turn the highlight color); the theme's accent is
- *  `--lh-accent` (ring, toggles, the selected theme card). */
+ *  `--galileo-accent` (ring, toggles, the selected theme card). */
 export function themeVars(c: ThemeColors, mode: ThemeMode): Record<string, string> {
 	return {
 		"--background": c.background,
@@ -275,14 +275,14 @@ export function themeVars(c: ThemeColors, mode: ThemeMode): Record<string, strin
 		"--border": c.border,
 		"--input": c.border,
 		"--ring": c.accent,
-		"--lh-accent": c.accent,
-		"--lh-line-strong": c.text,
-		"--lh-ink-strong": c.bold,
-		"--lh-ink-italic": c.italic,
-		"--lh-ink-code": c.code,
-		"--lh-error": c.error,
-		"--lh-success": c.success,
-		"--lh-warning": c.warning,
+		"--galileo-accent": c.accent,
+		"--galileo-line-strong": c.text,
+		"--galileo-ink-strong": c.bold,
+		"--galileo-ink-italic": c.italic,
+		"--galileo-ink-code": c.code,
+		"--galileo-error": c.error,
+		"--galileo-success": c.success,
+		"--galileo-warning": c.warning,
 	};
 }
 

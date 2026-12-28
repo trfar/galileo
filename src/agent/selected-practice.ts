@@ -1,6 +1,6 @@
 import type { AfterToolCallContext, Agent, AgentEvent, AgentMessage, BeforeToolCallContext } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, ToolCall, ToolResultMessage } from "@earendil-works/pi-ai";
-import { newMessageId, selectedPracticeHistoryOf, type LhMessage } from "../core/native-messages.ts";
+import { newMessageId, selectedPracticeHistoryOf, type GalileoMessage } from "../core/native-messages.ts";
 import { practiceResultOccurrence, type PluginConcludeInput, type PluginSelectedProblemSnapshot } from "../core/plugin-problems.ts";
 import { samePluginQuestionOccurrence, type PluginQuestionOccurrence } from "../core/plugin-questions.ts";
 import type { SelectedPracticeCloseAck, SelectedPracticePoseAck } from "../core/plugin-practice.ts";
@@ -73,7 +73,7 @@ export class SelectedPracticeLedger {
       if (this.poses.has(block.name)) poses.push(index);
       if (this.closes.has(block.name)) closes.push(index);
     });
-    return poses.length || closes.length ? { ...mapped, ...(poses.length ? { lhPracticePoseAttempts: poses } : {}), ...(closes.length ? { lhPracticeCloseAttempts: closes } : {}) } : mapped;
+    return poses.length || closes.length ? { ...mapped, ...(poses.length ? { galileoPracticePoseAttempts: poses } : {}), ...(closes.length ? { galileoPracticeCloseAttempts: closes } : {}) } : mapped;
   }
   wire(original: AgentEvent, mapped: AgentEvent): AgentEvent {
     if ((original.type === "message_start" || original.type === "message_update" || original.type === "message_end") && "message" in mapped) {
@@ -119,7 +119,7 @@ export class SelectedPracticeLedger {
 
 export interface SelectedPracticeAppend {
   hasCandidate(before: readonly AgentMessage[]): boolean;
-  stamp(prefix: readonly LhMessage[], before: readonly AgentMessage[], plain: AgentMessage[]): void;
+  stamp(prefix: readonly GalileoMessage[], before: readonly AgentMessage[], plain: AgentMessage[]): void;
 }
 
 function selectedPracticeAppend(proofs: readonly Proof[], candidates: ReadonlySet<AgentMessage>): SelectedPracticeAppend {
@@ -128,11 +128,11 @@ function selectedPracticeAppend(proofs: readonly Proof[], candidates: ReadonlySe
     stamp(prefix, before, plain) {
       const accepted = new Set<number>();
       // Reject lookalike annotations in the suffix before inspecting it.
-      for (const message of plain as LhMessage[]) { delete message.lhPracticePose; delete message.lhPracticeClose; }
+      for (const message of plain as GalileoMessage[]) { delete message.galileoPracticePose; delete message.galileoPracticeClose; }
       for (const proof of proofs) {
         const oi = before.indexOf(proof.owner), ri = before.indexOf(proof.result);
         if (oi < 0 || ri <= oi || before.lastIndexOf(proof.owner) !== oi || before.lastIndexOf(proof.result) !== ri) continue;
-        const owner = plain[oi] as LhMessage | undefined, result = plain[ri] as LhMessage | undefined;
+        const owner = plain[oi] as GalileoMessage | undefined, result = plain[ri] as GalileoMessage | undefined;
         const { candidate } = proof, { payload } = candidate;
         if (owner?.role !== "assistant" || result?.role !== "toolResult" || !candidate.isCurrent()) continue;
         const { contentIndex } = candidate.source, call = owner.content[contentIndex];
@@ -142,23 +142,23 @@ function selectedPracticeAppend(proofs: readonly Proof[], candidates: ReadonlySe
         // before persistTurn assigns IDs to the rest of the batch.
         result.id ??= newMessageId();
         const occurrence: PluginQuestionOccurrence = { messageId: id, contentIndex, toolCallId: call.id, toolName: call.name };
-        const history = [...prefix, ...plain] as LhMessage[];
+        const history = [...prefix, ...plain] as GalileoMessage[];
         if (practiceResultOccurrence(history, prefix.length + oi, occurrence)?.message !== result) continue;
         if (payload.type === "pose") {
-          if (payload.snapshot.input.target?.length && !result.lhPracticeTarget) continue;
-          result.lhPracticePose = { occurrence, snapshot: payload.snapshot };
+          if (payload.snapshot.input.target?.length && !result.galileoPracticeTarget) continue;
+          result.galileoPracticePose = { occurrence, snapshot: payload.snapshot };
           // Fold back the staged pose: a rejected earlier close cannot grant a free slot.
           const active = selectedPracticeHistoryOf(history.slice(0, prefix.length + ri + 1))?.active;
-          if (!active || !samePluginQuestionOccurrence(active.occurrence, occurrence)) { delete result.lhPracticePose; continue; }
+          if (!active || !samePluginQuestionOccurrence(active.occurrence, occurrence)) { delete result.galileoPracticePose; continue; }
         } else {
           const atCall = selectedPracticeHistoryOf(history.slice(0, prefix.length + oi));
           if (!atCall?.active || atCall.active.pluginProblem?.protocolVersion !== 2 || atCall.active.pluginProblem.problemId !== payload.pose.snapshot.problemId ||
             !samePluginQuestionOccurrence(atCall.active.occurrence, payload.pose.occurrence)) continue;
-          result.lhPracticeClose = { protocolVersion: 1, problemId: payload.pose.snapshot.problemId, problem: payload.pose.occurrence, occurrence,
+          result.galileoPracticeClose = { protocolVersion: 1, problemId: payload.pose.snapshot.problemId, problem: payload.pose.occurrence, occurrence,
             pluginId: payload.pose.snapshot.pluginId, typeId: payload.pose.snapshot.conclude.typeId, contractVersion: payload.pose.snapshot.conclude.contractVersion,
             input: payload.input, attemptIds: atCall.attempts.map(attempt => attempt.messageId) } satisfies SelectedPracticeCloseAck;
           if (!selectedPracticeHistoryOf(history)?.accepted.some(close => samePluginQuestionOccurrence(close.close.occurrence, occurrence))) {
-            delete result.lhPracticeClose;
+            delete result.galileoPracticeClose;
             continue;
           }
         }
@@ -170,7 +170,7 @@ function selectedPracticeAppend(proofs: readonly Proof[], candidates: ReadonlySe
         result.isError = true;
         result.content = [{ type: "text", text: "Selected practice action not committed." }];
         result.details = {};
-        delete (result as LhMessage).lhPracticeTarget;
+        delete (result as GalileoMessage).galileoPracticeTarget;
       });
     },
   };

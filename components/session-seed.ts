@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
-import type { DispatchJobStatus, LhMessage } from "@/src/core";
+import type { DispatchJobStatus, GalileoMessage } from "@/src/core";
 import type { ComposerModelDisplay } from "./model-picker";
 
 interface SessionSeed {
-	messages: LhMessage[];
+	messages: GalileoMessage[];
 	jobs: DispatchJobStatus[];
 	modelDisplay: ComponentProps<typeof ComposerModelDisplay>["seed"];
 }

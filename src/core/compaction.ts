@@ -6,7 +6,7 @@
  *
  * THE CONTRACT: full history stays persisted in the record — extraction
  * and the user's transcript keep reading everything. A compaction marker
- * (LhMarkerMessage, customType "compaction") carries a summary plus the
+ * (GalileoMarkerMessage, customType "compaction") carries a summary plus the
  * cut (firstKeptMessageId); toLlmMessages — the ONE model-facing seam —
  * projects [summary] + [messages from the cut onward] on every request.
  * The live agent never holds dropped messages because every run is built
@@ -37,7 +37,7 @@ import { citationsToReadableText } from "./citations.ts";
 import type { PlanTree } from "./contracts/plan.ts";
 import { derivePlanStatusesLh, derivedNodeStatus } from "./contracts/plan.ts";
 import { COMPACTED_HISTORY_HEADER } from "./contracts/chat.ts";
-import type { LhMessage, LhMarkerMessage } from "./native-messages.ts";
+import type { GalileoMessage, GalileoMarkerMessage } from "./native-messages.ts";
 import { newMessageId } from "./native-messages.ts";
 import { ANTIGRAVITY_PROVIDER } from "./contracts/antigravity.ts";
 import { antigravityContextUsed } from "./context-usage.ts";
@@ -85,7 +85,7 @@ export function calculateContextTokens(usage: {
  * 2026-10-05 relational-databases incident: 84k estimated vs ~30k real).
  * Supplying a model opts into the same-model Responses output-usage floor;
  * omitting it preserves the original heuristic. */
-export function estimateMessageTokens(message: LhMessage | AgentMessage, model?: Model<Api>): number {
+export function estimateMessageTokens(message: GalileoMessage | AgentMessage, model?: Model<Api>): number {
 	const content: unknown = (message as { content?: unknown }).content;
 	let chars = 0;
 	if ((message as { role?: string }).role === "assistant") {
@@ -150,14 +150,14 @@ function textCharsOfContent(content: unknown): number {
  * captured before a later compaction" law). Index into messages, or
  * null. */
 export function lastAssistantUsageIndex(
-	messages: readonly (LhMessage | AgentMessage)[],
+	messages: readonly (GalileoMessage | AgentMessage)[],
 	requestProvider?: string,
 ): number | null {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const m = messages[i]!;
-		if ((m as { role?: string }).role === "custom" && (m as LhMarkerMessage).customType === "compaction") return null;
+		if ((m as { role?: string }).role === "custom" && (m as GalileoMarkerMessage).customType === "compaction") return null;
 		if ((m as { role?: string }).role !== "assistant") continue;
-		const a = m as AssistantMessage & Pick<LhMessage, "cliContextUsed">;
+		const a = m as AssistantMessage & Pick<GalileoMessage, "cliContextUsed">;
 		if (a.stopReason === "aborted" || a.stopReason === "error") continue;
 		if (assistantContextTokens(a, requestProvider) === 0) continue;
 		return i;
@@ -165,7 +165,7 @@ export function lastAssistantUsageIndex(
 	return null;
 }
 
-function assistantContextTokens(message: AssistantMessage & Pick<LhMessage, "cliContextUsed">, requestProvider?: string): number {
+function assistantContextTokens(message: AssistantMessage & Pick<GalileoMessage, "cliContextUsed">, requestProvider?: string): number {
 	// Native occupancy describes ACP's own history, not another request's
 	// replay. All other routes use the original usage-bucket estimator.
 	return requestProvider === ANTIGRAVITY_PROVIDER && message.provider === ANTIGRAVITY_PROVIDER
@@ -192,7 +192,7 @@ export interface ContextTokenEstimate {
  * counted (the relational-databases bug: full-record JSON.stringify/4
  * tripled the true context and fired a 30k session at an 80k threshold). */
 export function estimateContextTokens(
-	messages: readonly (LhMessage | AgentMessage)[],
+	messages: readonly (GalileoMessage | AgentMessage)[],
 	model?: Model<Api>,
 ): ContextTokenEstimate {
 	const anchor = lastAssistantUsageIndex(messages, model?.provider);
@@ -201,7 +201,7 @@ export function estimateContextTokens(
 		for (const m of messages) trailing += estimateMessageTokens(m, model);
 		return { tokens: trailing, usageTokens: 0, trailingTokens: trailing, lastUsageIndex: null };
 	}
-	const anchored = messages[anchor]! as AssistantMessage & Pick<LhMessage, "cliContextUsed">;
+	const anchored = messages[anchor]! as AssistantMessage & Pick<GalileoMessage, "cliContextUsed">;
 	const usageTokens = assistantContextTokens(anchored, model?.provider);
 	let trailing = 0;
 	for (let i = anchor + 1; i < messages.length; i++) trailing += estimateMessageTokens(messages[i]!, model);
@@ -209,7 +209,7 @@ export function estimateContextTokens(
 }
 
 /** Estimate a whole message list, including replayable reasoning when a model is supplied. */
-export function estimateTokens(messages: readonly (LhMessage | AgentMessage)[], model?: Model<Api>): number {
+export function estimateTokens(messages: readonly (GalileoMessage | AgentMessage)[], model?: Model<Api>): number {
 	let total = 0;
 	for (const m of messages) total += estimateMessageTokens(m, model);
 	return total;
@@ -220,7 +220,7 @@ export function estimateTokens(messages: readonly (LhMessage | AgentMessage)[], 
 /** Ignore incomplete generations when choosing and sizing a new cut.
  * Pi's provider conversion skips them, and Retry can omit eligible errors
  * from its temporary prefix. This does not change any provider's replay. */
-function isFailedAssistant(message: LhMessage): boolean {
+function isFailedAssistant(message: GalileoMessage): boolean {
 	return message.role === "assistant" && (message.stopReason === "error" || message.stopReason === "aborted");
 }
 
@@ -229,7 +229,7 @@ function isFailedAssistant(message: LhMessage): boolean {
  * markers have no context, just like native metadata entries.
  * Failed/aborted assistants remain non-null here so the backward metadata
  * sweep stops before walking onto them. */
-function cutMessage(message: LhMessage): LhMessage | null {
+function cutMessage(message: GalileoMessage): GalileoMessage | null {
 	if (message.role !== "custom") return message;
 	if (["compaction", "plan-block", "problem-dismissed"].includes(message.customType)) return null;
 	if (message.customType === "side-question" && !message.content) return null; // an empty marker has no model-visible text
@@ -244,7 +244,7 @@ function cutMessage(message: LhMessage): LhMessage | null {
  * Returns the first kept record index; a zero/no-progress cut drops nothing.
  * Keep this and estimateMessageTokens aligned deliberately when upgrading Pi.
  */
-export function compactionCutIndex(messages: readonly LhMessage[], keepRecentTokens = KEEP_RECENT_TOKENS, model?: Model<Api>): number {
+export function compactionCutIndex(messages: readonly GalileoMessage[], keepRecentTokens = KEEP_RECENT_TOKENS, model?: Model<Api>): number {
 	const previous = activeCompactionOf(messages);
 	const previousKept = previous ? keptIndexFor(messages, previous) : -1;
 	const start = Math.max(0, previousKept);
@@ -299,7 +299,7 @@ export interface CompactionDetails {
  * (header + summary — single-sourced header); the marker rides the
  * record at the compaction MOMENT (near the transcript end), while the
  * cut it names sits deep in history: the UI renders both places. */
-export function newCompactionMarker(summary: string, details: CompactionDetails): LhMarkerMessage {
+export function newCompactionMarker(summary: string, details: CompactionDetails): GalileoMarkerMessage {
 	return {
 		id: newMessageId(),
 		role: "custom",
@@ -314,15 +314,15 @@ export function newCompactionMarker(summary: string, details: CompactionDetails)
 /** The ACTIVE compaction marker: the newest one with a retained-message
  * id. Its summary supersedes older markers even when their stored
  * positions remain inside its retained tail. */
-export function activeCompactionOf(messages: readonly LhMessage[]): (LhMarkerMessage & { details: CompactionDetails }) | null {
+export function activeCompactionOf(messages: readonly GalileoMessage[]): (GalileoMarkerMessage & { details: CompactionDetails }) | null {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const m = messages[i]!;
 		if ((m as { role?: string }).role !== "custom") continue;
-		const marker = m as LhMarkerMessage;
+		const marker = m as GalileoMarkerMessage;
 		if (marker.customType === "compaction") {
 			const details = marker.details as Partial<CompactionDetails> | null | undefined;
 			if (typeof details?.firstKeptMessageId === "string") {
-				return marker as LhMarkerMessage & { details: CompactionDetails };
+				return marker as GalileoMarkerMessage & { details: CompactionDetails };
 			}
 		}
 	}
@@ -332,7 +332,7 @@ export function activeCompactionOf(messages: readonly LhMessage[]): (LhMarkerMes
 /** The index of the first KEPT message, or -1 when the record's active
  * marker names an id that no longer exists (corrupt/foreign) — callers
  * fall back to rendering everything (honest degradation, never throw). */
-export function keptIndexFor(messages: readonly LhMessage[], marker: LhMarkerMessage & { details: CompactionDetails }): number {
+export function keptIndexFor(messages: readonly GalileoMessage[], marker: GalileoMarkerMessage & { details: CompactionDetails }): number {
 	const id = marker.details.firstKeptMessageId;
 	for (let i = 0; i < messages.length; i++) {
 		if (messages[i]!.id === id) return i;
@@ -361,7 +361,7 @@ function userContentToSummaryText(content: unknown): string {
 /** Serialize a message span as labeled text for the summarizer. Tool
  * results truncate at ~2k chars (the kept tail carries them verbatim for
  * the model; the SUMMARY only needs their gist). */
-export function serializeForSummary(messages: readonly LhMessage[]): string {
+export function serializeForSummary(messages: readonly GalileoMessage[]): string {
 	const lines: string[] = [];
 	for (const m of messages) {
 		const role = (m as { role?: string }).role;
@@ -388,7 +388,7 @@ export function serializeForSummary(messages: readonly LhMessage[]): string {
 				}`,
 			);
 		} else if (role === "custom") {
-			const marker = m as LhMarkerMessage;
+			const marker = m as GalileoMarkerMessage;
 			if (marker.customType === "plan-block") continue; // UI-only
 			if (marker.customType === "side-question" && !marker.content) continue;
 			if (marker.customType === "side-question") lines.push(`[LEARNER–HELPER CONVERSATION] ${citationsToReadableText(marker.content)}`);
@@ -402,7 +402,7 @@ export function serializeForSummary(messages: readonly LhMessage[]): string {
  * persists through compaction). Structure from record.tree, statuses
  * derived from the transcript (the record's own law: the tree carries
  * structure only). Empty tree → absent section (nothing persisted). */
-export function planTreeToText(tree: PlanTree | undefined, messages: readonly LhMessage[]): string | null {
+export function planTreeToText(tree: PlanTree | undefined, messages: readonly GalileoMessage[]): string | null {
 	if (!tree || tree.nodes.length === 0) return null;
 	const statuses = derivePlanStatusesLh(tree, messages);
 	const byId = new Map(tree.nodes.map((n) => [n.id, n]));

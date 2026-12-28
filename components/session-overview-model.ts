@@ -1,6 +1,6 @@
 import {
 	QUESTION_TOOLS, citationsToReadableText, parseQuestionInput, readPluginQuestionAnswer, readPluginQuestionCancellation, repairMathForDisplay,
-	transcriptViewSource, type DemoResult, type LhViewMessage, type LhViewPart, type Phase3, type QuestionAnswerData,
+	transcriptViewSource, type DemoResult, type GalileoViewMessage, type GalileoViewPart, type Phase3, type QuestionAnswerData,
 	type SubagentArtifactData,
 } from "@/src/core";
 import { teachingPlanNodes } from "./session-overview-plan";
@@ -62,10 +62,10 @@ export function overviewPlanVisitTarget(entries: readonly OverviewEntry[]): Over
 	return question ?? fallback;
 }
 
-type SourceIdentifier = (source: LhViewMessage | LhViewPart) => string | undefined;
+type SourceIdentifier = (source: GalileoViewMessage | GalileoViewPart) => string | undefined;
 
 const cachedText = new WeakMap<object, Map<number, { text: string; summary: ReturnType<typeof readOverviewText> }>>();
-function summarize(part: LhViewPart, text: string) {
+function summarize(part: GalileoViewPart, text: string) {
 	const source = transcriptViewSource(part);
 	if (!source || source.contentIndex === undefined) return readOverviewText(text);
 	let content = cachedText.get(source.message);
@@ -77,7 +77,7 @@ function summarize(part: LhViewPart, text: string) {
 	return summary;
 }
 
-function question(part: LhViewPart): { text: string; status: OverviewQuestionStatus } | undefined {
+function question(part: GalileoViewPart): { text: string; status: OverviewQuestionStatus } | undefined {
 	if (part.state === "input-streaming" || part.state === "output-error") return;
 	if (part.pluginQuestion) {
 		if (part.pluginQuestion.status !== "posed") return;
@@ -111,7 +111,7 @@ type ProtoTurn = {
 /** A browser-only projection of the transcript in reading order. Tutor turns
  * use the same learner-answer seams as Side Question, not provider steps or
  * billing entries. Phase cuts may additionally split a continuous group. */
-export function sessionOverview(rows: readonly LhViewMessage[], entriesAtAnswer: ReadonlyMap<string, ReadonlyMap<number, string>>,
+export function sessionOverview(rows: readonly GalileoViewMessage[], entriesAtAnswer: ReadonlyMap<string, ReadonlyMap<number, string>>,
 	phaseByRow: readonly Phase3[], identify: SourceIdentifier): OverviewPhase[] {
 	const planNodes = teachingPlanNodes(rows, phaseByRow);
 	const phases: OverviewPhase[] = [{ phase: "probe", entries: [] }];
@@ -133,7 +133,7 @@ export function sessionOverview(rows: readonly LhViewMessage[], entriesAtAnswer:
 		section = { phase: next, entries: [] };
 		phases.push(section);
 	};
-	const start = (id: string, part: LhViewPart) => {
+	const start = (id: string, part: GalileoViewPart) => {
 		const planNodeId = section.phase === "teach" ? planNodes.get(part) : undefined;
 		if (turn && turn.planNodeId !== planNodeId) flush();
 		return turn ??= { id, planNodeId, items: [], hasProse: false };

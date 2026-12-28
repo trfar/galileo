@@ -27,7 +27,7 @@ import { writeFileAtomicSync } from "./atomic-write.ts";
 
 /** Custom transcription credentials are private to their one API base URL.
  * Never project the record into the ordinary key inventory or environment. */
-const CUSTOM_STT_AUTH = "LH_CUSTOM_STT_AUTH";
+const CUSTOM_STT_AUTH = "GALILEO_CUSTOM_STT_AUTH";
 export interface CustomSttAuth { baseUrl: string; key: string }
 
 /** Storage failures happen before the atomic replacement commits. The

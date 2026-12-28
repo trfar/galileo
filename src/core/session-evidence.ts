@@ -3,7 +3,7 @@ import type { ChatRecord } from "./contracts/chat.ts";
 import { ANTIGRAVITY_PROVIDER, antigravityPoseErrorId } from "./contracts/antigravity.ts";
 import {
 	nativePoseBlocked, pluginQuestionResultMatches, PRACTICE_CONCLUDE_TOOL, PRACTICE_PROBLEM_TOOL,
-	SEND_TO_USER_TOOL, sendToUserText, type LhMessage,
+	SEND_TO_USER_TOOL, sendToUserText, type GalileoMessage,
 } from "./native-messages.ts";
 import { QUESTION_TOOLS, toolQuestionKind } from "./pending.ts";
 import { readPluginProblemSnapshot, readPluginProblemSubmission, type PluginProblemSnapshot } from "./plugin-problems.ts";
@@ -98,8 +98,8 @@ export interface SessionMemory {
 	grep: (input: SessionGrepInput, signal?: AbortSignal) => Promise<SessionGrepResult>;
 }
 
-type Assistant = LhMessage & AssistantMessage;
-type Result = LhMessage & ToolResultMessage;
+type Assistant = GalileoMessage & AssistantMessage;
+type Result = GalileoMessage & ToolResultMessage;
 interface CallOccurrence {
 	owner: Assistant;
 	block: ToolCall;
@@ -139,7 +139,7 @@ function nativeShape(message: unknown): boolean {
 	}
 }
 
-function position(message: LhMessage, messageIndex: number, partIndex = 0): SourcePosition {
+function position(message: GalileoMessage, messageIndex: number, partIndex = 0): SourcePosition {
 	return { messageId: message.id, messageIndex, partIndex, atMs: int(message.timestamp) ?? null };
 }
 
@@ -150,7 +150,7 @@ function toolMetadata(call: CallOccurrence) {
 /** Native tool IDs can recur. Resolve ordinary results to the preceding
  * physical occurrence, never an overwritten owner in a newer generation.
  * Plugin questions carry stronger host-written occurrence authority. */
-function occurrences(messages: readonly LhMessage[]) {
+function occurrences(messages: readonly GalileoMessage[]) {
 	const byOwner = new Map<string, Map<number, CallOccurrence>>();
 	const latest = new Map<string, CallOccurrence | null>();
 	let latestAssistant: string | undefined;
@@ -169,7 +169,7 @@ function occurrences(messages: readonly LhMessage[]) {
 			}
 		} else if (m.role === "toolResult") {
 			const cancellation = obj(m.details)?.kind === "plugin-question-cancelled" ? readPluginQuestionCancellation(m.details) : null;
-			const exact = m.lhQuestionOccurrence ?? cancellation?.occurrence;
+			const exact = m.galileoQuestionOccurrence ?? cancellation?.occurrence;
 			const candidate = exact ? byOwner.get(exact.messageId)?.get(exact.contentIndex) : latest.get(m.toolCallId);
 			if (!candidate || candidate.result || candidate.block.name !== m.toolName || candidate.block.id !== m.toolCallId) continue;
 			if (candidate.annotation.status !== "absent" && !pluginQuestionResultMatches(m, {
@@ -249,7 +249,7 @@ function questionEvidence(call: CallOccurrence): { pose: SessionEvidenceEvent; a
 	return { pose, answer: { ...answer, ...fields, options: renderedOptions(saved.options, order), revealText } };
 }
 
-function cleanCall(call: CallOccurrence, nativeErrors: ReadonlyMap<string, { event: LhMessage; index: number }>): boolean {
+function cleanCall(call: CallOccurrence, nativeErrors: ReadonlyMap<string, { event: GalileoMessage; index: number }>): boolean {
 	const { owner, block, result, position } = call;
 	if (owner.stopReason === "aborted" || owner.stopReason === "error" || owner.stopReason === "pending" ||
 		(owner.stopReason === "length" && !result) || block.argumentsError) return false;
@@ -286,7 +286,7 @@ export function projectSessionEvidence(record: ChatRecord): SessionEvidence | nu
 	const sideMessages = sideEvidence(record);
 	if (!sideMessages) return null;
 	const byOwner = occurrences(messages);
-	const nativeErrors = new Map<string, { event: LhMessage; index: number }>();
+	const nativeErrors = new Map<string, { event: GalileoMessage; index: number }>();
 	for (const [index, event] of messages.entries()) {
 		if (event.role === "assistant" && event.provider === ANTIGRAVITY_PROVIDER && event.stopReason === "error") nativeErrors.set(event.id, { event, index });
 	}

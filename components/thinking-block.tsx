@@ -32,7 +32,7 @@ export function LearnerAnswer({ text, images }: { text?: string; images?: readon
 	return (
 		<LearnerRail data-testid="your-answer" className="mt-2">
 			<div className="font-medium uppercase tracking-wide text-muted-foreground">Your answer</div>
-			{text && <div className="lh-prose mt-1.5 whitespace-pre-wrap text-foreground"><PathText text={text} /></div>}
+			{text && <div className="galileo-prose mt-1.5 whitespace-pre-wrap text-foreground"><PathText text={text} /></div>}
 			<SubmittedImages images={images} />
 		</LearnerRail>
 	);
@@ -101,7 +101,7 @@ export function ThinkingBlock({
 		<LearnerRail
 			data-testid={testId}
 			data-commit={dataCommit === undefined ? undefined : dataCommit ? "true" : "false"}
-			className={cn("lh-card-enter", inCard ? "my-2" : "bg-card", className)}
+			className={cn("galileo-card-enter", inCard ? "my-2" : "bg-card", className)}
 		>
 			<button
 				type="button"
@@ -117,7 +117,7 @@ export function ThinkingBlock({
 				<TranscriptChevron />
 			</button>
 			{open && (
-				<div>{text && <span className="lh-prose mt-1.5 block whitespace-pre-wrap text-[15px] italic text-foreground/50"><PathText text={text} /></span>}<SubmittedImages images={images} /></div>
+				<div>{text && <span className="galileo-prose mt-1.5 block whitespace-pre-wrap text-[15px] italic text-foreground/50"><PathText text={text} /></span>}<SubmittedImages images={images} /></div>
 			)}
 		</LearnerRail>
 	);

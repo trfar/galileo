@@ -12,7 +12,7 @@ import { externalCliEnv } from "../../core/auth-env.ts";
 import { ANTIGRAVITY_LEARNER_WRITE_FAILED } from "../../core/contracts/antigravity.ts";
 import { validAntigravityResume, type AntigravityResumeReference } from "../../core/antigravity-resume.ts";
 import { ANTIGRAVITY_TOOL_REQUEST_UNANSWERED } from "../../core/contracts/antigravity.ts";
-import { danglingQuestionOf, nativeAnswerContent, pluginQuestionResultMatches, pluginQuestionCallsOf, toLlmMessages, type LhMessage } from "../../core/native-messages.ts";
+import { danglingQuestionOf, nativeAnswerContent, pluginQuestionResultMatches, pluginQuestionCallsOf, toLlmMessages, type GalileoMessage } from "../../core/native-messages.ts";
 import { readPluginQuestionMessageAnnotation, readPluginQuestionAnswer, readPluginQuestionCancellation, samePluginQuestionOccurrence, pluginQuestionCancellationText, type PluginQuestionAnswer, type PluginQuestionOccurrence, type PluginSavedQuestionSnapshot } from "../../core/plugin-questions.ts";
 import type { NativeAnnotatedQuestionAck } from "../plugin-question-tools.ts";
 import { QUESTION_TOOLS } from "../../core/pending.ts";
@@ -49,7 +49,7 @@ const RUNTIME_UNAVAILABLE = "Antigravity is not enabled or the native model cata
 const RETIREMENT_FAILED = "Antigravity process retirement could not be confirmed; its native session cannot be safely resumed";
 const APP_STOP_UNCONFIRMED = "Antigravity did not confirm the application-ended native turn; its session cannot be safely resumed";
 const UNSYNCHRONIZED_END = "Antigravity finished with an unsynchronized native session; its session cannot be safely resumed";
-const FILE_TOOL_GUIDANCE = "For learner files, use the LearnHarness file tools. If no LearnHarness file tool can read it or the result is unreadable, tell the learner what happened and ask for the file in a supported format. Don’t use a shell command to work around it.";
+const FILE_TOOL_GUIDANCE = "For learner files, use the Galileo file tools. If no Galileo file tool can read it or the result is unreadable, tell the learner what happened and ask for the file in a supported format. Don’t use a shell command to work around it.";
 class NativeResumeUnavailable extends Error {}
 
 export function defaultRunAcp(args: string[], options: RunAcpBinaryOptions): ChildProcessWithoutNullStreams | null {
@@ -60,7 +60,7 @@ export function defaultRunAcp(args: string[], options: RunAcpBinaryOptions): Chi
 	return binary ? spawn(binary, args, { cwd: options.cwd, env: { ...options.env, AGY_CLI_DISABLE_AUTO_UPDATE: "true" }, detached: process.platform !== "win32", stdio: ["pipe", "pipe", "pipe"], windowsHide: true }) : null;
 }
 
-export function createAssistantSnapshot(model: Model<Api>): AssistantMessage & Pick<LhMessage, "cliContextWindow" | "cliContextUsed"> {
+export function createAssistantSnapshot(model: Model<Api>): AssistantMessage & Pick<GalileoMessage, "cliContextWindow" | "cliContextUsed"> {
 	return {
 		role: "assistant", content: [], api: model.api, provider: model.provider, model: model.id,
 		usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
@@ -89,8 +89,8 @@ function promptTextBytes(blocks: readonly AcpContentBlock[]): number {
 const REPLAY_TOO_LARGE = "This lesson's pending input is too large for Antigravity to resume. Switch this lesson to another provider to continue.";
 class LessonReplayRefusal extends Error {}
 
-/** Only explicitly identified LearnHarness MCP tools may receive permission. */
-export function isLearnHarnessPermissionRequest(params: Record<string, unknown>, activeTools: readonly { name: string }[]): boolean {
+/** Only explicitly identified Galileo MCP tools may receive permission. */
+export function isGalileoPermissionRequest(params: Record<string, unknown>, activeTools: readonly { name: string }[]): boolean {
 	const toolCall = params.toolCall as { name?: unknown; title?: unknown } | undefined;
 	// A display title is not an identity. Native AGY may omit the name;
 	// such a permission request cannot be safely approved by this host.
@@ -128,11 +128,11 @@ interface ResumeCandidate extends ResumeConfig {
 	annotatedAck?: { proof: NativeAnnotatedQuestionAck; resultDigest: string };
 }
 
-const LIVE_SESSIONS_KEY = Symbol.for("lh.antigravity.live-acp-sessions");
-const RETIRING_SESSIONS_KEY = Symbol.for("lh.antigravity.retiring-acp-sessions");
-const CANDIDATES_KEY = Symbol.for("lh.antigravity.resume-candidates");
-const EPHEMERAL_KEY = Symbol.for("lh.antigravity.ephemeral-resume");
-const WORKSPACES_KEY = Symbol.for("lh.antigravity.claimed-workspaces");
+const LIVE_SESSIONS_KEY = Symbol.for("galileo.antigravity.live-acp-sessions");
+const RETIRING_SESSIONS_KEY = Symbol.for("galileo.antigravity.retiring-acp-sessions");
+const CANDIDATES_KEY = Symbol.for("galileo.antigravity.resume-candidates");
+const EPHEMERAL_KEY = Symbol.for("galileo.antigravity.ephemeral-resume");
+const WORKSPACES_KEY = Symbol.for("galileo.antigravity.claimed-workspaces");
 const globalSessions = globalThis as typeof globalThis & { [LIVE_SESSIONS_KEY]?: Map<string, LiveAcpChatSession>; [RETIRING_SESSIONS_KEY]?: Map<string, Promise<boolean>>; [CANDIDATES_KEY]?: Map<string, ResumeCandidate>; [EPHEMERAL_KEY]?: Map<string, AntigravityResumeReference>; [WORKSPACES_KEY]?: Set<string> };
 const liveChatSessions = globalSessions[LIVE_SESSIONS_KEY] ??= new Map();
 const retiringSessions = globalSessions[RETIRING_SESSIONS_KEY] ??= new Map();
@@ -166,10 +166,10 @@ function annotatedBindings(messages: readonly AgentMessage[]): unknown[] {
 	const poses: PluginSavedQuestionSnapshot[] = [];
 	const answered = new Set<string>();
 	for (const [index, message] of canonicalMessages(messages).entries()) {
-		const saved = message as LhMessage;
-		if (saved.lhQuestions !== undefined) {
-			if (message.role !== "assistant" || !isRecord(saved.lhQuestions)) throw new Error("Invalid annotated question history");
-			for (const [key, value] of Object.entries(saved.lhQuestions)) {
+		const saved = message as GalileoMessage;
+		if (saved.galileoQuestions !== undefined) {
+			if (message.role !== "assistant" || !isRecord(saved.galileoQuestions)) throw new Error("Invalid annotated question history");
+			for (const [key, value] of Object.entries(saved.galileoQuestions)) {
 				const contentIndex = Number(key);
 				if (String(contentIndex) !== key || !Number.isSafeInteger(contentIndex) || contentIndex < 0) throw new Error("Invalid annotated question position");
 				const annotation = readPluginQuestionMessageAnnotation(saved, contentIndex);
@@ -179,11 +179,11 @@ function annotatedBindings(messages: readonly AgentMessage[]): unknown[] {
 				bindings.push({ index, id: saved.id, contentIndex, annotation: value });
 			}
 		}
-		if (saved.lhQuestionOccurrence !== undefined) {
-			const pose = poses.find(snapshot => samePluginQuestionOccurrence(snapshot.occurrence, saved.lhQuestionOccurrence!));
+		if (saved.galileoQuestionOccurrence !== undefined) {
+			const pose = poses.find(snapshot => samePluginQuestionOccurrence(snapshot.occurrence, saved.galileoQuestionOccurrence!));
 			if (!pose || answered.has(pose.questionId) || !validAnnotatedResult(saved, pose)) throw new Error("Invalid annotated question result binding");
 			answered.add(pose.questionId);
-			bindings.push({ index, id: saved.id, occurrence: saved.lhQuestionOccurrence });
+			bindings.push({ index, id: saved.id, occurrence: saved.galileoQuestionOccurrence });
 		}
 	}
 	return bindings;
@@ -209,7 +209,7 @@ function legacyFingerprint(chatId: string, sessionId: string, config: ResumeConf
 }
 function resumeScratchCwd(owner: string): string {
 	const scratchId = createHash("sha256").update(JSON.stringify([PATHS.data, owner])).digest("hex");
-	return join(tmpdir(), `lh-agy-acp-${scratchId}`);
+	return join(tmpdir(), `galileo-agy-acp-${scratchId}`);
 }
 function resumeBinding(chatId: string, sessionId: string, config: Pick<ResumeConfig, "cwd" | "modelId" | "thinkingLevel">, messages: readonly AgentMessage[], promptHash: string, toolsHash: string, annotations: readonly unknown[]): string {
 	return hash({ version: annotations.length ? 4 : 3, chatId, sessionId, cwd: config.cwd, model: config.modelId, thinking: config.thinkingLevel, promptHash, toolsHash, messageCount: canonicalMessages(messages).length, messages: nativeProjection(messages), ...(annotations.length ? { annotations } : {}) });
@@ -280,9 +280,9 @@ export function verifyAcpExternalInputOccurrence(messages: readonly AgentMessage
 /** Exact host-authored learner result or truthful host cancellation. The
  * appended model content must be the corresponding canonical result, not an
  * arbitrary string paired with otherwise valid private occurrence metadata. */
-function validAnnotatedResult(message: LhMessage, snapshot: PluginSavedQuestionSnapshot): boolean {
+function validAnnotatedResult(message: GalileoMessage, snapshot: PluginSavedQuestionSnapshot): boolean {
 	try {
-		if (message.role !== "toolResult" || !message.lhQuestionOccurrence || !samePluginQuestionOccurrence(message.lhQuestionOccurrence, snapshot.occurrence) || !pluginQuestionResultMatches(message, snapshot.occurrence, { status: "posed", snapshot })) return false;
+		if (message.role !== "toolResult" || !message.galileoQuestionOccurrence || !samePluginQuestionOccurrence(message.galileoQuestionOccurrence, snapshot.occurrence) || !pluginQuestionResultMatches(message, snapshot.occurrence, { status: "posed", snapshot })) return false;
 		const cancelled = readPluginQuestionCancellation(message.details, snapshot);
 		if (cancelled) return cancelled.reason !== "unreadable-protocol" && encodeProjection(message.content) === encodeProjection(nativeAnswerContent(pluginQuestionCancellationText(cancelled.reason)));
 		if (!readPluginQuestionAnswer(message.details, snapshot)) return false;
@@ -294,11 +294,11 @@ function beforeTrailingPlanBlocks(messages: readonly AgentMessage[]): readonly A
 	// persistTurn may append a UI-only plan card after a same-turn plan_init
 	// and question. The native projection has always omitted these markers.
 	let end = messages.length;
-	while (end > 0 && messages[end - 1]?.role === "custom" && (messages[end - 1] as LhMessage & { customType?: string }).customType === "plan-block") end--;
+	while (end > 0 && messages[end - 1]?.role === "custom" && (messages[end - 1] as GalileoMessage & { customType?: string }).customType === "plan-block") end--;
 	return messages.slice(0, end);
 }
 function finalAnnotatedQuestion(prefix: readonly AgentMessage[]): PluginSavedQuestionSnapshot | undefined {
-	const pending = pluginQuestionCallsOf(prefix as LhMessage[]).filter(call => call.status === "answerable" || call.status === "unreadable");
+	const pending = pluginQuestionCallsOf(prefix as GalileoMessage[]).filter(call => call.status === "answerable" || call.status === "unreadable");
 	if (!pending.length) return;
 	const snapshot = pending[0]?.snapshot;
 	if (pending.length !== 1 || !snapshot || !sameExternalInput(finalExternalCall(beforeTrailingPlanBlocks(prefix), [snapshot.occurrence.toolName]), snapshot.occurrence)) throw new Error("Invalid native annotated question occurrence");
@@ -326,15 +326,15 @@ export function commitLiveAcpSession(chatId: string, messages: readonly AgentMes
 			const result = expected.at(-1);
 			if (result?.role !== "toolResult" || result.isError || !sameExternalInput(result, proof.occurrence) || hash(result) !== resultDigest) return;
 			expected = expected.slice(0, -1);
-			const last = expected.at(-1), saved = beforeTrailingPlanBlocks(canonical).at(-1) as LhMessage | undefined;
+			const last = expected.at(-1), saved = beforeTrailingPlanBlocks(canonical).at(-1) as GalileoMessage | undefined;
 			if (last?.role !== "assistant" || saved?.role !== "assistant" || !saved.id || !sameExternalInput(finalExternalCall(expected, [proof.occurrence.toolName]), proof.occurrence)) return;
 			const occurrence = { ...proof.occurrence, messageId: saved.id };
 			const snapshot = finalAnnotatedQuestion(canonical);
 			const annotation = { ...proof.snapshot, occurrence };
-			if (!snapshot || !samePluginQuestionOccurrence(snapshot.occurrence, occurrence) || encodeProjection(saved.lhQuestions?.[String(occurrence.contentIndex)]) !== encodeProjection(annotation)) return;
+			if (!snapshot || !samePluginQuestionOccurrence(snapshot.occurrence, occurrence) || encodeProjection(saved.galileoQuestions?.[String(occurrence.contentIndex)]) !== encodeProjection(annotation)) return;
 			// Only this host-proven annotation is added to the raw ACP snapshot;
 			// every other saved field still participates in exact equality.
-			expected = [...expected.slice(0, -1), { ...last, id: saved.id, lhQuestions: { [String(occurrence.contentIndex)]: annotation } } as AgentMessage];
+			expected = [...expected.slice(0, -1), { ...last, id: saved.id, galileoQuestions: { [String(occurrence.contentIndex)]: annotation } } as AgentMessage];
 		}
 		if (!equalProjection(expected, canonical)) return;
 		const reference = { sessionId: session.sessionId, messageCount: canonical.length, fingerprint: projectionFingerprint(session.resumeOwner ?? chatId, session.sessionId, session, canonical) };
@@ -380,14 +380,14 @@ function synchronizedDelta(prefix: AgentMessage[], delta: AgentMessage[], pendin
 	// A still-valid reference survived only local refusals. Failed assistant
 	// snapshots after its prefix are UI history, not forwarded native turns.
 	delta = withoutFailedAssistants(delta);
-	if (delta.some(message => message.role === "assistant" || (message.role === "custom" && (message as LhMessage & { customType?: string }).customType === "compaction"))) return null;
+	if (delta.some(message => message.role === "assistant" || (message.role === "custom" && (message as GalileoMessage & { customType?: string }).customType === "compaction"))) return null;
 	const results = delta.filter(message => message.role === "toolResult");
 	const last = withoutFailedAssistants(prefix).at(-1);
 	const declaresExternalCall = last?.role === "assistant" && last.content.some(block => block.type === "toolCall" && externalNames.includes(block.name));
 	let annotated: PluginSavedQuestionSnapshot | undefined;
 	try { annotated = finalAnnotatedQuestion(prefix); } catch { return null; }
 	if (annotated) {
-		if (pendingQuestion || pendingExternalInput || declaresExternalCall || results.length !== 1 || !validAnnotatedResult(results[0] as LhMessage, annotated)) return null;
+		if (pendingQuestion || pendingExternalInput || declaresExternalCall || results.length !== 1 || !validAnnotatedResult(results[0] as GalileoMessage, annotated)) return null;
 		// A saved answer/cancellation can be followed by real user input or
 		// admitted host delivery markers; never forward the old synthetic ACK.
 		return hasAcpPromptContent(buildAcpPromptBlocks(delta)) ? delta : null;
@@ -400,7 +400,7 @@ function synchronizedDelta(prefix: AgentMessage[], delta: AgentMessage[], pendin
 	// A question's acknowledged MCP call was already delivered to AGY; only
 	// the actual, occurrence-bound learner result may enter its next prompt.
 	if (pendingQuestion) {
-		const pending = danglingQuestionOf(withoutFailedAssistants(prefix) as LhMessage[]);
+		const pending = danglingQuestionOf(withoutFailedAssistants(prefix) as GalileoMessage[]);
 		if (!pending || pending.toolCallId !== pendingQuestion.toolCallId || pending.tool !== pendingQuestion.tool) return null;
 		if (results.length !== 1 || !results.some(message => message.toolCallId === pending.toolCallId && message.toolName === pending.tool && !message.isError && message.details != null)) return null;
 	} else if (results.length || (last?.role === "assistant" && last.stopReason === "toolUse" && last.content.some(block => block.type === "toolCall"))) return null;
@@ -442,7 +442,7 @@ export interface AcpFrontendOptions {
 	/** Managed plugin host's declared input tools, not plugin-supplied predicates. */
 	externalInputToolNames?: readonly string[];
 	/** Main tutoring host only: a successful turn must have visible text or an
-	 * actual admitted LearnHarness tool call, not merely native actions. */
+	 * actual admitted Galileo tool call, not merely native actions. */
 	requireVisibleReply?: boolean;
 	/** Main teaching host's exact ledger-owned annotated question tools. */
 	annotatedQuestionToolNames?: readonly string[];
@@ -817,8 +817,8 @@ export function createAcpFrontendAgent(base: Agent, onUsageOrOpts?: ((usage: Ass
 			return request;
 		};
 		const withOptionalCargo = (cargo: readonly AgentMessage[], messages: readonly AgentMessage[], blocks: AcpContentBlock[], build = buildAcpPromptBlocks) => {
-			const ids = new Set(cargo.map(message => (message as LhMessage).id).filter(Boolean));
-			const isCargo = (message: AgentMessage) => cargo.includes(message) || (message.role === "custom" && ids.has((message as LhMessage).id));
+			const ids = new Set(cargo.map(message => (message as GalileoMessage).id).filter(Boolean));
+			const isCargo = (message: AgentMessage) => cargo.includes(message) || (message.role === "custom" && ids.has((message as GalileoMessage).id));
 			return () => {
 				// Setup, MCP discovery and permit acquisition can all yield.
 				// A revoked marker must not be sent or recorded as learner input.
@@ -928,7 +928,7 @@ export function createAcpFrontendAgent(base: Agent, onUsageOrOpts?: ((usage: Ass
 			const canonical = canonicalMessages(state.messages);
 			const handoff = opts.historyHandoff;
 			if (handoff && (!chatId || !opts.invalidateResume || !Number.isSafeInteger(handoff.inputStart) || handoff.inputStart < 0 || handoff.inputStart > canonical.length)) throw new Error("Antigravity history handoff requires a durable owner and exact input boundary");
-			const isCompaction = (message: AgentMessage) => message.role === "custom" && (message as LhMessage & { customType?: string }).customType === "compaction";
+			const isCompaction = (message: AgentMessage) => message.role === "custom" && (message as GalileoMessage & { customType?: string }).customType === "compaction";
 			const prompt = (input: readonly AgentMessage[], history: AcpContentBlock[] = [], legacySideBefore?: string): AcpContentBlock[] => {
 				const cargo = buildAcpPromptBlocks(input);
 				if (!opts.sidePromptContext) return [...history, ...cargo];
@@ -952,7 +952,7 @@ export function createAcpFrontendAgent(base: Agent, onUsageOrOpts?: ((usage: Ass
 				const requiredResults = new Set(options.requiredResults);
 				const foundResults = new Set<string>();
 				if (resultIds.size) for (const message of history) {
-					const id = (message as LhMessage).id;
+					const id = (message as GalileoMessage).id;
 					if (message.role !== "toolResult" || !resultIds.has(id)) continue;
 					if (foundResults.has(id)) return;
 					foundResults.add(id);
@@ -973,7 +973,7 @@ export function createAcpFrontendAgent(base: Agent, onUsageOrOpts?: ((usage: Ass
 					requiredResults,
 					requiredToolCallIds: new Set(results.filter(message => pastCalls.has(message.toolCallId)).map(message => message.toolCallId)),
 					requiredToolCallOccurrences: [...(batch?.calls ?? []), ...results.flatMap(message => {
-						const occurrence = (message as LhMessage).lhQuestionOccurrence;
+						const occurrence = (message as GalileoMessage).galileoQuestionOccurrence;
 						return occurrence && pastCalls.has(occurrence.toolCallId) ? [occurrence] : [];
 					})],
 				});
@@ -992,7 +992,7 @@ export function createAcpFrontendAgent(base: Agent, onUsageOrOpts?: ((usage: Ass
 				const prefix = canonical.slice(0, resumeRef.messageCount);
 				if (fingerprintMatches(resumeOwner, resumeRef, config, prefix)) {
 					const delta = canonical.slice(prefix.length);
-					const pending = danglingQuestionOf(withoutFailedAssistants(prefix) as LhMessage[]) ?? undefined;
+					const pending = danglingQuestionOf(withoutFailedAssistants(prefix) as GalileoMessage[]) ?? undefined;
 					const intervening = handoff ? withoutFailedAssistants(canonical.slice(prefix.length, handoff.inputStart)) : [];
 					if (!intervening.length) {
 						const pure = synchronizedDelta(prefix, delta, pending, externalNames, opts.pendingExternalInput);
@@ -1161,7 +1161,7 @@ export function createAcpFrontendAgent(base: Agent, onUsageOrOpts?: ((usage: Ass
 					if (dispatched && params.sessionId === writer.sessionId) actionDiagnostics?.observe(params.toolCall);
 					const canAllow = () => dispatched && !terminal && !uncertain && !appStopped && !signal.aborted && params.sessionId === writer.sessionId;
 					const eligible = canAllow();
-					const allowed = eligible && isLearnHarnessPermissionRequest(params, tools);
+					const allowed = eligible && isGalileoPermissionRequest(params, tools);
 					if (eligible && !allowed && wirePrompt && latestWirePrompt === wirePrompt && isRecord(params.toolCall)) unapprovedToolRequest = true;
 					return { allowed, isCurrent: () =>
 						live === writer && !writer.invalidated && (!chatId || liveChatSessions.get(chatId) === writer) &&
@@ -1321,7 +1321,7 @@ export function createAcpFrontendAgent(base: Agent, onUsageOrOpts?: ((usage: Ass
 			const firstPrompt = withOptionalCargo([...firstCargo], firstPlan.source, firstPlan.blocks, firstPlan.render);
 			// Only learner input parked for this turn can promote this write.
 			// Archived/saved learner text is neither a steer nor proof of a join.
-			const keyOf = (message: AgentMessage) => (message as LhMessage).id || message;
+			const keyOf = (message: AgentMessage) => (message as GalileoMessage).id || message;
 			const queuedLearner = opts.authority && steerAuthority && (() => {
 				const prior = new Set([...initialMessages, ...input].map(keyOf));
 				const learners = new Set(queued.filter(isLearnerSteer).map(keyOf));

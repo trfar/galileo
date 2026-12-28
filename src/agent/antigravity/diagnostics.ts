@@ -1,7 +1,7 @@
 // Opt-in aggregate protocol diagnostics. Never log protocol objects, raw
 // names, content, identifiers, arguments, credentials, or error strings.
 export function agyDiagnosticEnabled(): boolean {
-	return process.env.LH_AGY_DIAGNOSTICS === "1";
+	return process.env.GALILEO_AGY_DIAGNOSTICS === "1";
 }
 export function agyDiagnostic(event: string, fields: Record<string, string | number | boolean | null>): void {
 	if (!agyDiagnosticEnabled()) return;

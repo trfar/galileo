@@ -147,7 +147,7 @@ export class PluginQuestionLedger {
 				: attemptFor(contribution));
 		});
 		if (!Object.keys(annotations).length) return mapped;
-		return { ...mapped, ...(id ? { id } : {}), lhQuestions: Object.freeze(annotations) } as AgentMessage;
+		return { ...mapped, ...(id ? { id } : {}), galileoQuestions: Object.freeze(annotations) } as AgentMessage;
 	}
 
 	/** Called only AFTER admission and the uniquifier saw the original SDK event. */

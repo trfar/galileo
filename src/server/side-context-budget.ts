@@ -1,19 +1,19 @@
 import { retryDrops } from "../core/input-events.ts";
-import { cliContextWindowOf, type LhMessage } from "../core/native-messages.ts";
+import { cliContextWindowOf, type GalileoMessage } from "../core/native-messages.ts";
 import { CLAUDE_CODE_API, CLAUDE_CODE_PROVIDER } from "../agent/claude-code/constants.ts";
 import { ANTIGRAVITY_API, ANTIGRAVITY_PROVIDER } from "../agent/antigravity/constants.ts";
 import { buildAcpPromptBlocks } from "../agent/antigravity/acp-agent.ts";
 import { asAgentMessages } from "../core/native-messages.ts";
 import { COMPACTION_RESERVE_TOKENS } from "../core/compaction.ts";
 
-export const ANTIGRAVITY_SIDE_CONTEXT_BUDGET_ERROR = "New side-chat exchanges cannot fit within the reported native Antigravity context budget. The tutor paused before sending them. Completed work and pending exchanges have been kept; LearnHarness does not compact the native session.";
+export const ANTIGRAVITY_SIDE_CONTEXT_BUDGET_ERROR = "New side-chat exchanges cannot fit within the reported native Antigravity context budget. The tutor paused before sending them. Completed work and pending exchanges have been kept; Galileo does not compact the native session.";
 
 /** The latest successful report must belong to the synchronized native prefix
  * or this run's admitted native prompt. Neither cumulative usage, catalogue
  * placeholders nor the host's compaction threshold measure native capacity.
  * The trailing ACP payload is a heuristic (tool results may conservatively
  * overlap the last report), never a reconstructed history. */
-export function nativeSideBudget(messages: readonly LhMessage[], modelId: string, synchronizedCount: number, nativePromptAdmitted: boolean): "fits" | "over" | "unknown" {
+export function nativeSideBudget(messages: readonly GalileoMessage[], modelId: string, synchronizedCount: number, nativePromptAdmitted: boolean): "fits" | "over" | "unknown" {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const message = messages[i]!;
 		if (message.role === "custom" && message.customType === "compaction") return "unknown";
@@ -37,7 +37,7 @@ export const SIDE_CONTEXT_BUDGET_ERROR = "New side-chat exchanges exceed the sel
  * genuine session report for the selected identity. A Retry may look through
  * recognizable local pre-dispatch failures, but never through a real response
  * without metadata or a compaction boundary. This does not change UI statistics. */
-export function sideContextWindow(messages: readonly LhMessage[], selected: { provider: string; id: string }, catalogWindow: number | undefined, retry: boolean): number | undefined {
+export function sideContextWindow(messages: readonly GalileoMessage[], selected: { provider: string; id: string }, catalogWindow: number | undefined, retry: boolean): number | undefined {
 	if (selected.provider !== CLAUDE_CODE_PROVIDER && selected.provider !== ANTIGRAVITY_PROVIDER) return catalogWindow;
 	const report = cliContextWindowOf(retry ? messages.filter((message) => !isLocalSideBudgetFailure(message, selected.provider, selected.id)) : messages);
 	return report?.model === `${selected.provider}:${selected.id}` ? report.tokens : undefined;
@@ -46,7 +46,7 @@ export function sideContextWindow(messages: readonly LhMessage[], selected: { pr
 /** Historical local failures have no new persisted discriminator. Require the
  * exact SDK failure shape, identity, empty output and ALL zero usage; a matching
  * error string alone must not erase a potentially real provider response. */
-function isLocalSideBudgetFailure(message: LhMessage, provider: string, model: string): boolean {
+function isLocalSideBudgetFailure(message: GalileoMessage, provider: string, model: string): boolean {
 	const expectedApi = provider === ANTIGRAVITY_PROVIDER ? ANTIGRAVITY_API : CLAUDE_CODE_API;
 	if (message.role !== "assistant" || message.provider !== provider || message.api !== expectedApi || message.model !== model ||
 		message.stopReason !== "error" || message.errorMessage !== SIDE_CONTEXT_BUDGET_ERROR || message.responseId !== undefined || message.cliContextWindow !== undefined ||
@@ -60,7 +60,7 @@ function isLocalSideBudgetFailure(message: LhMessage, provider: string, model: s
 /** Only a local budget Retry may cross compaction performed by ITS OWN
  * preflight gate. Prior/external compaction and any intervening input keep
  * the existing refusal policy. Failed attempts stay in native history. */
-export function sideBudgetRetryDrops(before: readonly LhMessage[], after: readonly LhMessage[]): Set<string> | undefined {
+export function sideBudgetRetryDrops(before: readonly GalileoMessage[], after: readonly GalileoMessage[]): Set<string> | undefined {
 	let omitted: Set<string>;
 	try { omitted = retryDrops([...before]); } catch { return undefined; }
 	const latestFailure = before.findLast((message) => omitted.has(message.id));

@@ -4,11 +4,11 @@
 
 [API index](README.md) · [Data access and host boundaries](../plugin-authoring.md#backend-and-data)
 
-- [LhMarkerMessage](#lhmarkermessage) — supporting declaration
-- [LhMessage](#lhmessage)
+- [GalileoMarkerMessage](#lhmarkermessage) — supporting declaration
+- [GalileoMessage](#lhmessage)
 - [PracticeTargetAnnotation](#practicetargetannotation) — supporting declaration
 
-## LhMarkerMessage
+## GalileoMarkerMessage
 
 Supporting declaration used by a public type. This is not an additional runtime API or SDK helper.
 
@@ -20,7 +20,7 @@ model-visible), `display` marks messages the UI renders (our projection
 keys rendering on customType; the flag documents intent).
 
 ```ts
-export interface LhMarkerMessage {
+export interface GalileoMarkerMessage {
     id: string;
     role: "custom";
     customType: "graph-context" | "probe-handoff" | "subagent-steer" | "subagent-abort" | "plan-block" | "practice-thinking" | "plugin-problem-submission" | "practice-next" | "problem-dismissed" | "selected-practice-dismissed" | "compaction" | "side-question" | "side-question-told";
@@ -41,7 +41,7 @@ export interface LhMarkerMessage {
 - [details](#lhmarkermessage-details)
 - [timestamp](#lhmarkermessage-timestamp)
 
-### LhMarkerMessage id
+### GalileoMarkerMessage id
 
 Record identity (pi messages carry no id — see the file header).
 
@@ -49,19 +49,19 @@ Record identity (pi messages carry no id — see the file header).
 id: string;
 ```
 
-### LhMarkerMessage role
+### GalileoMarkerMessage role
 
 ```ts
 role: "custom";
 ```
 
-### LhMarkerMessage customType
+### GalileoMarkerMessage customType
 
 ```ts
 customType: "graph-context" | "probe-handoff" | "subagent-steer" | "subagent-abort" | "plan-block" | "practice-thinking" | "plugin-problem-submission" | "practice-next" | "problem-dismissed" | "selected-practice-dismissed" | "compaction" | "side-question" | "side-question-told";
 ```
 
-### LhMarkerMessage content
+### GalileoMarkerMessage content
 
 The model-facing text ("" for plan blocks — UI-only).
 
@@ -69,13 +69,13 @@ The model-facing text ("" for plan blocks — UI-only).
 content: string;
 ```
 
-### LhMarkerMessage display
+### GalileoMarkerMessage display
 
 ```ts
 display: boolean;
 ```
 
-### LhMarkerMessage details
+### GalileoMarkerMessage details
 
 Per-customType UI payload. Practice-thinking images also project to
 native model blocks; its content string remains the text authority.
@@ -84,57 +84,57 @@ native model blocks; its content string remains the text authority.
 details: unknown;
 ```
 
-### LhMarkerMessage timestamp
+### GalileoMarkerMessage timestamp
 
 ```ts
 timestamp: number;
 ```
 
-## LhMessage
+## GalileoMessage
 
-Public SDK type, exported as `LhMessage`. Import with `import type`; the SDK has no runtime exports.
+Public SDK type, exported as `GalileoMessage`. Import with `import type`; the SDK has no runtime exports.
 
 A record message: a native pi message (or our marker) plus the record id.
 
 ```ts
-export type LhMessage = (UserMessage | AssistantMessage | ToolResultMessage | LhMarkerMessage) & {
+export type GalileoMessage = (UserMessage | AssistantMessage | ToolResultMessage | GalileoMarkerMessage) & {
     id: string;
     cliContextWindow?: number;
     cliContextUsed?: number;
-    lhQuestions?: PluginQuestionOccurrenceMap;
-    lhQuestionOccurrence?: PluginQuestionOccurrence;
-    lhPracticeTarget?: PracticeTargetAnnotation;
-    lhPracticePose?: SelectedPracticePoseAck;
-    lhPracticeClose?: SelectedPracticeCloseAck;
-    lhPracticeAttempt?: PluginQuestionOccurrence;
-    lhPracticePoseAttempts?: readonly number[];
-    lhPracticeCloseAttempts?: readonly number[];
+    galileoQuestions?: PluginQuestionOccurrenceMap;
+    galileoQuestionOccurrence?: PluginQuestionOccurrence;
+    galileoPracticeTarget?: PracticeTargetAnnotation;
+    galileoPracticePose?: SelectedPracticePoseAck;
+    galileoPracticeClose?: SelectedPracticeCloseAck;
+    galileoPracticeAttempt?: PluginQuestionOccurrence;
+    galileoPracticePoseAttempts?: readonly number[];
+    galileoPracticeCloseAttempts?: readonly number[];
 };
 ```
 
-**Related types:** [LhMarkerMessage](native-messages.md#lhmarkermessage), [PluginQuestionOccurrence](plugin-questions.md#pluginquestionoccurrence), [PluginQuestionOccurrenceMap](plugin-questions.md#pluginquestionoccurrencemap), [PracticeTargetAnnotation](native-messages.md#practicetargetannotation), [SelectedPracticeCloseAck](plugin-practice.md#selectedpracticecloseack), [SelectedPracticePoseAck](plugin-practice.md#selectedpracticeposeack).
+**Related types:** [GalileoMarkerMessage](native-messages.md#lhmarkermessage), [PluginQuestionOccurrence](plugin-questions.md#pluginquestionoccurrence), [PluginQuestionOccurrenceMap](plugin-questions.md#pluginquestionoccurrencemap), [PracticeTargetAnnotation](native-messages.md#practicetargetannotation), [SelectedPracticeCloseAck](plugin-practice.md#selectedpracticecloseack), [SelectedPracticePoseAck](plugin-practice.md#selectedpracticeposeack).
 
 **Member index** (including nested object members; inherited members are defined in the linked base types):
 
 - [id](#lhmessage-id)
 - [cliContextWindow](#lhmessage-clicontextwindow)
 - [cliContextUsed](#lhmessage-clicontextused)
-- [lhQuestions](#lhmessage-lhquestions)
-- [lhQuestionOccurrence](#lhmessage-lhquestionoccurrence)
-- [lhPracticeTarget](#lhmessage-lhpracticetarget)
-- [lhPracticePose](#lhmessage-lhpracticepose)
-- [lhPracticeClose](#lhmessage-lhpracticeclose)
-- [lhPracticeAttempt](#lhmessage-lhpracticeattempt)
-- [lhPracticePoseAttempts](#lhmessage-lhpracticeposeattempts)
-- [lhPracticeCloseAttempts](#lhmessage-lhpracticecloseattempts)
+- [galileoQuestions](#lhmessage-lhquestions)
+- [galileoQuestionOccurrence](#lhmessage-lhquestionoccurrence)
+- [galileoPracticeTarget](#lhmessage-lhpracticetarget)
+- [galileoPracticePose](#lhmessage-lhpracticepose)
+- [galileoPracticeClose](#lhmessage-lhpracticeclose)
+- [galileoPracticeAttempt](#lhmessage-lhpracticeattempt)
+- [galileoPracticePoseAttempts](#lhmessage-lhpracticeposeattempts)
+- [galileoPracticeCloseAttempts](#lhmessage-lhpracticecloseattempts)
 
-### LhMessage id
+### GalileoMessage id
 
 ```ts
 id: string;
 ```
 
-### LhMessage cliContextWindow
+### GalileoMessage cliContextWindow
 
 CLI-reported effective context budget, not a catalog model maximum.
 App-only metadata: never transmitted as provider/model message content.
@@ -143,7 +143,7 @@ App-only metadata: never transmitted as provider/model message content.
 cliContextWindow?: number;
 ```
 
-### LhMessage cliContextUsed
+### GalileoMessage cliContextUsed
 
 Antigravity ACP usage_update.used: actual context occupancy, separate
 from cumulative prompt usage. App-only metadata; not model input.
@@ -152,62 +152,62 @@ from cumulative prompt usage. App-only metadata; not model input.
 cliContextUsed?: number;
 ```
 
-### LhMessage lhQuestions
+### GalileoMessage galileoQuestions
 
 Host-owned occurrence annotations, never model input.
 
 ```ts
-lhQuestions?: PluginQuestionOccurrenceMap;
+galileoQuestions?: PluginQuestionOccurrenceMap;
 ```
 
-### LhMessage lhQuestionOccurrence
+### GalileoMessage galileoQuestionOccurrence
 
 Exact binding for genuine plugin-question results (details stays public envelope).
 
 ```ts
-lhQuestionOccurrence?: PluginQuestionOccurrence;
+galileoQuestionOccurrence?: PluginQuestionOccurrence;
 ```
 
-### LhMessage lhPracticeTarget
+### GalileoMessage galileoPracticeTarget
 
 Host-only accepted target identity, not tool output or model context.
 
 ```ts
-lhPracticeTarget?: PracticeTargetAnnotation;
+galileoPracticeTarget?: PracticeTargetAnnotation;
 ```
 
-### LhMessage lhPracticePose
+### GalileoMessage galileoPracticePose
 
 Host-settled selected practice occurrences; none are model input.
 
 ```ts
-lhPracticePose?: SelectedPracticePoseAck;
+galileoPracticePose?: SelectedPracticePoseAck;
 ```
 
-### LhMessage lhPracticeClose
+### GalileoMessage galileoPracticeClose
 
 ```ts
-lhPracticeClose?: SelectedPracticeCloseAck;
+galileoPracticeClose?: SelectedPracticeCloseAck;
 ```
 
-### LhMessage lhPracticeAttempt
+### GalileoMessage galileoPracticeAttempt
 
 ```ts
-lhPracticeAttempt?: PluginQuestionOccurrence;
+galileoPracticeAttempt?: PluginQuestionOccurrence;
 ```
 
-### LhMessage lhPracticePoseAttempts
+### GalileoMessage galileoPracticePoseAttempts
 
 Visibility only: owner tool slots that must not fall through to raw arguments.
 
 ```ts
-lhPracticePoseAttempts?: readonly number[];
+galileoPracticePoseAttempts?: readonly number[];
 ```
 
-### LhMessage lhPracticeCloseAttempts
+### GalileoMessage galileoPracticeCloseAttempts
 
 ```ts
-lhPracticeCloseAttempts?: readonly number[];
+galileoPracticeCloseAttempts?: readonly number[];
 ```
 
 ## PracticeTargetAnnotation

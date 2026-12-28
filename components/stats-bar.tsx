@@ -99,15 +99,15 @@ export function StatsBar({
 	const labeledMicRem = 2.75; // icon, gap and 12px horizontal padding per side
 	const compactStatsRem = hasStats ? 2 : 0; // 20px button + 12px gap
 	const rule = (rem: number, cells: number, px: number, style: string) =>
-		`@container lh-composer-fit (width < calc(${rem}rem + ${cells}ch + ${px}px)) { [data-lh-composer-layout="${scope}"] { ${style} } }`;
+		`@container galileo-composer-fit (width < calc(${rem}rem + ${cells}ch + ${px}px)) { [data-galileo-composer-layout="${scope}"] { ${style} } }`;
 	const queries = [
 		// The full summary can use at most 20 cells and two separator gaps.
-		hasStats && rule(rowRem + labeledMicRem + 1.5, rowCells + 7 + 20, 6, "--lh-composer-stats: compact"),
-		rule(rowRem + labeledMicRem + compactStatsRem, rowCells + 7, 6, "--lh-composer-mic: icon"),
-		rule(rowRem + 1.75 + compactStatsRem, rowCells, 4, "--lh-composer-layout: stacked"),
+		hasStats && rule(rowRem + labeledMicRem + 1.5, rowCells + 7 + 20, 6, "--galileo-composer-stats: compact"),
+		rule(rowRem + labeledMicRem + compactStatsRem, rowCells + 7, 6, "--galileo-composer-mic: icon"),
+		rule(rowRem + 1.75 + compactStatsRem, rowCells, 4, "--galileo-composer-layout: stacked"),
 		// Keep the Home switch on the left when wide and above the actions
 		// when compact. Allow for the switch (~149px) and its gap before it moves.
-		leadingSlot && rule(rowRem + labeledMicRem + 10.125, rowCells + 7, 6, "--lh-composer-leading: above"),
+		leadingSlot && rule(rowRem + labeledMicRem + 10.125, rowCells + 7, 6, "--galileo-composer-leading: above"),
 	].filter(Boolean).join("\n");
 	const modelChanged = useCallback((model: string | undefined) => {
 		setSelectedModel(model);
@@ -119,7 +119,7 @@ export function StatsBar({
 	const panelRef = useRef<HTMLDivElement>(null);
 	const controller = useInteractionLayers();
 	const popupLayer = usePopoverDismiss(barRef, open && !!(chatId || turns.length), () => setOpen(false), { layerRootRef: panelRef, insideRef: panelRef });
-	const anchorName = `--lh-stats-${popupLayer.id.replace(/[^a-zA-Z0-9-]/g, "")}`;
+	const anchorName = `--galileo-stats-${popupLayer.id.replace(/[^a-zA-Z0-9-]/g, "")}`;
 	const portal = open ? (portalHostRef ? portalHostRef.current : controller.getPortalContainer(barRef.current)) : null;
 	// The picker reports its effective selection. CLI windows are session-
 	// scoped; unknown metadata always means usage-only, never a guessed maximum.
@@ -137,18 +137,18 @@ export function StatsBar({
 	const costLabel = planCostLabel(pricedCount > 0 ? cost : null, cliBilled ? [...providers, "CLI"] : providers);
 
 	return (
-		<div className="lh-composer-fit">
+		<div className="galileo-composer-fit">
 			{/* A per-instance length (only numbers, no model text) lets the
 			    browser do the first layout and live resize in one CSS pass. */}
 			<style>{queries}</style>
-		<div className="lh-composer-layout" data-lh-composer-layout={scope}>
+		<div className="galileo-composer-layout" data-galileo-composer-layout={scope}>
 		<div
 			data-testid="stats-bar"
 			// pointer-events-auto: the sticky composer wrapper is pointer-events-none
 			// (so its transparent gradient area never blocks scrolling) — this row
 			// must re-enable events or every control on it is dead (the model-
 			// control wave caught this live: buttons rendered, clicks never landed).
-			className="lh-composer-toolbar pointer-events-auto relative flex items-center justify-between gap-3 px-3 pt-2 text-xs text-muted-foreground"
+			className="galileo-composer-toolbar pointer-events-auto relative flex items-center justify-between gap-3 px-3 pt-2 text-xs text-muted-foreground"
 		>
 			{/* The summary button + its popover: the popover anchors to this
 			    wrapper, CENTERED over the button itself (owner, stats round 2)
@@ -158,25 +158,25 @@ export function StatsBar({
 			    counted as outside — the asymmetry the owner observed. */}
 			{/* The leading slot (2026-10-04): the leftmost control surface —
 			    the home composer's mode switch. */}
-			{leadingSlot && <div className="lh-composer-leading">{leadingSlot}</div>}
+			{leadingSlot && <div className="galileo-composer-leading">{leadingSlot}</div>}
 			{/* The left side: the session-data summary — only once a session
 			    exists (turns). Pre-chat renders nothing (see the header). */}
 			{hasStats && (
-			<div ref={barRef} style={{ anchorName }} className="lh-composer-stats">
+			<div ref={barRef} style={{ anchorName }} className="galileo-composer-stats">
 				<Hint label="Session stats" side="top">
 					<button
 						type="button"
 						onClick={() => setOpen((o) => !o)}
 						aria-expanded={open}
 						data-testid="stats-summary"
-						className="lh-composer-summary tabular-nums transition-colors hover:text-foreground"
+						className="galileo-composer-summary tabular-nums transition-colors hover:text-foreground"
 					>
-						<span className="lh-composer-stats-full">
+						<span className="galileo-composer-stats-full">
 							<span data-testid="stats-context">{contextLabel}</span>
 							<span aria-hidden className="mx-1.5">·</span>
 							<span data-testid="stats-cost">{costLabel}</span>
 						</span>
-						<span className="lh-composer-stats-compact hidden">
+						<span className="galileo-composer-stats-compact hidden">
 							<span aria-hidden>…</span>
 							<span className="sr-only">Session stats</span>
 						</span>
@@ -187,7 +187,7 @@ export function StatsBar({
 						ref={panelRef}
 						data-testid="stats-detail"
 						style={{ positionAnchor: anchorName, zIndex: INTERACTION_LAYER_Z_BASE + popupLayer.order }}
-						className="lh-stats-detail mb-1.5 rounded-xl border bg-card p-3 text-xs text-muted-foreground shadow-xl"
+						className="galileo-stats-detail mb-1.5 rounded-xl border bg-card p-3 text-xs text-muted-foreground shadow-xl"
 					>
 						<div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
 							Session stats
@@ -249,8 +249,8 @@ export function StatsBar({
 			</div>
 			)}
 			{/* Stretch dictation against the picker pair, not the wrapped stats. */}
-			<div className="lh-composer-actions">
-				{dictationSlot && <div className="lh-composer-dictation">{dictationSlot}</div>}
+			<div className="galileo-composer-actions">
+				{dictationSlot && <div className="galileo-composer-dictation">{dictationSlot}</div>}
 				<ModelControl chatId={chatId} onModelChange={modelChanged} seed={seed} onFit={updateFit} />
 			</div>
 		</div>

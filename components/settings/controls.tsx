@@ -76,7 +76,7 @@ export function SettingsRow({
 	return (
 		<div data-testid={testid} className={cn("flex items-center justify-between gap-4 py-1", dimmed && "opacity-40")}>
 			<span className="min-w-0">
-				<span className="block font-prose text-(length:--lh-prose-size)">{label}</span>
+				<span className="block font-prose text-(length:--galileo-prose-size)">{label}</span>
 				{hint && <span className="block text-xs text-muted-foreground/70">{hint}</span>}
 			</span>
 			{children}
@@ -163,7 +163,7 @@ export function Toggle({
 				// Owner (2026-09-20): on is a gray track with a WHITE disc (a full-white
 				// track was too loud); off stays the muted track. Theme wave: the on
 				// track is the theme accent (Default's accent IS that gray).
-				checked ? "bg-(--lh-accent)" : "bg-muted",
+				checked ? "bg-(--galileo-accent)" : "bg-muted",
 				disabled && "cursor-not-allowed",
 			)}
 		>

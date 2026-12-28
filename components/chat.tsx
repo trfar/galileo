@@ -73,9 +73,9 @@ import {
 	DISCLOSURES,
 	type ChatInput,
 	type ChatSettings,
-	type LhMessage,
-	type LhViewMessage,
-	type LhViewPart,
+	type GalileoMessage,
+	type GalileoViewMessage,
+	type GalileoViewPart,
 	type ModelSlotName,
 	type PluginTranscriptEntry,
 } from "@/src/core";
@@ -162,11 +162,11 @@ import { toggleAllDisclosures } from "@/components/disclosure-store";
  * same place — width polish only.
  *
  * Transcript width (Appearance, session-appearance-layout): an optional cap
- * on the whole transcript, centered (globals.css .lh-transcript-column).
+ * on the whole transcript, centered (globals.css .galileo-transcript-column).
  * Full (unset) is exactly the full-bleed column above.
  */
-const COLUMN = "lh-transcript-column mx-auto w-full";
-const DOCK = "lh-chat-dock mx-auto w-full max-w-[46rem] px-4";
+const COLUMN = "galileo-transcript-column mx-auto w-full";
+const DOCK = "galileo-chat-dock mx-auto w-full max-w-[46rem] px-4";
 // The DOCK container's fixed width (46rem, questionCardGeometry at the
 // root font size — with its horizontal chrome, px-4 + the shell's 1px
 // borders: an adapted card's content width plus that chrome is the
@@ -298,7 +298,7 @@ export function Chat({
 }: {
 	chatId: string;
 	title: string;
-	initialMessages: LhMessage[];
+	initialMessages: GalileoMessage[];
 	/** Dispatch status from disk for the first paint, before the live feed. */
 	initialJobs?: DispatchJobStatus[];
 	/** Memory-only settlement notice supplied on reopening. */
@@ -485,7 +485,7 @@ export function Chat({
 				if (!res.ok) throw new Error(`rename failed: ${res.status}`);
 				setTitleText(t);
 				window.dispatchEvent(
-					new CustomEvent("lh:chat-renamed", { detail: { id: chatId, title: t } }),
+					new CustomEvent("galileo:chat-renamed", { detail: { id: chatId, title: t } }),
 				);
 			} catch (err) {
 				console.error("rename failed:", err); // keep the old title
@@ -514,12 +514,12 @@ export function Chat({
 			setTitleDraft(titleText);
 			setRenaming(true);
 		};
-		window.addEventListener("lh:kbd-rename-session", onRename);
-		return () => window.removeEventListener("lh:kbd-rename-session", onRename);
+		window.addEventListener("galileo:kbd-rename-session", onRename);
+		return () => window.removeEventListener("galileo:kbd-rename-session", onRename);
 	}, [titleText, controller]);
 
 	// The OTHER rename surface (wave 6: the sidebar's inline rename): its
-	// commit dispatches the same lh:chat-renamed event this header's rename
+	// commit dispatches the same galileo:chat-renamed event this header's rename
 	// does — if it renamed THIS chat, patch the header title in place (the
 	// event is the single source of truth; the header is one more listener).
 	useEffect(() => {
@@ -527,8 +527,8 @@ export function Chat({
 			const { id, title } = (e as CustomEvent<{ id: string; title: string }>).detail;
 			if (id === chatId) setTitleText((prev) => (title !== prev ? title : prev));
 		};
-		window.addEventListener("lh:chat-renamed", onRenamed);
-		return () => window.removeEventListener("lh:chat-renamed", onRenamed);
+		window.addEventListener("galileo:chat-renamed", onRenamed);
+		return () => window.removeEventListener("galileo:chat-renamed", onRenamed);
 	}, [chatId]);
 
 	// The Esc chain's last link: abort the turn. The background runner
@@ -598,8 +598,8 @@ export function Chat({
 			else if (target === "plan") closePlanRef.current();
 			// setup closes itself; null = nothing to do — both claimed.
 		};
-		window.addEventListener("lh:kbd-abort-turn", onAbort);
-		return () => window.removeEventListener("lh:kbd-abort-turn", onAbort);
+		window.addEventListener("galileo:kbd-abort-turn", onAbort);
+		return () => window.removeEventListener("galileo:kbd-abort-turn", onAbort);
 	}, [controller, canStartModelWork]);
 	const confirmAbort = useCallback(
 		(mode: AbortMode) => {
@@ -1526,7 +1526,7 @@ export function Chat({
 	const [figureFocus, setFigureFocus] = useState<{ svg: string; inverted: boolean } | { image: SessionImage } | null>(null);
 
 	// Overlay mirrors for the layered-Esc gate (owner 2026-10-04): the
-	// lh:kbd-abort-turn handler reads these at EVENT time — declared here
+	// galileo:kbd-abort-turn handler reads these at EVENT time — declared here
 	// beside their states, consumed below wherever the states live.
 	const mermaidFocusRef = useRef(mermaidFocus);
 	mermaidFocusRef.current = mermaidFocus;
@@ -1963,7 +1963,7 @@ export function Chat({
 	}, [controller, openStructure]);
 	const [structureFilters, setStructureFilters] = useSessionStructureFilters(chatId);
 	const structureOpen = structurePanel.root !== null;
-	const overviewId = useCallback((source: LhViewMessage | LhViewPart) => structureOpen ? transcriptIds.entry(source, "overview") : undefined, [structureOpen, transcriptIds]);
+	const overviewId = useCallback((source: GalileoViewMessage | GalileoViewPart) => structureOpen ? transcriptIds.entry(source, "overview") : undefined, [structureOpen, transcriptIds]);
 	const followStructure = useCallback((destination: OverviewDestination) => {
 		const context = scrollContextRef.current;
 		const transcript = context?.scrollRef.current;
@@ -1978,13 +1978,13 @@ export function Chat({
 		actions.sort((a, b) => a.registration.key < b.registration.key ? -1 : a.registration.key > b.registration.key ? 1 : 0);
 		return actions.length ? { manager: pluginManager, surfaceTarget, sessionId: chatId, actions } : undefined;
 	}, [pluginManager, surfaceTarget, chatId, pluginSnapshot.plugins]);
-	const describeEntry = (source: LhViewMessage | LhViewPart, kind: PluginTranscriptEntry["kind"], facet: string,
+	const describeEntry = (source: GalileoViewMessage | GalileoViewPart, kind: PluginTranscriptEntry["kind"], facet: string,
 		streaming = false, author?: PluginTranscriptEntry["author"]): TranscriptEntryDescriptor | undefined => {
 		const id = transcriptPluginActions && transcriptIds.entry(source, facet);
 		return id ? { id, kind, streaming, author } : undefined;
 	};
 
-	const renderAssistantPart = (part: LhViewPart, key: TranscriptEntry["key"]): TranscriptEntry[] => {
+	const renderAssistantPart = (part: GalileoViewPart, key: TranscriptEntry["key"]): TranscriptEntry[] => {
 		const streaming = part.state === "input-streaming" || (part.id !== undefined && part.id === activeMarkdownPartId);
 		const entry = (node: ReactNode, kind: TranscriptEntryKind, actionKind?: PluginTranscriptEntry["kind"], before?: TranscriptEntry | null): TranscriptEntry[] => {
 			const item = { key, kind, node, rail: actionKind !== undefined, descriptor: actionKind
@@ -2021,7 +2021,7 @@ export function Chat({
 				const jumpId = sourceTextJumpId(part, sourceTextParts);
 				const blank = !part.text?.trim();
 				return entry(
-					<div id={jumpId ? messageAnchorId(jumpId) : undefined} data-source-message-id={sourceId ?? undefined} className="lh-source-passage" data-transcript-anchor={blank ? "" : undefined}
+					<div id={jumpId ? messageAnchorId(jumpId) : undefined} data-source-message-id={sourceId ?? undefined} className="galileo-source-passage" data-transcript-anchor={blank ? "" : undefined}
 						data-transcript-entry-text={blank ? undefined : ""}>
 						{!blank && <MessageResponse streaming={streaming}>{part.text}</MessageResponse>}
 					</div>, blank ? "anchor" : "prose", blank ? undefined : "message",
@@ -2058,13 +2058,13 @@ export function Chat({
 		}
 	};
 
-	const renderAssistantEntries = (m: LhViewMessage, teach: number | null, liveTail: boolean, groupKey: string): TranscriptEntry[] => {
+	const renderAssistantEntries = (m: GalileoViewMessage, teach: number | null, liveTail: boolean, groupKey: string): TranscriptEntry[] => {
 		const side = sideEntries.get(m.id);
 		const entries: TranscriptEntry[] = [];
-		const teachingCut = (source: LhViewMessage | LhViewPart): TranscriptEntry => ({ key: "teach", kind: "cut", node: <PhaseDivider phase="teach" />,
+		const teachingCut = (source: GalileoViewMessage | GalileoViewPart): TranscriptEntry => ({ key: "teach", kind: "cut", node: <PhaseDivider phase="teach" />,
 			rail: true, descriptor: describeEntry(source, "notice", "teaching") });
 		if (teach === -1) entries.push(teachingCut(m));
-		let thoughts: { key: TranscriptEntry["key"]; stepKey?: TranscriptEntry["key"]; text: string; streaming: boolean; part: LhViewPart }[] = [];
+		let thoughts: { key: TranscriptEntry["key"]; stepKey?: TranscriptEntry["key"]; text: string; streaming: boolean; part: GalileoViewPart }[] = [];
 		let anchors: TranscriptEntry[] = [];
 		let sourceId: string | undefined;
 		let sourceStepKey: TranscriptEntry["key"] | undefined;
@@ -2147,7 +2147,7 @@ export function Chat({
 		return entries;
 	};
 
-	const renderTranscriptMessage = (m: LhViewMessage, index?: number): TranscriptGroup => {
+	const renderTranscriptMessage = (m: GalileoViewMessage, index?: number): TranscriptGroup => {
 		const mi = index ?? -1;
 		const key = transcriptIds.group(m, mi);
 		const older = mi < newestTurnFrom ? "" : undefined;
@@ -2157,9 +2157,9 @@ export function Chat({
 			const teach = transcriptTeachingCut(m, mi, phases);
 			return {
 				key, actionRail: m.role === "assistant", entries: renderAssistantEntries(m, teach, status === "streaming" && mi === messages.length - 1, key),
-				wrap: (nodes, visible) => <Message from="assistant" className="lh-transcript-flow lh-transcript-assistant" data-transcript-row={visible ? "" : undefined}
+				wrap: (nodes, visible) => <Message from="assistant" className="galileo-transcript-flow galileo-transcript-assistant" data-transcript-row={visible ? "" : undefined}
 					data-older-transcript-row={visible ? older : undefined} data-transcript-anchor={visible ? undefined : ""}>
-					<MessageContent className={`lh-transcript-flow w-full${visible ? "" : " overflow-visible"}`} data-transcript-anchor={visible ? undefined : ""}>{nodes}</MessageContent>
+					<MessageContent className={`galileo-transcript-flow w-full${visible ? "" : " overflow-visible"}`} data-transcript-anchor={visible ? undefined : ""}>{nodes}</MessageContent>
 				</Message>,
 			};
 		}
@@ -2189,7 +2189,7 @@ export function Chat({
 						node = <CompactionCutDivider data={part.data as CompactionDividerData} />; flowKind = "cut"; actionKind = "notice"; break;
 					case "data-selected-plugin-problem-submission": {
 						const source = transcriptViewSource(part);
-						const occurrence = source?.message.lhPracticeAttempt;
+						const occurrence = source?.message.galileoPracticeAttempt;
 						const attempt = source && selectedPracticeHistory?.admittedAttempts.get(source.messageIndex);
 						const exact = attempt && occurrence && attempt.messageId === source?.message.id && samePluginQuestionOccurrence(attempt.pose.occurrence, occurrence) ? attempt : undefined;
 						node = <PluginProblemSubmitted data={exact?.data} snapshot={exact?.pose.snapshot ?? null} chatId={chatId} />;
@@ -2215,7 +2215,7 @@ export function Chat({
 		const learner = single("learner", <div data-testid="user-message" data-learner-passage="" data-transcript-row="" data-older-transcript-row={older}
 			className={cn(transcriptLearnerSurfaceClass, "w-full py-1 pl-[14px] pr-4 font-ui text-xs")}>
 			<div className="font-medium uppercase tracking-wide text-muted-foreground">You</div>
-			<div className="lh-prose whitespace-pre-wrap text-foreground" data-transcript-entry-text="">
+			<div className="galileo-prose whitespace-pre-wrap text-foreground" data-transcript-entry-text="">
 				<PathText text={learnerText} />
 			</div>
 			<SubmittedImages images={learnerImages.map(part => ({ type: "image" as const, data: part.data as string, mimeType: part.mimeType as string }))} />
@@ -2266,7 +2266,7 @@ export function Chat({
 		    the transcript reserves its height. data-session-surface scopes the
 		    session's reading rules (keep inline code/math whole when they fit, globals.css). */}
 		<div ref={pageFrameRef} data-page-frame="" data-session-surface="" className="flex h-dvh min-w-0">
-			<div data-lh-panel="main" className="relative flex min-w-0 flex-1 flex-col">
+			<div data-galileo-panel="main" className="relative flex min-w-0 flex-1 flex-col">
 				{/* The top bar is its own block (owner, top-fade round 4): in flow
 				    above the scroller on the plain page background — no gradient. Its
 				    bottom outline (border-b border-border) matches the one that
@@ -2314,7 +2314,7 @@ export function Chat({
 								data-plugin-chrome-title
 								aria-label="Session title"
 								title="Rename this session"
-								className="lh-no-drag min-w-[8ch] max-w-[70%] shrink-0 bg-transparent font-title text-3xl tracking-tight caret-current outline-none [field-sizing:content]"
+								className="galileo-no-drag min-w-[8ch] max-w-[70%] shrink-0 bg-transparent font-title text-3xl tracking-tight caret-current outline-none [field-sizing:content]"
 							/>
 							{/* flex-1 spacer during rename too, so the chips stay at
 							    the right edge; clicks here commit via the header
@@ -2336,7 +2336,7 @@ export function Chat({
 								setRenaming(true);
 							}}
 							data-plugin-chrome-title
-							className="lh-no-drag -mx-1.5 min-w-4 shrink cursor-text truncate rounded-md px-1.5 text-left font-title text-3xl tracking-tight transition-colors hover:bg-accent"
+							className="galileo-no-drag -mx-1.5 min-w-4 shrink cursor-text truncate rounded-md px-1.5 text-left font-title text-3xl tracking-tight transition-colors hover:bg-accent"
 						>
 							{titleText}
 							</button>
@@ -2359,7 +2359,7 @@ export function Chat({
 									if (planOpen) closePlan(); else openPlan();
 								}}
 								className={cn(
-									"lh-no-drag flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium uppercase tracking-wide transition-colors",
+									"galileo-no-drag flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium uppercase tracking-wide transition-colors",
 									planOpen
 										? "border-border bg-accent text-foreground"
 										: "border-border/80 text-muted-foreground hover:border-border hover:text-foreground",
@@ -2374,7 +2374,7 @@ export function Chat({
 						<Hint label="Open session structure" side="bottom">
 							<button ref={structureButtonRef} type="button" data-testid="session-structure-chip" aria-label="Session structure" aria-expanded={structurePanel.shown}
 								disabled={!surfaceTarget} onClick={event => structurePanel.open(event.currentTarget)}
-								className={cn("lh-no-drag flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium uppercase tracking-wide transition-colors disabled:cursor-default",
+								className={cn("galileo-no-drag flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium uppercase tracking-wide transition-colors disabled:cursor-default",
 									structurePanel.shown ? "border-border bg-accent text-foreground" : "border-border/80 text-muted-foreground hover:border-border hover:text-foreground")}>
 								<ListTreeIcon className="size-3.5 text-primary" aria-hidden />
 								Structure
@@ -2392,12 +2392,12 @@ export function Chat({
 				</TopBar>
 
 				<SessionFind scopeRef={sessionFindScopeRef} scrollContextRef={scrollContextRef} />
-				<div ref={sessionFindScopeRef} data-page-main-body="" className="lh-chat-session-layout relative flex min-h-0 flex-1">
+				<div ref={sessionFindScopeRef} data-page-main-body="" className="galileo-chat-session-layout relative flex min-h-0 flex-1">
 				<Conversation className="h-full min-w-0 flex-1" initial="instant" contextRef={scrollContextRef}>
 					<SessionMessageNavigation />
 					<TranscriptElementReporter onElement={setTranscriptElement} />
 					<ConversationContent scrollClassName="relative" className="min-h-full gap-0 p-0" style={dockExitFloor ? { minHeight: `max(100%, ${dockExitFloor}px)` } : undefined}>
-						<div ref={transcriptColumnRef} data-session-find-root="" className={`${COLUMN} lh-transcript-flow flex ${dockExitFloor ? "flex-none" : "flex-1"} flex-col pt-4`}>
+						<div ref={transcriptColumnRef} data-session-find-root="" className={`${COLUMN} galileo-transcript-flow flex ${dockExitFloor ? "flex-none" : "flex-1"} flex-col pt-4`}>
 							{renderTranscriptFlow([...transcriptRows.map(({ message, index }) => renderTranscriptMessage(message, index)), { key: "session-tail:", entries: transcriptTail }], transcriptPluginActions)}
 						</div>
 
@@ -3149,12 +3149,12 @@ export function DockOverlay({
 	const reportScrollbarInset = useCallback((inset: number) => {
 		setSbInset(inset);
 		const scroller = scrollRef.current;
-		const column = scroller?.querySelector<HTMLElement>(".lh-transcript-column");
+		const column = scroller?.querySelector<HTMLElement>(".galileo-transcript-column");
 		if (!scroller || !column) return;
 		// If a cap leaves space outside the column, center in its padding
 		// alone. Otherwise include the native allowance in the right margin.
 		const margin = column.offsetWidth >= scroller.clientWidth ? inset : 0;
-		column.style.setProperty("--lh-transcript-native-margin", `${margin}px`);
+		column.style.setProperty("--galileo-transcript-native-margin", `${margin}px`);
 		column.toggleAttribute("data-native-margin", margin > 0);
 	}, [scrollRef]);
 	const stateKey = dockStateKey(mode, ownsDock, expanded);
@@ -3334,7 +3334,7 @@ export function DockOverlay({
 	});
 
 	return (
-		<div className="lh-chat-dock-overlay pointer-events-none absolute bottom-0" style={{ "--lh-dock-scrollbar-inset": `${sbInset}px` } as CSSProperties}>
+		<div className="galileo-chat-dock-overlay pointer-events-none absolute bottom-0" style={{ "--galileo-dock-scrollbar-inset": `${sbInset}px` } as CSSProperties}>
 			<div className="h-24 bg-gradient-to-t from-background via-background/85 to-transparent" />
 			<div ref={blockRef} className="relative bg-background pb-5">
 				<div ref={dockRef} data-dock-width={adaptedW ?? undefined} className={DOCK} style={adaptedW ? { maxWidth: adaptedW } : undefined}>

@@ -20,7 +20,7 @@ import { exportThemeFile, type AppearanceSettings, type Theme } from "@/src/core
 
 /** The selected card's frame: a 2px gap in the dialog surface, then a 1px
  *  ring in the theme accent (the check by the name does the rest). */
-const SELECTED_FRAME = "shadow-[0_0_0_2px_var(--card),0_0_0_3px_var(--lh-accent)]";
+const SELECTED_FRAME = "shadow-[0_0_0_2px_var(--card),0_0_0_3px_var(--galileo-accent)]";
 
 function Dot({ color, edge }: { color: string; edge?: string }) {
 	return (
@@ -127,7 +127,7 @@ export function ThemeCards({
 		<div data-testid="row-theme" className="flex flex-col gap-3 py-1">
 			<div className="flex items-end justify-between gap-4">
 				<span className="min-w-0">
-					<span className="block font-prose text-(length:--lh-prose-size)">Theme</span>
+					<span className="block font-prose text-(length:--galileo-prose-size)">Theme</span>
 					<span data-testid="theme-hint" className="block text-xs text-muted-foreground/70">
 						{active.name} · {active.mode} · sets every color below
 					</span>

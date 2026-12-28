@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { getDb } from "../store/db.ts";
 
-export const SESSION_COOKIE = "lh_session";
+export const SESSION_COOKIE = "galileo_session";
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 export const REMEMBER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const THROTTLE_WINDOW_MS = 15 * 60 * 1000;
@@ -202,7 +202,7 @@ export function parseSessionCookie(header: string | null): string | undefined {
 
 export function requestIsSecure(req: { socket?: unknown; headers: Record<string, unknown> }): boolean {
 	if ((req.socket as { encrypted?: boolean } | undefined)?.encrypted) return true;
-	if (process.env.LH_SECURE_COOKIE === "1") return true;
+	if (process.env.GALILEO_SECURE_COOKIE === "1") return true;
 	return req.headers["x-forwarded-proto"] === "https";
 }
 

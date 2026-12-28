@@ -13,13 +13,13 @@ import {
 	type ChipHost, type PathEditSnapshot, type TextSelection,
 } from "./path-input-dom";
 
-export const INSERT_FILE_PATHS_EVENT = "lh:insert-file-paths";
+export const INSERT_FILE_PATHS_EVENT = "galileo:insert-file-paths";
 /** detail: { link, onInserted?(range) } — insert a citation link at the saved caret. */
-export const INSERT_CITATION_EVENT = "lh:insert-citation";
+export const INSERT_CITATION_EVENT = "galileo:insert-citation";
 /** detail: { start, end, previous, source, spaceBefore?, spaceAfter? } —
  *  replace a citation link (new comment), or remove it when source is null
  *  (with the spaces its insertion added, for a cancelled fresh cite). */
-export const UPDATE_CITATION_EVENT = "lh:update-citation";
+export const UPDATE_CITATION_EVENT = "galileo:update-citation";
 export type CitationInsertedRange = { start: number; end: number; spaceBefore: boolean; spaceAfter: boolean };
 export type InsertCitationDetail = { link: string; onInserted?: (range: CitationInsertedRange) => void };
 export type UpdateCitationDetail = { start: number; end: number; previous: string; source: string | null; spaceBefore?: boolean; spaceAfter?: boolean };

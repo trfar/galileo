@@ -5,7 +5,7 @@ import type { ImageContent } from "@earendil-works/pi-ai";
 import { useSessionMermaid } from "./session-overlay";
 
 // Use session prose metrics, not the compact labels surrounding thinking/images.
-const previewSize = "calc(var(--lh-prose-size) * var(--lh-prose-leading) * 5)";
+const previewSize = "calc(var(--galileo-prose-size) * var(--galileo-prose-leading) * 5)";
 
 /** Explicit native image data only. Paths are never interpreted here. */
 export function SubmittedImages({ images, labels }: { images?: readonly Readonly<ImageContent>[]; labels?: readonly string[] }) {

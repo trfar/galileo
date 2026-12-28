@@ -1,11 +1,11 @@
-import { pendingPluginQuestionOf, pluginQuestionCallsOf, samePluginQuestionOccurrence, type PluginQuestionOccurrence, type LhMessage } from "@/src/core";
+import { pendingPluginQuestionOf, pluginQuestionCallsOf, samePluginQuestionOccurrence, type PluginQuestionOccurrence, type GalileoMessage } from "@/src/core";
 
 /** Private confirmation identity, captured when the existing dialog opens. */
 export interface PluginQuestionDismissalTarget {
 	readonly occurrence: PluginQuestionOccurrence;
 	readonly questionId?: string;
 }
-export function capturePluginQuestionDismissal(messages: readonly LhMessage[]): PluginQuestionDismissalTarget | null {
+export function capturePluginQuestionDismissal(messages: readonly GalileoMessage[]): PluginQuestionDismissalTarget | null {
 	const pending = pendingPluginQuestionOf(messages);
 	const unreadable = pending ? undefined : pluginQuestionCallsOf(messages).find(call => call.status === "unreadable");
 	const occurrence = pending?.occurrence ?? unreadable?.occurrence;
@@ -19,7 +19,7 @@ export function capturePluginQuestionDismissal(messages: readonly LhMessage[]): 
  * silent route parks+stops its server owner; its late refusal must not repaint
  * an error. No new abort request, answer, draft mutation or teacher wake. */
 export function confirmPluginQuestionDismissal(target: PluginQuestionDismissalTarget, current: {
-	canonicalMessages: readonly LhMessage[];
+	canonicalMessages: readonly GalileoMessage[];
 	reconciliation: "ready" | "syncing" | "failed";
 	stop(): void;
 	dismissPluginQuestion(occurrence: PluginQuestionOccurrence, questionId?: string): Promise<void>;

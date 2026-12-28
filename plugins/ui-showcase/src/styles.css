@@ -58,8 +58,8 @@
 .ui-showcase-note {
   margin: 0;
   font-family: var(--font-prose);
-  font-size: var(--lh-prose-size);
-  line-height: var(--lh-prose-leading);
+  font-size: var(--galileo-prose-size);
+  line-height: var(--galileo-prose-leading);
   color: var(--muted-foreground);
   max-width: 78ch;
 }

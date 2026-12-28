@@ -1,4 +1,4 @@
-import type { LhMessage, PluginSubmission, PluginSubmissionContext, PluginSubmissionInterceptor, PluginSubmissionTarget } from "../src/core/index.ts";
+import type { GalileoMessage, PluginSubmission, PluginSubmissionContext, PluginSubmissionInterceptor, PluginSubmissionTarget } from "../src/core/index.ts";
 import { copyPluginSubmissionHistory, copyPluginSubmissionTarget, preparePluginSubmission } from "../src/core/index.ts";
 
 /** Captured registration identity, not just an interceptor ID. */
@@ -77,7 +77,7 @@ export class SubmissionAttempt {
 		const result = await abortable(callback(), this.signal);
 		this.check(); return result;
 	}
-	async prepare(input: PluginSubmission, messages: readonly LhMessage[]): Promise<PluginSubmission | null> {
+	async prepare(input: PluginSubmission, messages: readonly GalileoMessage[]): Promise<PluginSubmission | null> {
 		this.check();
 		let result = preparePluginSubmission(input, this.target);
 		const history = this.registrations.length ? copyPluginSubmissionHistory(messages) : [];

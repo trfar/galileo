@@ -11,10 +11,10 @@ export const NARRATION_BLOCK_REASON =
 	"This response contains narration but no delivered learner-facing prose. Write the explanation or commentary the learner needs through `send_to_user`, then retry this question. Deliver learner-facing content, not internal reasoning.";
 
 export const BARE_SEND_TO_USER_BLOCK_REASON =
-	"Your `send_to_user` call used the bare tool name, so it was rejected and the learner has not seen that message. Resend it through `send_to_user` (exposed as `mcp__learnharness__send_to_user`), then retry this question.";
+	"Your `send_to_user` call used the bare tool name, so it was rejected and the learner has not seen that message. Resend it through `send_to_user` (exposed as `mcp__galileo__send_to_user`), then retry this question.";
 
 export const INVALID_JSON_SEND_TO_USER_BLOCK_REASON =
-	"Your `send_to_user` call had invalid JSON input, so the learner has not seen that message. Resend it through `send_to_user` (exposed as `mcp__learnharness__send_to_user`) with valid JSON input, then retry this question.";
+	"Your `send_to_user` call had invalid JSON input, so the learner has not seen that message. Resend it through `send_to_user` (exposed as `mcp__galileo__send_to_user`) with valid JSON input, then retry this question.";
 
 export const SEND_TO_USER_DELIVERY_RULE =
 	"## Delivering your prose\n\n" +

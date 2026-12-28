@@ -6,7 +6,7 @@ native `conclude`. An opted-in practice kind can pair its own selected pose and
 conclusion tools without creating a separate workflow.
 This describes the matching source/build. Match the target app using the downloaded skill's
 `bundle.json`; API v1 alone does not identify every available capability. Public types live in
-`src/core/plugin-problems.ts` and the type-only `learnharness-plugin-api` SDK.
+`src/core/plugin-problems.ts` and the type-only `galileo-plugin-api` SDK.
 
 ## Shared lifecycle
 
@@ -30,7 +30,7 @@ This describes the matching source/build. Match the target app using the downloa
   tool name, identifies historical/active plugin problems. No second question ledger is
   needed: unlike teaching-question placeholders, practice acknowledgments already persist.
   A plugin-record pose keeps the original target values and order in its snapshot;
-  resolved ids live only in its exact saved `lhPracticeTarget` annotation. An explicit
+  resolved ids live only in its exact saved `galileoPracticeTarget` annotation. An explicit
   Graph binding instead keeps the ordinary native Graph validation and snapshot input,
   including its usual name normalization. Raw model arguments are unchanged either
   way. Historical display and extraction never re-resolve targets, and a stamp is not
@@ -97,7 +97,7 @@ is not listed does not count in this capture.
 
 ```ts
 import { Type } from "typebox";
-import type { PluginBackendContext } from "learnharness-plugin-api";
+import type { PluginBackendContext } from "galileo-plugin-api";
 
 export function activate(ctx: PluginBackendContext) {
   return ctx.registerProblemType({
@@ -181,7 +181,7 @@ rerun processing; there is no across-crash exactly-once guarantee.
 with explicit `supportedContractVersions`. It returns an unregister function.
 
 ```ts
-import type { PluginProblemRenderer } from "learnharness-plugin-api";
+import type { PluginProblemRenderer } from "galileo-plugin-api";
 
 const renderer: PluginProblemRenderer<{ starter: string }, string> = {
   id: "example",
@@ -259,7 +259,7 @@ not erase history or invent success/correctness badges.
 The host passes a detached, deeply frozen copy of the exact readable saved observations
 for the renderer's plugin/type/version, before `mountSubmitted` if supplied. A badge can
 also accompany the default saved body. Return `PluginBadgeProps`
-(`{ text, color? }`, with `var(--lh-success)`, `var(--lh-warning)`, or `var(--lh-error)` as
+(`{ text, color? }`, with `var(--galileo-success)`, `var(--galileo-warning)`, or `var(--galileo-error)` as
 recommended tones) to put one host-rendered badge after the heading. The host then omits only
 `headerContainer`; processing and rich body/footer presentation are unchanged. Don't paint
 a duplicate badge. No formatter, `undefined`, or a reported formatter error keeps the

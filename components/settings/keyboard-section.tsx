@@ -2,7 +2,7 @@
 /**
  * The Keyboard section (thin settings wave): view / rebind / reset over
  * core/keyboard.ts's registry. The overrides persist in localStorage
- * (lh:keymap, overrides-only, merged over DEFAULT_BINDINGS), and in a device
+ * (galileo:keymap, overrides-only, merged over DEFAULT_BINDINGS), and in a device
  * file on desktop (saved-shortcuts.ts). Rebinding is
  * INSTANT — the dispatcher reads the map per keydown, no reload.
  *

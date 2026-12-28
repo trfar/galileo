@@ -40,7 +40,7 @@ function compareOffers({ listing: a }: CommunityOffer, { listing: b }: Community
 
 export const pluginLinkClass = "underline underline-offset-2 hover:text-foreground";
 const date = (timestamp: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(timestamp));
-const scrollPadding = { paddingRight: "max(0px, calc(1.25rem - var(--lh-scrollbar-width, 0px)))" };
+const scrollPadding = { paddingRight: "max(0px, calc(1.25rem - var(--galileo-scrollbar-width, 0px)))" };
 
 // Classic scrollbars consume layout width; overlay scrollbars consume none.
 // Keep both inside the existing right padding, without narrowing the cards
@@ -54,7 +54,7 @@ function useScrollbarPadding<T extends HTMLElement>() {
 			// Neither catalog scroller has a horizontal border.
 			const width = Math.max(0, element.offsetWidth - element.clientWidth);
 			const value = `${width}px`;
-			if (element.style.getPropertyValue("--lh-scrollbar-width") !== value) element.style.setProperty("--lh-scrollbar-width", value);
+			if (element.style.getPropertyValue("--galileo-scrollbar-width") !== value) element.style.setProperty("--galileo-scrollbar-width", value);
 		};
 		measure();
 		const observer = new ResizeObserver(measure);
@@ -226,6 +226,6 @@ function PluginReadme({ id, sha256 }: { id: string; sha256: string }) {
 			const path = communityReadmeImagePath(snapshot.repository, source, value);
 			if (path && snapshot.images?.includes(path)) return `/api/plugin-catalog/${encodeURIComponent(id)}/image?${new URLSearchParams({ sha256, repository: snapshot.repository, commit: source.commit, readmePath: source.path, path })}`;
 		}} />
-		<p className="text-xs text-muted-foreground"><a className={pluginLinkClass} href={baseHref} target="_blank" rel="noreferrer">README source</a>{!pinnedGithub && <> · <a className={pluginLinkClass} href="https://learnharness.ai/community-plugins/README-LICENSES.txt" target="_blank" rel="noreferrer">README licenses</a></>}</p>
+		<p className="text-xs text-muted-foreground"><a className={pluginLinkClass} href={baseHref} target="_blank" rel="noreferrer">README source</a>{!pinnedGithub && <> · <a className={pluginLinkClass} href="https://galileo.ai/community-plugins/README-LICENSES.txt" target="_blank" rel="noreferrer">README licenses</a></>}</p>
 	</div>;
 }

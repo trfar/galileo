@@ -1,13 +1,13 @@
 "use client";
 
-import type { LhViewPart } from "@/src/core";
+import type { GalileoViewPart } from "@/src/core";
 import { readPluginQuestionAnswer, readPluginQuestionCancellation } from "@/src/core";
 import { usePlugins } from "./plugins";
 import { SubmittedImages } from "./submitted-images";
 import { PluginQuestionAnswered, questionRendererMatches } from "./plugin-question-slots";
 import { DismissedQuestionCard } from "./dismissed-question-card";
 
-export function pluginQuestionTranscript(part: LhViewPart, shownInDock: boolean) {
+export function pluginQuestionTranscript(part: GalileoViewPart, shownInDock: boolean) {
 	const annotation = part.pluginQuestion;
 	if (!annotation) return { kind: "hidden" as const };
 	const details = part.result?.details ?? part.output;
@@ -32,7 +32,7 @@ export function pluginQuestionTranscript(part: LhViewPart, shownInDock: boolean)
 /** Visibility boundary precedes all generic tool/input/error rendering.
  *  `shownInDock`: this part is the pending question the dock is showing.
  *  The dock then carries it, so the transcript shows nothing for it. */
-export function PluginQuestionPart({ part, chatId, shownInDock = false }: { part: LhViewPart; chatId: string; shownInDock?: boolean }) {
+export function PluginQuestionPart({ part, chatId, shownInDock = false }: { part: GalileoViewPart; chatId: string; shownInDock?: boolean }) {
 	const { snapshot: plugins } = usePlugins();
 	const presentation = pluginQuestionTranscript(part, shownInDock);
 	if (presentation.kind === "hidden") return null;

@@ -233,7 +233,7 @@ export function createInteractionLayers() {
 		const own = ownerOf(element);
 		const below = own ? layers.indexOf(own) : -1;
 		const panel = closestPanel(element);
-		const sidebar = closestThroughShadow(element, '[data-lh-panel="sidebar"]');
+		const sidebar = closestThroughShadow(element, '[data-galileo-panel="sidebar"]');
 		for (let index = layers.length - 1; index > below; index--) {
 			const layer = layers[index]!;
 			const root = layer.rootRef.current;

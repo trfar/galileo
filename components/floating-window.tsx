@@ -14,14 +14,14 @@ function windowControlsOverlay(win: Window) {
 export function floatingViewport(win: Window, avoidWindowControls: boolean): FloatingViewport {
 	const viewport: FloatingViewport = { width: win.innerWidth, height: win.innerHeight };
 	const root = win.document.documentElement;
-	if (root.classList.contains("lh-electron") && root.dataset.lhPlatform === "darwin") {
+	if (root.classList.contains("galileo-electron") && root.dataset.galileoPlatform === "darwin") {
 		const css = win.getComputedStyle(root);
-		const zoom = Number.parseFloat(css.getPropertyValue("--lh-zoom")) || 1;
-		const width = Number.parseFloat(css.getPropertyValue("--lh-traffic-lights-width")) / zoom;
-		const height = Number.parseFloat(css.getPropertyValue("--lh-traffic-lights-height")) / zoom;
+		const zoom = Number.parseFloat(css.getPropertyValue("--galileo-zoom")) || 1;
+		const width = Number.parseFloat(css.getPropertyValue("--galileo-traffic-lights-width")) / zoom;
+		const height = Number.parseFloat(css.getPropertyValue("--galileo-traffic-lights-height")) / zoom;
 		if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) viewport.trafficLights = { width, height };
 	}
-	if (avoidWindowControls && root.classList.contains("lh-electron")) {
+	if (avoidWindowControls && root.classList.contains("galileo-electron")) {
 		const overlay = windowControlsOverlay(win);
 		const area = overlay?.visible ? overlay.getTitlebarAreaRect() : undefined;
 		if (area && area.height > 0 && area.right < viewport.width) viewport.windowControls = { width: viewport.width - area.right, height: area.bottom };
@@ -96,7 +96,7 @@ export function FloatingWindow({ boxRef, title, place, observeAnchor, onPlaced, 
 		const observer = followAnchor ? new MutationObserver(rePlace) : undefined;
 		observer?.observe(box, { childList: true, subtree: true, characterData: true });
 		const chromeObserver = new MutationObserver(rePlace);
-		chromeObserver.observe(box.ownerDocument.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-lh-platform"] });
+		chromeObserver.observe(box.ownerDocument.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-galileo-platform"] });
 		const { area, dock } = (followAnchor && observeAnchor?.(box)) || {};
 		const layoutObserver = followAnchor && typeof ResizeObserver !== "undefined" ? new ResizeObserver(rePlace) : undefined;
 		if (area && area !== box) layoutObserver?.observe(area);
@@ -155,8 +155,8 @@ export function FloatingWindow({ boxRef, title, place, observeAnchor, onPlaced, 
 	};
 	const style: React.CSSProperties = frame ? { left: frame.x, top: frame.y, width: frame.width, height: frame.height }
 		: placement ? { ...placement.style, maxHeight: placement.maxHeight } : { left: 0, top: 0, visibility: "hidden" };
-	return <div ref={boxRef} role={docked ? "region" : "dialog"} aria-label={title} data-testid={testId} tabIndex={-1} data-lh-floating-window={docked ? undefined : ""}
-		style={docked ? undefined : { position: "fixed", zIndex, ...style }} className={cn("lh-no-drag flex min-h-0 flex-col overflow-hidden outline-none",
+	return <div ref={boxRef} role={docked ? "region" : "dialog"} aria-label={title} data-testid={testId} tabIndex={-1} data-galileo-floating-window={docked ? undefined : ""}
+		style={docked ? undefined : { position: "fixed", zIndex, ...style }} className={cn("galileo-no-drag flex min-h-0 flex-col overflow-hidden outline-none",
 			docked ? "relative flex-1" : "rounded-xl border bg-background/50 p-3 text-sm shadow-xl backdrop-blur-[18px]", className)}>
 		{children(start)}
 		{!docked && RESIZE_HANDLES.map(({ edge, className }) => <div key={edge} aria-hidden="true" data-floating-resize={edge}

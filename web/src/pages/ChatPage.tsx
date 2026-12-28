@@ -8,7 +8,7 @@ import {
 	slotsConfigured,
 	type DispatchJobStatus,
 	type JobRecord,
-	type LhMessage,
+	type GalileoMessage,
 	type PluginSessionShape,
 	type UserSettings,
 } from "@/src/core";
@@ -30,7 +30,7 @@ interface ChatApiResponse {
 	version?: number;
 	sessionKindBinding?: unknown;
 	settings?: { model?: { provider: string; id: string }; thinkingLevel?: import("@earendil-works/pi-agent-core").ThinkingLevel };
-	messages: LhMessage[];
+	messages: GalileoMessage[];
 	turnInFlight?: boolean;
 	turnError?: string | null;
 	compacting?: boolean;

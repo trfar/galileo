@@ -1,4 +1,4 @@
-import type { PluginFrontendContext } from "learnharness-plugin-api";
+import type { PluginFrontendContext } from "galileo-plugin-api";
 import { element } from "./dom.ts";
 
 function calculate(text: string): string {

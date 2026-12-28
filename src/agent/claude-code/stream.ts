@@ -25,7 +25,7 @@ import type { AnthropicEffort } from "@earendil-works/pi-ai/api/anthropic-messag
 import { parseStreamingJson, parseToolCallArguments } from "@earendil-works/pi-ai/utils/json-parse";
 
 import { externalCliEnv } from "../../core/auth-env.ts";
-import { SEND_TO_USER_TOOL, type LhMessage } from "../../core/native-messages.ts";
+import { SEND_TO_USER_TOOL, type GalileoMessage } from "../../core/native-messages.ts";
 import { offerWorkerContinuation } from "../worker-request-admission.ts";
 import { savedWorkAvailable } from "../saved-work-consumption.ts";
 import { ClaudeLaunchError, createClaudeLauncher } from "./launch.ts";
@@ -177,7 +177,7 @@ function diagnosticIdentifier(value: string | undefined): string {
 }
 
 class ClaudeTurn {
-	private readonly output: AssistantMessage & Pick<LhMessage, "cliContextWindow">;
+	private readonly output: AssistantMessage & Pick<GalileoMessage, "cliContextWindow">;
 	private readonly contentIndexes = new Map<number, number>();
 	private readonly partialJson = new Map<number, string>();
 	private readonly toolBlocks = new Map<number, ToolCall>();
@@ -815,7 +815,7 @@ function continueLiveProcess(turn: ClaudeTurn, owner: symbol, configuration: unk
 
 function toClaudeEnv(): NodeJS.ProcessEnv {
 	// Preserve native CLI auth/routing, including launch-environment credentials.
-	// Claude Code chooses the account and billing method, not LearnHarness.
+	// Claude Code chooses the account and billing method, not Galileo.
 	// Loading user settings also loads ~/.claude/CLAUDE.md and memory files;
 	// the tutor's system prompt must not inherit them.
 	return {

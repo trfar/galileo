@@ -12,8 +12,8 @@ import puppeteer from 'puppeteer-core';
 const plugin = fileURLToPath(new URL('../', import.meta.url)), repo = path.resolve(plugin, '../..');
 const require = createRequire(import.meta.url);
 const { openStore } = require('../src/store.cjs'), { createSchedule } = require('../src/scheduler.cjs');
-assert.ok(process.env.LH_STANDALONE && process.env.LH_APPROVED_HOST_DIGEST, 'Supply an approved frozen host via LH_STANDALONE and LH_APPROVED_HOST_DIGEST. This test never builds the host.');
-const source = fs.realpathSync(process.env.LH_STANDALONE), built = path.join(plugin, 'dist');
+assert.ok(process.env.GALILEO_STANDALONE && process.env.GALILEO_APPROVED_HOST_DIGEST, 'Supply an approved frozen host via GALILEO_STANDALONE and GALILEO_APPROVED_HOST_DIGEST. This test never builds the host.');
+const source = fs.realpathSync(process.env.GALILEO_STANDALONE), built = path.join(plugin, 'dist');
 function digest(root) {
   const hash = crypto.createHash('sha256');
   function visit(dir) { for (const name of fs.readdirSync(dir).sort()) {
@@ -28,12 +28,12 @@ function verifyLinks(root, dir = root) { for (const name of fs.readdirSync(dir))
   else if (stat.isDirectory()) verifyLinks(root, file);
 } }
 const sourceDigest = digest(source), builtDigest = digest(built);
-assert.equal(sourceDigest, process.env.LH_APPROVED_HOST_DIGEST);
+assert.equal(sourceDigest, process.env.GALILEO_APPROVED_HOST_DIGEST);
 assert.equal(JSON.parse(fs.readFileSync(path.join(built, 'manifest.json'))).id, 'flashcards');
-const scratch = fs.realpathSync(fs.mkdtempSync('/tmp/lh-flashcards-tree-native-'));
+const scratch = fs.realpathSync(fs.mkdtempSync('/tmp/galileo-flashcards-tree-native-'));
 console.log('Evidence:', scratch);
 const home = path.join(scratch, 'home'), data = path.join(home, 'data'), standalone = path.join(scratch, 'standalone'), installed = path.join(data, 'plugins/flashcards');
-const env = { PATH: '/usr/bin:/bin:/usr/sbin:/sbin', LANG: 'en_US.UTF-8', HOME: home, USERPROFILE: home, TMPDIR: scratch, TMP: scratch, TEMP: scratch, APPDATA: path.join(home, 'config'), LOCALAPPDATA: path.join(home, 'local'), XDG_CONFIG_HOME: path.join(home, 'config'), XDG_CACHE_HOME: path.join(home, 'cache'), LH_DATA_DIR: data, LH_AUTH_FILE: path.join(home, 'auth.json'), LH_IGNORE_ENV_KEYS: '1', NODE_ENV: 'production' };
+const env = { PATH: '/usr/bin:/bin:/usr/sbin:/sbin', LANG: 'en_US.UTF-8', HOME: home, USERPROFILE: home, TMPDIR: scratch, TMP: scratch, TEMP: scratch, APPDATA: path.join(home, 'config'), LOCALAPPDATA: path.join(home, 'local'), XDG_CONFIG_HOME: path.join(home, 'config'), XDG_CACHE_HOME: path.join(home, 'cache'), GALILEO_DATA_DIR: data, GALILEO_AUTH_FILE: path.join(home, 'auth.json'), GALILEO_IGNORE_ENV_KEYS: '1', NODE_ENV: 'production' };
 const evidence = { source, sourceDigest, builtDigest, assertions: [], errors: [], failedRequests: [], blockedRequests: [], providerRequests: [], microphoneRequests: [], calls: [], screenshots: [] };
 let child, browser, page, stage = 'prepare', injectRenameFailure = false;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -47,7 +47,7 @@ try {
   fs.cpSync(source, standalone, { recursive: true, verbatimSymlinks: true }); verifyLinks(standalone);
   fs.mkdirSync(installed, { recursive: true }); fs.cpSync(built, path.join(installed, 'dist'), { recursive: true, dereference: true });
   assert.equal(digest(path.join(installed, 'dist')), builtDigest);
-  fs.writeFileSync(env.LH_AUTH_FILE, '{}\n');
+  fs.writeFileSync(env.GALILEO_AUTH_FILE, '{}\n');
   const graph = path.join(data, 'graph'); fs.mkdirSync(graph);
   const createdAt = '2026-11-01T00:00:00.000Z', provenance = [{ chatId: 'src_fixture', messageId: '' }];
   const nodes = ['n_fixture_a', 'n_fixture_b'].map((id, i) => ({ id, name: `Proposition ${i + 1}`, statement: `Synthetic proposition ${i + 1}.`, aliases: [], createdAt, provenance }));
@@ -65,7 +65,7 @@ try {
   });
   const portProbe = http.createServer(), port = await listen(portProbe); await new Promise(resolve => portProbe.close(resolve));
   const base = `http://127.0.0.1:${port}`;
-  const runtime = process.env.LH_NODE_RUNTIME || path.join(repo, 'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron');
+  const runtime = process.env.GALILEO_NODE_RUNTIME || path.join(repo, 'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron');
   const guard = path.join(scratch, 'imports.mjs');
   fs.writeFileSync(guard, `import {registerHooks} from 'node:module';import {realpathSync} from 'node:fs';import {fileURLToPath} from 'node:url';import path from 'node:path';const roots=${JSON.stringify([standalone, path.join(data, 'plugins')])};registerHooks({resolve(s,c,n){const r=n(s,c);if(r.url.startsWith('file:')){const f=realpathSync(fileURLToPath(r.url));if(!roots.some(root=>f===root||f.startsWith(root+path.sep)))throw Error('Import escaped disposable payload: '+f)}return r}});`);
   const log = fs.openSync(path.join(scratch, 'server.log'), 'w');

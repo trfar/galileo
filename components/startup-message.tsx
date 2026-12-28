@@ -25,7 +25,7 @@ export function StartupMessage() {
 	const [open, setOpen] = useState<{ message: StartupMessageOffer["message"]; lease: OpeningLease } | null>(null);
 
 	useLayoutEffect(() => {
-		const bridge = window.lh;
+		const bridge = window.galileo;
 		if (!bridge?.takeStartupMessage || !bridge.dismissStartupMessage) return;
 		const foregroundBusy = () => controller.getSnapshot().some(layer => layer.kind === "modal" || layer.kind === "popup");
 		let busy = foregroundBusy();
@@ -74,7 +74,7 @@ export function StartupMessage() {
 		closing.current = true;
 		// Let the local write settle before closing, but never trap someone
 		// in the dialog if storage has become unwritable.
-		void Promise.resolve(window.lh?.dismissStartupMessage?.(open.message.id)).catch(() => {}).then(() => {
+		void Promise.resolve(window.galileo?.dismissStartupMessage?.(open.message.id)).catch(() => {}).then(() => {
 			open.lease.release();
 			setOpen(null);
 		});

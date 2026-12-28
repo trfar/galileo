@@ -75,7 +75,7 @@ redoes a composer edit. Rebinding Why frees **Mod+Y** for composer redo.
 **Settings → Keyboard** displays the registry and offers Rebind, per-action
 Reset, and Reset all controls. Only the shortcuts you changed are saved, on this
 device and not in the learning-data settings file. A browser keeps them in
-localStorage (`lh:keymap`). The desktop app keeps them in
+localStorage (`galileo:keymap`). The desktop app keeps them in
 `ui-preferences-shortcuts.json` in its profile folder, because its localStorage
 starts empty on each launch; if that file is damaged, shortcuts are the defaults
 and the file is left as it is. While the file can't be read or written, Settings →
@@ -333,6 +333,6 @@ The [registry](../src/core/keyboard.ts) defines defaults/persistence; the
 [window dispatcher](../components/keyboard-shortcuts.tsx) routes registry actions.
 [Panel focus](../components/panel-focus.ts) and
 [keyboard scrolling](../components/key-scroll.ts) work on any element marked
-`data-lh-panel`.
+`data-galileo-panel`.
 Contextual behavior lives with its surface: question/practice docks, composer,
 menus, Find, and [chains navigation](../components/chain-navigation.ts).

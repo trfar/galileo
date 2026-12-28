@@ -4,7 +4,7 @@ import type { ChatGPTRequestCycle } from "../../agent/chatgpt-request-cycle.ts";
 import { pluginQuestionLedgerFor } from "../../agent/plugin-question-tools.ts";
 import { practiceTargetLedgerFor, type PracticeTargetProof } from "../../agent/practice-targets.ts";
 import { selectedPracticeLedgerFor, type SelectedPracticeAppend } from "../../agent/selected-practice.ts";
-import { newMessageId, type LhMessage, type PracticeTargetAnnotation } from "../../core/native-messages.ts";
+import { newMessageId, type GalileoMessage, type PracticeTargetAnnotation } from "../../core/native-messages.ts";
 
 /**
  * THE NATIVE WIRE (Wave D, owner-approved 2026-09-26): one agent turn, streamed
@@ -88,15 +88,15 @@ function practiceTargetAppend(proofs: readonly PracticeTargetProof[]): PracticeT
 		hasCandidate: before => proofs.some(proof => before.includes(proof.owner) && before.includes(proof.result)),
 		stamp(before, plain) {
 			// Only private proofs can add this field; authored JSON is not a stamp.
-			for (const message of plain) if (message && typeof message === "object") delete (message as LhMessage).lhPracticeTarget;
+			for (const message of plain) if (message && typeof message === "object") delete (message as GalileoMessage).galileoPracticeTarget;
 			const ownerIds = new Map<number, string>();
 			for (const proof of proofs) {
 				const oi = before.indexOf(proof.owner), ri = before.indexOf(proof.result);
 				if (oi < 0 || ri <= oi || before.lastIndexOf(proof.owner) !== oi || before.lastIndexOf(proof.result) !== ri) continue;
 				const owner = plain[oi], result = plain[ri];
 				const ownerId = ownerIds.get(oi) ?? proof.ownerId;
-				if (owner?.role !== "assistant" || owner.stopReason !== "toolUse" || (owner as LhMessage).id !== ownerId ||
-					result?.role !== "toolResult" || result.isError !== false || (result as LhMessage).id !== proof.resultId ||
+				if (owner?.role !== "assistant" || owner.stopReason !== "toolUse" || (owner as GalileoMessage).id !== ownerId ||
+					result?.role !== "toolResult" || result.isError !== false || (result as GalileoMessage).id !== proof.resultId ||
 					result.toolCallId !== proof.toolCallId || result.toolName !== proof.toolName) continue;
 				if (!Array.isArray(owner.content)) continue;
 				const call = owner.content[proof.contentIndex];
@@ -111,14 +111,14 @@ function practiceTargetAppend(proofs: readonly PracticeTargetProof[]): PracticeT
 				}
 				if (resultCount !== 1 || !proof.isCurrent()) continue;
 				const id = ownerId ?? newMessageId();
-				(owner as LhMessage).id = id;
+				(owner as GalileoMessage).id = id;
 				ownerIds.set(oi, id);
 				const annotation: PracticeTargetAnnotation = {
 					occurrence: { messageId: id, contentIndex: proof.contentIndex, toolCallId: proof.toolCallId, toolName: proof.toolName },
 					recordKindId: proof.recordKindId,
 					...(proof.target ? { target: proof.target } : {}),
 				};
-				(result as LhMessage).lhPracticeTarget = annotation;
+				(result as GalileoMessage).galileoPracticeTarget = annotation;
 			}
 		},
 	};

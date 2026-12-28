@@ -12,7 +12,7 @@ import { pageSurfaceRank } from "./page-surface-frame";
 export const ARRIVAL_MS = 650;
 
 /** A field's visible box, when the focused element is only part of it. */
-const BOX = "[data-lh-flash-box], [data-attachment-composer]";
+const BOX = "[data-galileo-flash-box], [data-attachment-composer]";
 /** Over page content and the docks, under floating windows (z 60). */
 const PAGE_Z = 59;
 
@@ -59,7 +59,7 @@ export function flashFocus(target: Element, controller: InteractionLayersControl
 	if (!view) return;
 	const rect = visibleRect(box, view);
 	const outline = doc.createElement("div");
-	outline.className = "lh-focus-flash";
+	outline.className = "galileo-focus-flash";
 	outline.setAttribute("aria-hidden", "true");
 	outline.style.left = `${rect.left}px`;
 	outline.style.top = `${rect.top}px`;

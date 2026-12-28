@@ -18,20 +18,20 @@ function registry(): HighlightRegistry | null {
 /** ::highlight() rules ship in an injected <style>, never globals.css —
  *  the PostCSS/Tailwind pipeline rejects the pseudo-element (session find's
  *  precedent). */
-const STYLE_ID = "lh-citation-style";
+const STYLE_ID = "galileo-citation-style";
 function injectStyles(): void {
 	if (document.getElementById(STYLE_ID)) return;
 	const style = document.createElement("style");
 	style.id = STYLE_ID;
 	style.textContent = `
-::highlight(lh-citation-comment) { background-color: color-mix(in oklab, var(--primary) 30%, transparent); }
-::highlight(lh-citation) { background-color: color-mix(in oklab, var(--primary) 45%, transparent); }`;
+::highlight(galileo-citation-comment) { background-color: color-mix(in oklab, var(--primary) 30%, transparent); }
+::highlight(galileo-citation) { background-color: color-mix(in oklab, var(--primary) 45%, transparent); }`;
 	document.head.appendChild(style);
 }
 
 /** Paint a named highlight over a range; returns the cleanup. No-op where
  *  the Highlight API is missing. */
-export function highlightRange(name: "lh-citation" | "lh-citation-comment", range: Range): () => void {
+export function highlightRange(name: "galileo-citation" | "galileo-citation-comment", range: Range): () => void {
 	const highlights = registry();
 	if (!highlights) return () => {};
 	injectStyles();
@@ -70,7 +70,7 @@ function pulse(range: Range, reducedMotion: boolean): void {
 	let clear: () => void = () => {};
 	const timers = steps.map(([on, at]) => window.setTimeout(() => {
 		clear();
-		clear = on ? highlightRange("lh-citation", range) : () => {};
+		clear = on ? highlightRange("galileo-citation", range) : () => {};
 	}, at));
 	stopPulse = () => { timers.forEach((timer) => window.clearTimeout(timer)); clear(); stopPulse = null; };
 }

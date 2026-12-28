@@ -19,10 +19,10 @@
 
 import { isTextField } from "@/src/core";
 
-export const MOUSE_FOCUS_ATTRIBUTE = "data-lh-mouse-focus";
+export const MOUSE_FOCUS_ATTRIBUTE = "data-galileo-mouse-focus";
 
 const NAVIGATION_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Tab"]);
-const DIALOG_OR_MENU = '[data-lh-menu], [data-radix-popper-content-wrapper], [role="menu"], [role="dialog"]';
+const DIALOG_OR_MENU = '[data-galileo-menu], [data-radix-popper-content-wrapper], [role="menu"], [role="dialog"]';
 const PLUGIN_ROOTS = "[data-plugin-shortcut-owner], [data-plugin-renderer], [data-plugin-top-bar-item], [data-plugin-setting], [data-plugin-mount]";
 
 const records = new WeakMap<Element, { keyboard: boolean; pointers: number }>();
@@ -77,7 +77,7 @@ export function closestThroughShadow(element: Element | null | undefined, select
 /** A nonmodal floating window is a dialog only in its markup. */
 export function isInDialogOrMenu(element: Element | null | undefined): boolean {
 	const root = closestThroughShadow(element, DIALOG_OR_MENU);
-	return !!root && !root.hasAttribute("data-lh-floating-window");
+	return !!root && !root.hasAttribute("data-galileo-floating-window");
 }
 
 export function isKeyboardFocused(element: Element): boolean {

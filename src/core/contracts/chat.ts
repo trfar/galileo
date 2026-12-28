@@ -6,7 +6,7 @@
  * master. Pure types + protocol docs + tiny pure helpers. See docs/archive/vision.md.
  */
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
-import type { LhMessage, PracticeTargetAnnotation } from "../native-messages.ts";
+import type { GalileoMessage, PracticeTargetAnnotation } from "../native-messages.ts";
 import type { Phase3 } from "../phases.ts";
 import type { PlanNodeStatus, PlanTree } from "./plan.ts";
 import type { EmissionStats } from "./graph.ts";
@@ -42,7 +42,7 @@ export interface ChatRecord {
 	title: string;
 	createdAt: string;
 	updatedAt: string;
-	messages: LhMessage[];
+	messages: GalileoMessage[];
 	/** Session-local processed pictures; artifact records carry references only. */
 	imageSnapshots?: Record<string, ImageSnapshot>;
 	/** The session's kind; an absent field reads as teach. */

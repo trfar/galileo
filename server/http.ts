@@ -113,8 +113,8 @@ export async function serveShell(res: ServerResponse, shellPath: string, boot: {
 	const vars = Object.entries(boot.vars).map(([key, value]) => `${key}: ${value}`).join("; ");
 	const payload = JSON.stringify({ appearance: boot.appearance ?? null, theme: boot.theme });
 	const injected = html
-		.replace("<html", `<html lang="en" class="${theme.mode ?? ""}" style="${vars}" data-lh-theme-boot='${payload}'`)
-		.replace("</head>", `<script>window.__LH_THEME_BOOT__=${payload.replace(/</g, "\\u003c")};</script></head>`);
+		.replace("<html", `<html lang="en" class="${theme.mode ?? ""}" style="${vars}" data-galileo-theme-boot='${payload}'`)
+		.replace("</head>", `<script>window.__GALILEO_THEME_BOOT__=${payload.replace(/</g, "\\u003c")};</script></head>`);
 	res.statusCode = 200;
 	res.setHeader("Content-Type", "text/html; charset=utf-8");
 	res.setHeader("Cache-Control", "no-cache");

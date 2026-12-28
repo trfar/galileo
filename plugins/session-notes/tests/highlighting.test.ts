@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import type { PluginHighlightCodeResult, PluginUi } from "learnharness-plugin-api";
+import type { PluginHighlightCodeResult, PluginUi } from "galileo-plugin-api";
 import { codeHighlighting, type CodeSource } from "../src/highlighting.ts";
 
 function deferredHost() {

@@ -125,7 +125,7 @@ const NODE_COLOR_TOKEN = "--primary";
 
 /** Per-device graph camera persistence (zoom+pan view state). v1 in the
  *  key: the stored shape is the renderer's d3 transform {k, x, y}. */
-const CAMERA_STORAGE_KEY = "lh.graph.camera.v1";
+const CAMERA_STORAGE_KEY = "galileo.graph.camera.v1";
 
 // ---- Render settings (the settings-panel controls) ------------------------
 //
@@ -885,7 +885,7 @@ export function GraphChromeRow({
 /** The detail card's name and statement, as a pure seam for render pins
  *  (the GraphChromeRow pattern). Both are extractor tool arguments, so
  *  they render through ToolContentResponse like other tool content: math
- *  and Markdown, never streamed. `.lh-prose` sets the chat font and size
+ *  and Markdown, never streamed. `.galileo-prose` sets the chat font and size
  *  in unlayered CSS that beats Tailwind's type utilities — the variable
  *  overrides are what keep the card's own type. */
 const NODE_CARD_TYPE = "[--font-prose:var(--font-ui)] " +
@@ -911,13 +911,13 @@ export function NodeCardText({ name, statement }: Pick<GraphNode, "name" | "stat
 		<>
 			<ToolContentResponse
 				mode="static"
-				className={`${NODE_CARD_TYPE} font-medium [--lh-prose-size:var(--text-sm)] [--lh-prose-leading:1.375]`}
+				className={`${NODE_CARD_TYPE} font-medium [--galileo-prose-size:var(--text-sm)] [--galileo-prose-leading:1.375]`}
 			>
 				{name}
 			</ToolContentResponse>
 			<ToolContentResponse
 				mode="static"
-				className={`${NODE_CARD_TYPE} mt-1 text-muted-foreground [--lh-prose-size:var(--text-xs)] [--lh-prose-leading:1.625]`}
+				className={`${NODE_CARD_TYPE} mt-1 text-muted-foreground [--galileo-prose-size:var(--text-xs)] [--galileo-prose-leading:1.625]`}
 			>
 				{statement}
 			</ToolContentResponse>
@@ -1093,8 +1093,8 @@ export function GraphView({
 	useEffect(() => {
 		if (chainsOpen) return;
 		const onFind = () => { if (isInteractionScopeEligible(searchInputRef.current, interactions)) searchInputRef.current?.focus(); };
-		window.addEventListener("lh:kbd-find", onFind);
-		return () => window.removeEventListener("lh:kbd-find", onFind);
+		window.addEventListener("galileo:kbd-find", onFind);
+		return () => window.removeEventListener("galileo:kbd-find", onFind);
 	}, [chainsOpen, interactions]);
 	// PRACTICE SELECT (2026-10-04): the parent's chip drives the select
 	// mode; closing (either the picker's confirm or its X) reports back so
@@ -1216,7 +1216,7 @@ export function GraphView({
 
 	/* Deletion refresh (wave 6 chunk A): the DELETE /api/chats/:id response
 	   carries the new graphRevision, and the sidebar (which owns the delete
-	   flow) announces it as lh:graph-revision. The status poll above can't
+	   flow) announces it as galileo:graph-revision. The status poll above can't
 	   see a deletion — no pipeline run ever disappears from the feed for
 	   it — so this event is the one seam. Refetch the snapshot and the
 	   costs on every announcement: deletions are rare, a redundant fetch
@@ -1226,13 +1226,13 @@ export function GraphView({
 			setRefreshTick((t) => t + 1);
 			refreshCosts();
 		};
-		window.addEventListener("lh:graph-revision", onRevision);
-		return () => window.removeEventListener("lh:graph-revision", onRevision);
+		window.addEventListener("galileo:graph-revision", onRevision);
+		return () => window.removeEventListener("galileo:graph-revision", onRevision);
 	}, [refreshCosts]);
 
 	/* Live rename labels (rename-shuffle fix, 2026-09-23): a session
 	   rename anywhere (sidebar inline row, chat header) announces itself
-	   as lh:chat-renamed {id, title} — and the birth-session partition
+	   as galileo:chat-renamed {id, title} — and the birth-session partition
 	   means that title IS the cluster label. The label update goes
 	   through the renderer's label-only channel (setClusterLabels): NO
 	   new snapshot object, NO setData, NO geometry rebuild — so the
@@ -1258,9 +1258,9 @@ export function GraphView({
 			// Label-only channel: never rebuild geometry or rewrite fileSources.
 			rendererRef.current?.setClusterLabels(new Map([[id, title]]));
 		};
-		window.addEventListener("lh:chat-renamed", onRenamed);
-		window.addEventListener("lh:source-renamed", onSourceRenamed);
-		return () => { window.removeEventListener("lh:chat-renamed", onRenamed); window.removeEventListener("lh:source-renamed", onSourceRenamed); };
+		window.addEventListener("galileo:chat-renamed", onRenamed);
+		window.addEventListener("galileo:source-renamed", onSourceRenamed);
+		return () => { window.removeEventListener("galileo:chat-renamed", onRenamed); window.removeEventListener("galileo:source-renamed", onSourceRenamed); };
 	}, []);
 
 	// The node context menu (node interlude): right-click a node → Delete.
@@ -1276,7 +1276,7 @@ export function GraphView({
 		const onPointerDown = (e: PointerEvent) => {
 			if (!interactions.isElementEligible(document.querySelector<HTMLElement>('[data-testid="node-context-menu"]'))) return;
 			const target = e.target as Node;
-			if (target instanceof Element && target.closest("[data-lh-menu]")) return;
+			if (target instanceof Element && target.closest("[data-galileo-menu]")) return;
 			if (ctxAnchorRef.current?.contains(target)) return;
 			setCtxNode(null);
 		};
@@ -1585,7 +1585,7 @@ export function GraphView({
 					if (selected && nodeIds.includes(selected.node.id)) setSelected(null);
 					// The wave-6 chain: every listener refetches on this. Clusters
 					// shrink / unrender below the minimum on the server's read.
-					window.dispatchEvent(new CustomEvent("lh:graph-revision", { detail: { graphRevision } }));
+					window.dispatchEvent(new CustomEvent("galileo:graph-revision", { detail: { graphRevision } }));
 				}}
 			/>
 
@@ -1604,7 +1604,7 @@ export function GraphView({
 			    Coverage renders even when the graph is EMPTY — an empty
 			    graph with unextracted sessions is exactly when it matters
 			    (extract → the graph gains nodes).
-			    lh-no-drag (2026-09-17): home.tsx's floating drag strip
+			    galileo-no-drag (2026-09-17): home.tsx's floating drag strip
 			    underlays this row — Electron's drag mask ignores z-index,
 			    so without an explicit carve-out the controls were
 			    unclickable in the desktop app (owner report). The old
@@ -1619,7 +1619,7 @@ export function GraphView({
 			    against the full-bleed parent) — the row NEVER wraps (owner
 			    rejected the two-row fold); in narrow windows the search is
 			    the flexible element and shrinks instead. */}
-			<div data-graph-right-chrome="" className="lh-no-drag lh-wco-floating absolute top-2 z-10 flex flex-col items-end gap-2">
+			<div data-graph-right-chrome="" className="galileo-no-drag galileo-wco-floating absolute top-2 z-10 flex flex-col items-end gap-2">
 			{/* z-20 (2026-09-20): the row paints above the cost number below
 			    it — without this, the later-in-DOM cost control layered over
 			    the settings/coverage dropdowns (owner report), still hoverable
@@ -1672,10 +1672,10 @@ export function GraphView({
 					// Positioned imperatively in the layout effect above; hidden
 					// until placed so the flip never flashes in the wrong spot.
 					style={{ visibility: "hidden", left: 0, top: 0 }}
-					// lh-no-drag: the card is placed anywhere on the canvas —
+					// galileo-no-drag: the card is placed anywhere on the canvas —
 					// when it lands in the top strip it must stay interactive
 					// over home.tsx's drag surface (2026-09-17).
-					className="lh-no-drag absolute z-10 w-80 max-w-[calc(100%-1rem)] rounded-xl border bg-card p-4 text-left shadow-lg"
+					className="galileo-no-drag absolute z-10 w-80 max-w-[calc(100%-1rem)] rounded-xl border bg-card p-4 text-left shadow-lg"
 				>
 					<NodeCardText name={selected.node.name} statement={selected.node.statement} />
 					{selected.sourceIds.length > 0 ? (
@@ -1720,7 +1720,7 @@ export function GraphView({
 			    and owns its selection.
 			    LAST CHILD OF THE ROOT, DELIBERATELY (owner, 2026-09-29
 			    night): app-region subtraction resolves by DOM order, not
-			    z-index — mounted earlier, the chrome's lh-no-drag column
+			    z-index — mounted earlier, the chrome's galileo-no-drag column
 			    punched dead zones through the overlay's TopBar drag band
 			    (over the counts, around the search field). A full-bleed
 			    surface covering a drag band must paint AFTER everything it

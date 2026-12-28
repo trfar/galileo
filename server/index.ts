@@ -49,8 +49,8 @@ export function createAppServer() {
 
 async function main() {
 	await boot();
-	const host = process.env.LH_HOST ?? "127.0.0.1";
-	const port = Number(process.env.LH_PORT ?? process.env.PORT ?? 3000);
+	const host = process.env.GALILEO_HOST ?? "127.0.0.1";
+	const port = Number(process.env.GALILEO_PORT ?? process.env.PORT ?? 3000);
 	const server = createAppServer();
 	let shuttingDown = false;
 	const shutdown = async (signal: string): Promise<void> => {

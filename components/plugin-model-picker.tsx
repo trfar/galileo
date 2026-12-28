@@ -26,7 +26,7 @@ export function usePluginMenuDismiss(open: boolean, root: RefObject<HTMLElement 
 			if (popup?.kind !== "popup" || popup.anchorRef?.current !== root.current || !interactions.isElementEligible(popup.rootRef.current)) return;
 			const target = event.target;
 			if (!(target instanceof Element)) return;
-			if (root.current?.contains(target) || target.closest("[data-lh-menu]")) return;
+			if (root.current?.contains(target) || target.closest("[data-galileo-menu]")) return;
 			close();
 		};
 		document.addEventListener("pointerdown", pointer);

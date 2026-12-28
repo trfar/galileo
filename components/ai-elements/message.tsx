@@ -6,7 +6,7 @@ import { cjk } from "@streamdown/cjk";
 import { code } from "@streamdown/code";
 
 import type { ComponentProps, HTMLAttributes } from "react";
-import type { LhViewMessage } from "@/src/core";
+import type { GalileoViewMessage } from "@/src/core";
 import { memo } from "react";
 import remarkBreaks from "remark-breaks";
 import {
@@ -21,7 +21,7 @@ import { rehypeGluePunctuation } from "@/components/md-nobreak";
 import { gapBlanksHandlers } from "@/components/md-gap-blanks";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
-  from: LhViewMessage["role"];
+  from: GalileoViewMessage["role"];
 };
 
 export const Message = ({ className, from, ...props }: MessageProps) => (
@@ -144,7 +144,7 @@ export const MessageResponse = memo(
         className={cn(
           // Source Sans 3 + emphasis-color tokens on every markdown surface
           // (labels stay JetBrains Mono). Unlayered plain CSS wins over text-sm.
-          "lh-prose size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+          "galileo-prose size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
           className
         )}
         components={mdComponents}
