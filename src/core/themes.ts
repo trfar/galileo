@@ -75,7 +75,7 @@ export interface Theme extends ThemeFile {
 }
 
 /** The theme a record without `appearance.theme` renders. */
-export const DEFAULT_THEME_ID = "default";
+export const DEFAULT_THEME_ID = "ceniza";
 
 /** #rgb / #rrggbb (case-insensitive). Mirrors settings.isHexColor without
  *  importing it (settings.ts imports this module's types). */
@@ -129,83 +129,32 @@ function builtin(name: string, mode: ThemeMode, c: ThemeColors): Theme {
 	return { id: themeIdFromName(name), name, mode, colors: c, builtin: true };
 }
 
-/** The presets, in grid order. Default = the app's original dark palette
- *  (app/globals.css carries it as literals; tests pin the two equal).
- *  Catppuccin: base/surface0/surface1, mauve accent, lavender/pink/peach
- *  emphasis; Latte takes mantle/surface0 instead, because surface0 on a
- *  light page reads as a heavy gray slab, and Frappé's bold is flamingo
- *  (owner, 2026-11-04).
- *  Rosé Pine: base/surface/highlight-med, iris accent, iris/rose/gold
- *  emphasis. Gruvbox Dark: medium (bg0/bg0_s/bg2) with the bright
- *  accents; orange accent, blue/purple/aqua emphasis. Ivory: warm ivory
- *  page, terracotta accent, blue/green/clay emphasis. Pastel: a gray-cream
- *  page with soft green, purple and orange inks. NvChad Onedark: base46's
- *  onedark. */
+/** The presets, in grid order. Ceniza is the default (upstream
+ *  trfar/ceniza, `hard` depth): bg0/bg1/bg4, fg/fg_dim, ash accent,
+ *  flint bold, clay italic, moss code, semantic error/ok/warn. Cendre
+ *  (upstream Aejkatappaja/cendre, `hard`): bg0/bg1/bg4, fg/fg_dim,
+ *  ember accent, brass bold, cinder italic, sap code, semantic
+ *  error/ok/warn. Pastel: a gray-cream page with soft green, purple
+ *  and orange inks. */
 export const BUILTIN_THEMES: readonly Theme[] = [
-	{
-		id: DEFAULT_THEME_ID,
-		name: "Default",
-		mode: "dark",
-		builtin: true,
-		colors: {
-			background: "#141414", surface: "#1c1c1c", border: "#434343", text: "#e6e6e6", textMuted: "#8d8d8d",
-			accent: "#8d8d8d", bold: "#e6e6e6", italic: "#e6e6e6", code: "#e6e6e6",
-			error: "#ef4444", success: "#22c55e", warning: "#f59e0b",
-		},
-	},
-	builtin("Catppuccin Latte", "light", {
-		background: "#eff1f5", surface: "#e6e9ef", border: "#ccd0da", text: "#4c4f69", textMuted: "#6c6f85",
-		accent: "#8839ef", bold: "#7287fd", italic: "#ea76cb", code: "#fe640b",
-		error: "#d20f39", success: "#40a02b", warning: "#df8e1d",
+	builtin("Ceniza", "dark", {
+		background: "#130f0d", surface: "#1a1613", border: "#413a33", text: "#ece3d6", textMuted: "#aba29a",
+		accent: "#d3bd9f", bold: "#a3c8e0", italic: "#d6956a", code: "#9cbd94",
+		error: "#dd6f6f", success: "#74b984", warning: "#e0ac45",
 	}),
-	builtin("Catppuccin Frappé", "dark", {
-		background: "#303446", surface: "#414559", border: "#51576d", text: "#c6d0f5", textMuted: "#a5adce",
-		accent: "#ca9ee6", bold: "#eebebe", italic: "#f4b8e4", code: "#ef9f76",
-		error: "#e78284", success: "#a6d189", warning: "#e5c890",
-	}),
-	builtin("Catppuccin Macchiato", "dark", {
-		background: "#24273a", surface: "#363a4f", border: "#494d64", text: "#cad3f5", textMuted: "#a5adcb",
-		accent: "#c6a0f6", bold: "#b7bdf8", italic: "#f5bde6", code: "#f5a97f",
-		error: "#ed8796", success: "#a6da95", warning: "#eed49f",
-	}),
-	builtin("Catppuccin Mocha", "dark", {
-		background: "#1e1e2e", surface: "#313244", border: "#45475a", text: "#cdd6f4", textMuted: "#a6adc8",
-		accent: "#cba6f7", bold: "#b4befe", italic: "#f5c2e7", code: "#fab387",
-		error: "#f38ba8", success: "#a6e3a1", warning: "#f9e2af",
-	}),
-	builtin("Rosé Pine", "dark", {
-		background: "#191724", surface: "#1f1d2e", border: "#403d52", text: "#e0def4", textMuted: "#908caa",
-		accent: "#c4a7e7", bold: "#c4a7e7", italic: "#ebbcba", code: "#f6c177",
-		error: "#eb6f92", success: "#9ccfd8", warning: "#f6c177",
-	}),
-	builtin("Rosé Pine Dawn", "light", {
-		background: "#faf4ed", surface: "#fffaf3", border: "#dfdad9", text: "#575279", textMuted: "#797593",
-		accent: "#907aa9", bold: "#907aa9", italic: "#d7827e", code: "#ea9d34",
-		error: "#b4637a", success: "#56949f", warning: "#ea9d34",
-	}),
-	builtin("Gruvbox Dark", "dark", {
-		background: "#282828", surface: "#32302f", border: "#504945", text: "#ebdbb2", textMuted: "#a89984",
-		accent: "#fe8019", bold: "#83a598", italic: "#d3869b", code: "#8ec07c",
-		error: "#fb4934", success: "#b8bb26", warning: "#fabd2f",
-	}),
-	builtin("Ivory", "light", {
-		background: "#faf9f5", surface: "#f0eee6", border: "#e0ddd2", text: "#3d3d3a", textMuted: "#83827d",
-		accent: "#d97757", bold: "#3266c9", italic: "#3f8f6b", code: "#c4613f",
-		error: "#c43d3d", success: "#3f8f6b", warning: "#b8822a",
+	builtin("Cendre", "dark", {
+		background: "#171311", surface: "#201b19", border: "#463e3a", text: "#e6d5c2", textMuted: "#a09384",
+		accent: "#ea9875", bold: "#fcba81", italic: "#d1766e", code: "#99af6b",
+		error: "#d25780", success: "#43b16a", warning: "#f4a21c",
 	}),
 	builtin("Pastel", "light", {
 		background: "#f2f0e8", surface: "#e8e6dc", border: "#d6d3c6", text: "#4a4842", textMuted: "#8f8b80",
 		accent: "#4f8a46", bold: "#4f8a46", italic: "#8a5cb5", code: "#b8623b",
 		error: "#c0533f", success: "#4f8a46", warning: "#b8862c",
 	}),
-	builtin("NvChad Onedark", "dark", {
-		background: "#1e222a", surface: "#282c34", border: "#42464e", text: "#abb2bf", textMuted: "#565c64",
-		accent: "#61afef", bold: "#c882e7", italic: "#a3b8ef", code: "#e7c787",
-		error: "#e06c75", success: "#98c379", warning: "#e7c787",
-	}),
 ];
 
-/** The app's original dark palette, and the fallback for a missing id. */
+/** Ceniza, the default theme, and the fallback for a missing id. */
 export const DEFAULT_THEME: Theme = BUILTIN_THEMES[0]!;
 
 /** Preset ids are reserved: imports never take them, DELETE refuses them. */
@@ -214,7 +163,7 @@ export function isBuiltinThemeId(id: string): boolean {
 }
 
 /** The active theme: the record's id among builtins and customs, or
- *  Default when the id is absent or its file is gone. */
+ *  Ceniza when the id is absent or its file is gone. */
 export function resolveTheme(id: string | null | undefined, customs: readonly Theme[] = []): Theme {
 	if (!id) return DEFAULT_THEME;
 	return BUILTIN_THEMES.find((t) => t.id === id) ?? customs.find((t) => t.id === id) ?? DEFAULT_THEME;

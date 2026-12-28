@@ -1,8 +1,7 @@
 # Themes
 
 **Settings → Appearance → Theme** sets the app's UI palette.
-Galileo ships eleven presets: Default (the original dark palette), Catppuccin
-Latte, Frappé, Macchiato and Mocha, Rosé Pine and Rosé Pine Dawn, Gruvbox Dark, Ivory, Pastel, and NvChad Onedark.
+Galileo ships three presets: Ceniza (the default), Cendre, and Pastel.
 Each theme declares whether it is dark or light. The native window background
 follows the effective background, including your override; native control symbols
 choose a contrasting ink. Mermaid diagrams follow the theme's light/dark mode.
@@ -74,7 +73,7 @@ directory (`data/themes/` in a development checkout, or under Electron `userData
 in the desktop app). The id is a slug of the name; a name that collides with an
 existing theme gets a `-2`, `-3`… suffix. Preset ids are reserved.
 
-Removing the active custom theme switches back to Default and keeps your overrides.
+Removing the active custom theme switches back to Ceniza and keeps your overrides.
 If the selected file is removed or becomes invalid outside the app, the UI falls
-back to Default; the next appearance save also repairs the saved selection, so
+back to Ceniza; the next appearance save also repairs the saved selection, so
 font and other appearance edits remain available.

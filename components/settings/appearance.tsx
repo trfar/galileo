@@ -127,7 +127,7 @@ interface AppearanceContextValue {
 	delta: AppearanceSettings | undefined;
 	/** The active theme's variant (the class on <html>). */
 	resolvedMode: RenderedMode;
-	/** The active theme (Default when the record's id is gone). */
+	/** The active theme (Ceniza when the record's id is gone). */
 	activeTheme: Theme;
 	/** The active theme with every override applied — what is on screen. */
 	colors: ThemeColors;

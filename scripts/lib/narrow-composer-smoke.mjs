@@ -273,7 +273,7 @@ export async function checkNarrowComposer({ browser, base, data, request, child,
 		child.diagnostic(`${label} toolbar breakpoints: ${points.map(({ w, stage }) => `${stage} ${w}px`).join(", ")}`);
 	};
 	const report = (label, g) => child.diagnostic(`${label}: pane ${g.pane}px, toolbar ${g.baseWidth}→${g.bar.w}px × ${g.bar.h.toFixed(1)}px; mic ${g.mic.w.toFixed(1)}px, ${g.stage}`);
-	for (const theme of ["default", "ivory"]) {
+	for (const theme of ["ceniza", "pastel"]) {
 		await request(base, "/api/settings/appearance", "PUT", { theme });
 		let page = await newPage();
 		const freshPage = async () => {
@@ -302,7 +302,7 @@ export async function checkNarrowComposer({ browser, base, data, request, child,
 				if (stage === "wide") await sweep(page, `${theme}/${model}`, sessionStages);
 				const prefix = `composer-${theme}-session-${stage}`;
 				report(prefix, g);
-				if (theme === "default") {
+				if (theme === "ceniza") {
 					await screenshot(page, prefix);
 					await checkMicPaint(page, prefix);
 					await menus(page);
@@ -337,7 +337,7 @@ export async function checkNarrowComposer({ browser, base, data, request, child,
 				}
 			}
 
-			if (theme === "default") {
+			if (theme === "ceniza") {
 				await freshPage();
 				await width(page, 1440);
 				await openSession(page, longId);

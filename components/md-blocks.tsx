@@ -533,8 +533,8 @@ export function MarkdownTable(props: ComponentProps<"table"> & ExtraProps) {
 					ref={ref}
 					// No text-sm here — the table text runs at the session prose size
 				// (owner note, 2026-09-19: streamdown's cells pin their own text-sm
-				// 12.5px; globals.css overrides cells to inherit, so tables match the
-				// 16px chat text for a consistent look).
+				// 13.5px; globals.css overrides cells to inherit, so tables match the
+				// 19px chat text for a consistent look).
 					className="w-full border-collapse"
 					data-streamdown="table"
 					{...rest}
