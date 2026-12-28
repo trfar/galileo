@@ -195,7 +195,7 @@ export function Composer({
 			data-testid="composer"
 			aria-busy={starting || undefined}
 			inert={starting || undefined}
-			className="flex flex-col gap-1.5 p-1.5"
+			className="galileo-safe-bottom flex flex-col gap-1.5 p-1.5"
 			onSubmit={(e) => {
 				e.preventDefault();
 				act();

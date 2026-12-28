@@ -45,7 +45,7 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 	onNativeClose?: () => void; onNativeFloat?: () => void;
 }) {
 	const interaction = useInteractionLayers();
-	const { requestedOpen: sidebarRequested } = useSidebar();
+	const { requestedOpen: sidebarRequested, overlay } = useSidebar();
 	const id = useId();
 	const nativeRoot = useRef<HTMLDivElement>(null);
 	const overlayProbe = useRef<HTMLDivElement>(null);
@@ -144,8 +144,12 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 		    its CSS length must remain measurable during auto-suppression. */}
 		<div ref={overlayProbe} data-right-panel-wco-probe="" aria-hidden="true" className="pointer-events-none invisible absolute top-0 left-0 h-0" style={{ width: "var(--galileo-wco-right, 0px)" }} />
 		<aside ref={region} id={id} data-right-panel="" data-galileo-panel="side" aria-label="Right panel" hidden={!open} inert={!open} aria-hidden={!open || undefined}
-		className="galileo-right-panel galileo-no-drag relative flex min-h-0 min-w-0 shrink-0 flex-col items-end bg-background"
-		style={{ "--galileo-panel-width": geometry.total ? `${geometry.width}px` : "22rem", maxWidth: "100%" } as React.CSSProperties}>
+		className={overlay
+			? "galileo-right-panel galileo-no-drag fixed inset-y-0 right-0 z-40 flex min-h-0 min-w-0 flex-col items-end bg-background"
+			: "galileo-right-panel galileo-no-drag relative flex min-h-0 min-w-0 shrink-0 flex-col items-end bg-background"}
+		style={overlay
+			? { "--galileo-panel-width": "100dvw", maxWidth: "100%" } as React.CSSProperties
+			: { "--galileo-panel-width": geometry.total ? `${geometry.width}px` : "22rem", maxWidth: "100%" } as React.CSSProperties}>
 		<div data-right-panel-inner="" className="flex h-full min-h-0 shrink-0 flex-col" style={{ width: "calc(var(--galileo-panel-width) - 1px)" }}>
 			{state && snapshot.entries.length > 0 && <div data-right-panel-header="" className="shrink-0"><TopBar sidebarToggle={false}>
 				<RightPanelHideButton onHide={state.hide} />
@@ -156,8 +160,9 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 			{hasNative && <div ref={nativeRoot} tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col outline-none" data-right-panel-entry=""><NativePanelChrome.Provider value>{native}</NativePanelChrome.Provider></div>}
 			<div data-right-panel-mounts="" style={{ display: "contents" }} />
 		</div>
-		{/* Last in DOM: the resize hitbox carves out even the native drag band. */}
-		<div role="separator" aria-label="Resize right panel" aria-orientation="vertical" tabIndex={0}
+		{/* Last in DOM: the resize hitbox carves out even the native drag band.
+		    Overlay mode is a full-width sheet — no resize handle. */}
+		{!overlay && (<div role="separator" aria-label="Resize right panel" aria-orientation="vertical" tabIndex={0}
 			aria-valuemin={Math.round(panelWidth(0, geometry.total, geometry.chromeMinimum))} aria-valuemax={Math.round(panelWidth(Infinity, geometry.total, geometry.chromeMinimum))} aria-valuenow={Math.round(geometry.width)}
 			className="galileo-no-drag absolute inset-y-0 -left-1 z-20 w-2 touch-none cursor-col-resize hover:bg-primary/25 focus-visible:bg-primary/25 focus-visible:outline-none"
 			onPointerDown={event => {
@@ -170,6 +175,6 @@ export function RightPanelRegion({ regionRef: region, native, nativeThread, nati
 			onKeyDown={event => {
 				if (event.altKey || event.ctrlKey || event.metaKey || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
 				event.preventDefault(); event.stopPropagation(); resize(geometry.width + (event.key === "ArrowLeft" ? 16 : -16));
-			}} />
+			}} />)}
 	</aside></>;
 }

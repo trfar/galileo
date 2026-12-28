@@ -103,7 +103,7 @@ export function TopBar({
 		<header
 			ref={header}
 			onMouseDown={onMouseDown}
-			className={`${drag ? "galileo-drag " : ""}${sidebarToggle ? "" : "galileo-native-window-clearance "}galileo-wco-gutter flex h-15 shrink-0 select-none items-center gap-3 border-b border-border px-3${companionReveal ? " w-full min-w-0 max-w-full" : ""}`}
+			className={`${drag ? "galileo-drag " : ""}${sidebarToggle ? "" : "galileo-native-window-clearance "}galileo-wco-gutter galileo-safe-top flex h-15 shrink-0 select-none items-center gap-3 border-b border-border px-3${companionReveal ? " w-full min-w-0 max-w-full" : ""}`}
 		>
 			{companionReveal ? <>
 				<div ref={flow} data-top-bar-flow="" className="contents">{sidebarToggle && <SidebarToggle />}{children}</div>

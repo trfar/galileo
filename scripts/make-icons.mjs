@@ -61,3 +61,12 @@ console.log(`build/icon.png  512×512 — ${(png512.length / 1024).toFixed(1)} K
 const appleTouch = render(180);
 writeFileSync(path.join(root, "public", "apple-touch-icon.png"), appleTouch);
 console.log(`public/apple-touch-icon.png  180×180 — ${(appleTouch.length / 1024).toFixed(1)} KB`);
+
+// ---- public/icon-{192,512}.png: web app manifest icons -------------------
+// Same flat design, rendered directly (no maskable padding: the squircle is
+// baked in; manifest declares purpose "any" only).
+for (const size of [192, 512]) {
+	const png = render(size);
+	writeFileSync(path.join(root, "public", `icon-${size}.png`), png);
+	console.log(`public/icon-${size}.png  ${size}×${size} — ${(png.length / 1024).toFixed(1)} KB`);
+}

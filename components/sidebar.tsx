@@ -61,8 +61,14 @@ const STORAGE_KEY = "galileo:sidebar-open";
  * preference. Opening the sidebar while narrow asks the Electron shell to
  * widen the window to the threshold (window.galileo.expandWindow, IPC in
  * electron/main.cjs) — the resize listener flips `narrow` and the sidebar
- * appears. In the plain browser there is no window to widen and no
- * suppression — a narrow tab opens the sidebar if the user says so.
+ * appears.
+ *
+ * Overlay mode (T1): below the threshold on ANY platform the sidebar is a
+ * fixed slide-over drawer instead of an inline column — the main column
+ * stays full width and a scrim tap closes it. `open` is the preference in
+ * both modes; only the presentation differs. A first run below the
+ * threshold starts closed. The Electron widen-on-open path above is
+ * unchanged and still gated on IS_ELECTRON.
  *
  * Mirrors SIDEBAR_AUTOCLOSE in electron/main.cjs — keep in sync.
  */
@@ -112,8 +118,9 @@ declare global {
 	}
 }
 
-const SidebarContext = createContext<{ open: boolean; requestedOpen: boolean; toggle: () => void }>({
+const SidebarContext = createContext<{ open: boolean; overlay: boolean; requestedOpen: boolean; toggle: () => void }>({
 	open: false,
+	overlay: false,
 	requestedOpen: false,
 	toggle: () => {},
 });
@@ -126,7 +133,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 	// Start closed so server and client first-render agree (no hydration
 	// mismatch); the stored value is applied after mount.
 	const [open, setOpen] = useState(false);
-	const [narrow, setNarrow] = useState(false);
+	const [overlay, setOverlay] = useState(false);
 	const [mounted, setMounted] = useState(false);
 
 	useEffect(() => {
@@ -151,31 +158,32 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 		void window.galileo?.getZoom?.().then(setZoomVar);
 
 		const stored = localStorage.getItem(STORAGE_KEY);
-		// Default: open (first run introduces the sidebar).
-		setOpen(stored === null ? true : stored === "1");
+		// Default: open — except a first run below the overlay threshold,
+		// which starts closed so the content leads on a phone.
+		setOpen(stored === null ? window.innerWidth >= SIDEBAR_AUTOCLOSE : stored === "1");
 		setMounted(true);
 		return () => off?.();
 	}, []);
 
-	// Narrow-window auto-close/auto-restore (see SIDEBAR_AUTOCLOSE note):
-	// fires only on actual resizes — a boolean compare, no layout work.
-	// Both this and the mount effect land before the first paint, so a
-	// narrow window never flashes the open sidebar on load.
+	// Overlay mode (below SIDEBAR_AUTOCLOSE, any platform): the sidebar is
+	// a slide-over drawer instead of an inline column. Fires only on actual
+	// resizes — a boolean compare, no layout work. Both this and the mount
+	// effect land before the first paint, so a narrow window never flashes
+	// the inline sidebar on load.
 	useEffect(() => {
-		if (!IS_ELECTRON) return; // plain-browser tabs open freely
-		const onResize = () => setNarrow(window.innerWidth < SIDEBAR_AUTOCLOSE);
+		const onResize = () => setOverlay(window.innerWidth < SIDEBAR_AUTOCLOSE);
 		onResize();
 		window.addEventListener("resize", onResize);
 		return () => window.removeEventListener("resize", onResize);
 	}, []);
 
 	const toggle = useCallback(() => {
-		// Opening while narrow (auto-closed, or the user's own closed-at-
-		// narrow): ask the shell to widen to the threshold — the resize
-		// listener flips `narrow` and the sidebar appears. The preference
-		// persists like any other open, so a restart at a narrow width
-		// still auto-restores when widened.
-		if (narrow && !open) {
+		// Opening while narrow in Electron: ask the shell to widen to the
+		// threshold — the resize listener flips `overlay` and the sidebar
+		// appears. The preference persists like any other open, so a
+		// restart at a narrow width still auto-restores when widened.
+		// In a browser (or touch web app) the drawer simply slides in.
+		if (overlay && !open && IS_ELECTRON) {
 			localStorage.setItem(STORAGE_KEY, "0");
 			setOpen(true);
 			window.galileo?.expandWindow();
@@ -185,7 +193,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 			localStorage.setItem(STORAGE_KEY, v ? "0" : "1");
 			return !v;
 		});
-	}, [narrow, open]);
+	}, [overlay, open]);
 
 	// ⌘B: the global shortcut dispatches kbdEventForAction("toggle-sidebar")
 	// and the context answers on exactly that name — the shared spelling
@@ -201,9 +209,9 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 	}, [toggle]);
 
 	return (
-		<SidebarContext.Provider value={{ open: open && !narrow, requestedOpen: open, toggle }}>
+		<SidebarContext.Provider value={{ open, overlay, requestedOpen: open, toggle }}>
 			{/* transitions gated on mount: no slide-in flash on page load */}
-			<div className={cn("flex h-dvh", mounted && "[&_.sidebar-motion]:transition-[width,margin,opacity]")}>{children}</div>
+			<div className={cn("flex h-dvh", mounted && "[&_.sidebar-motion]:transition-[width,margin,opacity,transform]")}>{children}</div>
 		</SidebarContext.Provider>
 	);
 }
@@ -440,7 +448,7 @@ const KIND_FILTER_KEY = "galileo:session-kind-filter";
 function SessionsSidebar() {
 	const { appearance: { compactSessionList } } = useAppearance();
 	const interactions = useInteractionLayers();
-	const { open, toggle } = useSidebar();
+	const { open, overlay, toggle } = useSidebar();
 	const [chats, setChats] = useState<ChatListItem[] | null>(null);
 	const [query, setQuery] = useState("");
 	const [storedFilter, setKindFilter] = useState<SessionKindFilter>("all");
@@ -853,12 +861,26 @@ function SessionsSidebar() {
 	});
 
 	return (
-		<aside
-			data-galileo-panel="sidebar"
-			className={cn("sidebar-motion relative shrink-0 overflow-hidden duration-200", open ? "w-72" : "w-0")}
-			aria-hidden={!open}
-		>
-			<div className="flex h-full w-72 flex-col border-r bg-background">
+		<>
+			{/* Overlay mode: the drawer floats over the full-width main
+			    column; a scrim tap closes it (the swipe engine, T2, will
+			    drive the same toggle). */}
+			{overlay && open && (
+				<div aria-hidden="true" onClick={toggle} className="fixed inset-0 z-30 bg-black/50" />
+			)}
+			<aside
+				data-galileo-panel="sidebar"
+				className={cn(
+					"sidebar-motion overflow-hidden duration-200",
+					overlay
+						? cn("fixed inset-y-0 left-0 z-40", !open && "pointer-events-none -translate-x-full")
+					: cn("relative shrink-0", open ? "w-72" : "w-0"),
+				)}
+				style={overlay ? { width: "min(18rem, 85vw)" } : undefined}
+				aria-hidden={!open}
+				inert={overlay ? !open : undefined}
+			>
+				<div className={cn("flex h-full flex-col border-r bg-background", overlay ? "w-full" : "w-72")}>
 				{/* LH wordmark — the owner's header; close toggle sits at the edge.
 				    Merged chrome (2026-09-17): in Electron this band is the
 				    window's drag surface and starts after the traffic lights
@@ -1251,6 +1273,7 @@ function SessionsSidebar() {
 					onDeleted={onFolderDeleted}
 				/>
 			</aside>
+		</>
 	);
 }
 

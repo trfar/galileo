@@ -210,7 +210,6 @@ export function ThemeCards({
 					if (file) void importFile(file);
 				}}
 			/>
-			</div>
 		</div>
 	);
 }
