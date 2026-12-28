@@ -29,12 +29,19 @@ import { useRouter } from "@/lib/navigation";
 import {
 	actionForBinding,
 	bindingForAction,
+	COMMANDS,
 	eventBinding,
 	focusKeepsKey,
 	formatBinding,
+	isSequencePrefix,
+	isTextField,
 	kbdEventForAction,
 	KEYBOARD_ACTIONS,
 	keyOrigin,
+	SEQUENCE_TIMEOUT_MS,
+	sequenceActionFor,
+	sequenceStep,
+	type KeyAction,
 } from "@/src/core";
 import { pluginQuestionKeySuppressed, composingQuestionKey } from "./plugin-question-keys";
 import { closeFocusedRightPanel, cycleRightPanelTabs, rightPanelOrigin } from "./right-panel-state";
@@ -44,7 +51,7 @@ import { dispatchFocusedPluginShortcut, hasLegacyInteractionForeground } from "@
 import { installEnterDispatch } from "./enter-submits";
 import { claimHeldKey } from "./held-keys";
 import { scrollByKey } from "./key-scroll";
-import { fieldKeepsKey, focusNeighbourPanel, trackPanels } from "./panel-focus";
+import { enterNormal, fieldKeepsKey, focusNeighbourPanel, trackPanels } from "./panel-focus";
 import { dialogSignStop } from "./recording-sign";
 import { useSettingsDialog } from "@/components/settings/settings-dialog.tsx";
 import { usePlugins } from "./plugins";
@@ -73,10 +80,24 @@ export function KeyboardShortcuts() {
 	}>({ router, setCheatOpen, openSettings });
 	handlersRef.current = { router, setCheatOpen, openSettings };
 
+	// Pending sequence prefix (K2): a first step (`g`, `space`) held for
+	// SEQUENCE_TIMEOUT_MS awaiting its second key.
+	const pendingRef = useRef<{ first: string; timer: number } | null>(null);
+
 	useLayoutEffect(() => installEnterDispatch(window), []);
 	useLayoutEffect(() => trackPanels(window), []);
 
 	useEffect(() => {
+		const clearPending = () => {
+			if (pendingRef.current) {
+				clearTimeout(pendingRef.current.timer);
+				pendingRef.current = null;
+			}
+		};
+		const setPending = (first: string) => {
+			clearPending();
+			pendingRef.current = { first, timer: window.setTimeout(() => { pendingRef.current = null; }, SEQUENCE_TIMEOUT_MS) };
+		};
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (pluginQuestionKeySuppressed(e) || isComposingKey(e)) return;
 			const panel = rightPanelOrigin(e.target);
@@ -113,6 +134,17 @@ export function KeyboardShortcuts() {
 				// original owner never exposes this fallback to the same event.
 				if (e.defaultPrevented || (controller ? controller.isEscapeOwned(e) : hasLegacyInteractionForeground(document))) return;
 				if (panel && closeFocusedRightPanel(e.target)) { e.preventDefault(); return; }
+			// Esc from a text field leaves it for Normal (K1): focus the
+			// panel container. Leaf handlers already claimed Esc for
+			// dictation stop, rename cancel, and the Other-input blur, so
+			// reaching here means the field has no local Esc action — and
+			// this must run before the dictation/abort fallback below.
+			const escOrigin = keyOrigin(e);
+			if (escOrigin && isTextField(escOrigin)) {
+				e.preventDefault();
+				enterNormal(document, escOrigin, controller);
+				return;
+			}
 				// THE ONE-ESC LAW (owner, keyboard round 2026-10-06): one
 				// Esc, one action, on the topmost active layer. Field-level
 				// handlers claim at their element (focus in a field: the
@@ -138,7 +170,34 @@ export function KeyboardShortcuts() {
 			if (e.defaultPrevented) return;
 			// A focused plugin view's own action goes before the core one.
 			if (dispatchPluginActionShortcut(e, manager, controller, { viewOnly: true })) return;
-			const action = actionForBinding(eventBinding(e));
+			// Sequences (K2): a bare first step (`g`, `space`) holds for
+			// SEQUENCE_TIMEOUT_MS awaiting its second key. A matched second
+			// step dispatches below; an unmatched one falls through and is
+			// processed fresh. Typing fields and layers keep their keys.
+			let action: KeyAction | undefined;
+			if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+				const step = sequenceStep(e);
+				if (pendingRef.current) {
+					const first = pendingRef.current.first;
+					clearPending();
+					if (focusKeepsKey(e)) return;
+					action = sequenceActionFor(`${first}>${step}`) ?? actionForBinding(eventBinding(e));
+				} else if (step && isSequencePrefix(step)) {
+					const layer = controller?.getEventOwner(e) ?? controller?.getTopLayerFor(e.target);
+					if (!focusKeepsKey(e) && !controller?.getActiveModal() && !(layer && layer.kind !== "view")) {
+						e.preventDefault();
+						claimHeldKey(e);
+						setPending(step);
+						return;
+					}
+					action = actionForBinding(eventBinding(e));
+				} else {
+					action = actionForBinding(eventBinding(e));
+				}
+			} else {
+				if (pendingRef.current) clearPending();
+				action = actionForBinding(eventBinding(e));
+			}
 			if (!action) { dispatchPluginActionShortcut(e, manager, controller); return; }
 
 			// Over a dialog the recording sign shows, the dictation shortcut is
@@ -174,6 +233,9 @@ export function KeyboardShortcuts() {
 			switch (action) {
 				case "new-session":
 					handlersRef.current.router.push("/chat/new");
+					break;
+				case "new-practice-session":
+					handlersRef.current.router.push("/chat/new?mode=practice");
 					break;
 				case "open-settings":
 					// Settings-app wave: the dialog is the surface, the URL is
@@ -229,6 +291,8 @@ export function KeyboardShortcuts() {
 				case "scroll-down":
 				case "scroll-half-up":
 				case "scroll-half-down":
+				case "scroll-top":
+				case "scroll-bottom":
 					if (behindOverlay()) return;
 					e.preventDefault();
 					// Not claimed as held: a half page repeats, and a scroll follows them.
@@ -326,6 +390,21 @@ function CheatSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 						<div className="text-xs text-muted-foreground/70">{pluginShortcutScopeLabel(row)}{row.reason ? ` · Inactive: ${row.reason}` : ""}</div>
 					</div>)}
 				</div>)}
+				<div className="mb-4" data-testid="kbd-cheat-commands">
+					<div className="mb-1.5 text-xs uppercase tracking-widest text-muted-foreground/70">Commands (type :)</div>
+					<div className="flex flex-col gap-1">
+						{COMMANDS.map((command) => (
+							<div key={command.name} className="flex items-center justify-between gap-4 text-sm">
+								<span className="text-muted-foreground">{command.description}</span>
+								<kbd className="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-card-foreground">:{command.name}</kbd>
+							</div>
+						))}
+						<div className="flex items-center justify-between gap-4 text-sm">
+							<span className="text-muted-foreground">Fuzzy-open a session by name</span>
+							<kbd className="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-card-foreground">:Session name</kbd>
+						</div>
+					</div>
+				</div>
 		</HostDialog>
 	);
 }

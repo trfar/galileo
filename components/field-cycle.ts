@@ -32,7 +32,19 @@ export function useFieldCycle(fields: () => readonly HTMLElement[]) {
 			next.focus();
 			flashFocus(next, controller);
 		};
+		// `i` from Normal enters the chain at its first field — the same
+		// "navigate in" Tab takes from outside the chain.
+		const onInsert = () => {
+			const list = fields().filter((el) => isInteractionScopeEligible(el, controller));
+			if (list.length === 0) return;
+			list[0]!.focus();
+			flashFocus(list[0]!, controller);
+		};
 		window.addEventListener("galileo:kbd-cycle-fields", onCycle);
-		return () => window.removeEventListener("galileo:kbd-cycle-fields", onCycle);
+		window.addEventListener("galileo:kbd-insert", onInsert);
+		return () => {
+			window.removeEventListener("galileo:kbd-cycle-fields", onCycle);
+			window.removeEventListener("galileo:kbd-insert", onInsert);
+		};
 	}, [fields, controller]);
 }

@@ -25,6 +25,8 @@ import {
 	eventBinding,
 	formatBinding,
 	loadOverrides,
+	SEQUENCE_TIMEOUT_MS,
+	sequenceStep,
 	saveOverrides,
 	type KeyAction,
 	type KeymapAction,
@@ -61,7 +63,21 @@ export function nextOverrides(
 /** The other core action already on a key, which a second one may not take. */
 function holderOf(binding: string, id: KeyAction): string | undefined {
 	const overrides = loadOverrides();
-	return KEYBOARD_ACTIONS.find(action => !action.displayOnly && action.id !== id && !!binding && (overrides[action.id] ?? action.binding) === binding)?.label;
+	return KEYBOARD_ACTIONS.find(action => !action.displayOnly && action.id !== id && !!binding && ((overrides[action.id] ?? action.binding) === binding || action.aliases?.includes(binding)))?.label;
+}
+
+/** Sequence prefix conflicts: a single binding that starts another
+ *  action's sequence, or a sequence whose first step is already taken. */
+function sequenceConflict(binding: string, id: KeyAction): string | undefined {
+	const overrides = loadOverrides();
+	const effective = (action: (typeof KEYBOARD_ACTIONS)[number]) => overrides[action.id] ?? action.binding;
+	if (binding.includes(">")) {
+		const first = binding.split(">")[0]!;
+		const holder = KEYBOARD_ACTIONS.find(action => !action.displayOnly && action.id !== id && effective(action) === first);
+		return holder ? `Starts with ${holder.label}, which already uses that key` : undefined;
+	}
+	const holder = KEYBOARD_ACTIONS.find(action => !action.displayOnly && action.id !== id && typeof effective(action) === "string" && effective(action).startsWith(`${binding}>`));
+	return holder ? `Already starts a sequence for ${holder.label}` : undefined;
 }
 
 export function KeyboardSection() {
@@ -69,6 +85,8 @@ export function KeyboardSection() {
 	const rootRef = useRef<HTMLDivElement>(null);
 	const [overrides, setOverrides] = useState<KeymapOverrides>({});
 	const [rebinding, setRebinding] = useState<KeymapAction | null>(null);
+	const [rebindFirst, setRebindFirst] = useState<string | null>(null);
+	const firstTimerRef = useRef<number | null>(null);
 	const [rebindError, setRebindError] = useState<string | null>(null);
 	const [nonce, setNonce] = useState(0);
 	const revision = useKeymapRevision();
@@ -81,9 +99,39 @@ export function KeyboardSection() {
 		setOverrides(loadOverrides());
 	}, [nonce, revision]);
 
-	// The capture listener — only while a rebind is armed.
+	// The capture listener — only while a rebind is armed. A bare first key
+	// waits SEQUENCE_TIMEOUT_MS for a second key (a sequence, e.g. `gg` or
+	// `space>n`); if none arrives, the first key saves as a single binding.
+	// Modifier chords and plugin actions save immediately (plugins stay
+	// single-step).
 	useEffect(() => {
 		if (!rebinding) return;
+		const clearFirst = () => {
+			if (firstTimerRef.current !== null) { clearTimeout(firstTimerRef.current); firstTimerRef.current = null; }
+			setRebindFirst(null);
+		};
+		const commit = (binding: string) => {
+			clearFirst();
+			const own = KEYBOARD_ACTIONS.find(action => action.id === rebinding)?.binding;
+			if (binding !== own && /(?:^|\+)(?:enter|tab|escape|capslock|dead|process|unidentified)$/.test(binding)) {
+				setRebindError("That key can’t be a shortcut. Escape, Tab and Enter are reserved."); return;
+			}
+			if (rebinding.startsWith("plugin:")) {
+				if (!isPluginShortcutBinding(binding)) { setRebindError("That key can’t be a shortcut. Use a single key or an Alt combination."); return; }
+				const next = nextOverrides(loadOverrides(), rebinding, binding);
+				const row = resolvePluginShortcuts(candidates, next, coreShortcutBindings(next)).find(row => row.id === rebinding);
+				if (!row || row.status !== "active") { setRebindError(row?.reason ?? "This plugin action is no longer available."); return; }
+			} else {
+				const holder = holderOf(binding, rebinding as KeyAction);
+				if (holder) { setRebindError(`Already used by ${holder}`); return; }
+				const conflict = sequenceConflict(binding, rebinding as KeyAction);
+				if (conflict) { setRebindError(conflict); return; }
+			}
+			setRebindError(null);
+			saveOverrides(nextOverrides(loadOverrides(), rebinding, binding));
+			setRebinding(null);
+			setNonce((n) => n + 1);
+		};
 		const onKey = (e: KeyboardEvent) => {
 			if (!isInteractionScopeEligible(rootRef.current, controller)) return;
 			if (e.repeat || e.isComposing || e.keyCode === 229) return;
@@ -91,7 +139,7 @@ export function KeyboardSection() {
 			e.preventDefault();
 			e.stopPropagation();
 			if (e.key === "Escape") {
-				setRebinding(null); setRebindError(null);
+				clearFirst(); setRebinding(null); setRebindError(null);
 				return;
 			}
 			// Modifier keydowns arrive one by one (⌘ down, then ⇧, then the
@@ -100,28 +148,31 @@ export function KeyboardSection() {
 			if (e.key === "Control" || e.key === "Meta" || e.key === "Alt" || e.key === "Shift") return;
 			const binding = eventBinding(e);
 			if (!binding) return;
-			// Enter, Tab and Escape stay with the host. An action may be given
-			// back its own default, which for thinking level is Shift+Tab.
-			const own = KEYBOARD_ACTIONS.find(action => action.id === rebinding)?.binding;
-			if (binding !== own && /(?:^|\+)(?:enter|tab|escape|capslock|dead|process|unidentified)$/.test(binding)) {
-				setRebindError("That key can’t be a shortcut. Escape, Tab and Enter are reserved."); return;
+			if (rebinding.startsWith("plugin:")) { commit(binding); return; }
+			if (rebindFirst !== null) {
+				const second = sequenceStep(e);
+				if (!second || second.startsWith("alt+") || /(?:^|\+)(?:enter|tab|escape|capslock|dead|process|unidentified)$/.test(second)) {
+					setRebindError("That key can’t be a shortcut. Escape, Tab and Enter are reserved.");
+					clearFirst(); return;
+				}
+				commit(`${rebindFirst}>${second}`);
+				return;
 			}
-			const holder = rebinding.startsWith("plugin:") ? undefined : holderOf(binding, rebinding as KeyAction);
-			if (holder) { setRebindError(`Already used by ${holder}`); return; }
-			const next = nextOverrides(loadOverrides(), rebinding, binding);
-			if (rebinding.startsWith("plugin:")) {
-				if (!isPluginShortcutBinding(binding)) { setRebindError("That key can’t be a shortcut. Use a single key or a Mod/Alt combination."); return; }
-				const row = resolvePluginShortcuts(candidates, next, coreShortcutBindings(next)).find(row => row.id === rebinding);
-				if (!row || row.status !== "active") { setRebindError(row?.reason ?? "This plugin action is no longer available."); return; }
+			// A bare first key may be a sequence prefix: wait for a second
+			// key, or save it as a single binding when the window lapses.
+			if (!e.metaKey && !e.ctrlKey && !e.altKey && (binding.length === 1 || binding === " ")) {
+				setRebindFirst(binding === " " ? "space" : binding);
+				firstTimerRef.current = window.setTimeout(() => commit(binding), SEQUENCE_TIMEOUT_MS);
+				return;
 			}
-			setRebindError(null);
-			saveOverrides(next);
-			setRebinding(null);
-			setNonce((n) => n + 1);
+			commit(binding);
 		};
 		window.addEventListener("keydown", onKey, true);
-		return () => window.removeEventListener("keydown", onKey, true);
-	}, [rebinding, controller, candidates]);
+		return () => {
+			window.removeEventListener("keydown", onKey, true);
+			if (firstTimerRef.current !== null) { clearTimeout(firstTimerRef.current); firstTimerRef.current = null; }
+		};
+	}, [rebinding, rebindFirst, controller, candidates]);
 
 	function resetOne(id: KeyAction) {
 		const holder = holderOf(KEYBOARD_ACTIONS.find(action => action.id === id)?.binding ?? "", id);
@@ -163,7 +214,7 @@ export function KeyboardSection() {
 									>
 										<span className="flex items-center gap-2">
 											<kbd className="rounded-sm border border-border bg-muted px-1.5 py-0.5 font-ui text-xs">
-												{rebinding === def.id ? "Press keys…" : effective ? formatBinding(effective) : "Unbound"}
+												{rebinding === def.id ? (rebindFirst ? "Press second key…" : "Press keys…") : effective ? formatBinding(effective) : "Unbound"}
 											</kbd>
 											{def.displayOnly ? null : rebinding === def.id ? (
 												<button

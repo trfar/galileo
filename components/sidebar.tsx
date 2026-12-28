@@ -18,6 +18,7 @@ import { CoverageMenuBlock } from "@/components/extraction-coverage";
 import { GalileoMark } from "@/components/galileo-mark";
 import { BrailleSpinner } from "@/components/braille-spinner";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
+import { CommandLine } from "@/components/command-line";
 import { EdgeSwipe } from "@/components/edge-swipe";
 import { keepShortcutsAcrossLaunches } from "@/components/saved-shortcuts";
 import { SettingsDialogProvider, useSettingsDialog } from "@/components/settings/settings-dialog.tsx";
@@ -485,6 +486,31 @@ function SessionsSidebar() {
 	}, []);
 	const pathname = usePathname();
 	const router = useRouter();
+	// Command-line seams (K4): `:next` / `:prev` step through the chat
+	// list (wrapping); `:Name` fuzzy-opens the first title match and
+	// reports back when nothing matches.
+	useEffect(() => {
+		const step = (e: Event) => {
+			const delta = (e as CustomEvent<{ step: number }>).detail?.step ?? 0;
+			if (!delta || !chats?.length) return;
+			const current = pathname.startsWith("/chat/") ? pathname.slice("/chat/".length) : null;
+			const index = current ? chats.findIndex((chat) => chat.id === current) : -1;
+			const next = chats[(index + delta + chats.length) % chats.length]!;
+			router.push(`/chat/${next.id}`);
+		};
+		const openByName = (e: Event) => {
+			const query = ((e as CustomEvent<{ query: string }>).detail?.query ?? "").trim().toLowerCase();
+			const match = query && chats?.find((chat) => chat.title.toLowerCase().includes(query));
+			if (match) router.push(`/chat/${match.id}`);
+			else window.dispatchEvent(new CustomEvent("galileo:command-not-found", { detail: { query } }));
+		};
+		window.addEventListener("galileo:command-session-step", step);
+		window.addEventListener("galileo:command-open-session", openByName);
+		return () => {
+			window.removeEventListener("galileo:command-session-step", step);
+			window.removeEventListener("galileo:command-open-session", openByName);
+		};
+	}, [chats, pathname, router]);
 	// Overlay mode: any navigation (session row, kind door, logo, search
 	// Enter) closes the drawer so the new page is not covered.
 	useEffect(() => {
@@ -1314,6 +1340,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 				    after the content in the tree, but it's window-level so order only
 				    matters for the events it dispatches, never for DOM priority. */}
 				<KeyboardShortcuts />
+				<CommandLine />
 				<EdgeSwipe />
 				<RecordingSign />
 				<PluginWidgets />

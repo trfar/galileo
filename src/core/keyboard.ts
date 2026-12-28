@@ -49,12 +49,17 @@ export type KeyAction =
 	| "toggle-agent-thinking"
 	| "open-session-structure"
 	| "toggle-question-thread"
+	| "insert"
+	| "command-line"
+	| "new-practice-session"
 	| "focus-panel-left"
 	| "focus-panel-right"
 	| "scroll-up"
 	| "scroll-down"
 	| "scroll-half-up"
-	| "scroll-half-down";
+	| "scroll-half-down"
+	| "scroll-top"
+	| "scroll-bottom";
 
 /** Where Settings and the cheat sheet group an action. The dispatcher and
  *  mounted surfaces enforce each action's runtime scope. */
@@ -67,6 +72,9 @@ export interface KeyActionDef {
 	scope: KeyScope;
 	/** "" = unbound until the user assigns a key in Settings → Keyboard. */
 	binding: string;
+	/** Fixed secondary bindings (not rebindable, not shown in Settings).
+	 *  E.g. Alt+←/→ remain panel hops alongside the Normal-mode h/l. */
+	aliases?: readonly string[];
 	/** Display-only (cheat sheet) — contextual keys a SURFACE owns (the
 	 *  question dock's row machine); never dispatched from the registry,
 	 *  so they can't leak to pages where the surface isn't mounted. */
@@ -74,27 +82,36 @@ export interface KeyActionDef {
 }
 
 export const KEYBOARD_ACTIONS: readonly KeyActionDef[] = [
-	{ id: "toggle-dictation", label: "Toggle dictation", scope: "global", 	binding: "alt+d" },
-	{ id: "open-settings", label: "Open settings", scope: "global", 	binding: "alt+," },
-	{ id: "open-model-picker", label: "Model selector", scope: "chat", 	binding: "alt+k" },
-	{ id: "cycle-thinking", label: "Cycle thinking level", scope: "chat", binding: "shift+tab" },
-	{ id: "toggle-sidebar", label: "Toggle sessions sidebar", scope: "global", 	binding: "alt+b" },
-	{ id: "toggle-right-panel", label: "Toggle right panel", scope: "global", 	binding: "alt+shift+b" },
+	{ id: "toggle-dictation", label: "Toggle dictation", scope: "global", binding: "alt+d", aliases: ["space>d"] },
+	{ id: "open-settings", label: "Open settings", scope: "global", binding: "alt+,", aliases: ["space+,"] },
+	{ id: "open-model-picker", label: "Model selector", scope: "chat", binding: "alt+k", aliases: ["space+m"] },
+	{ id: "cycle-thinking", label: "Cycle thinking level", scope: "chat", binding: "shift+tab", aliases: ["space+t"] },
+	{ id: "toggle-sidebar", label: "Toggle sessions sidebar", scope: "global", binding: "alt+b", aliases: ["space+b"] },
+	{ id: "toggle-right-panel", label: "Toggle right panel", scope: "global", binding: "alt+shift+b", aliases: ["space+e"] },
 	{ id: "close-right-panel-tab", label: "Close right panel tab", scope: "right-panel", 	binding: "alt+w" },
-	{ id: "sessions-search", label: "Search sessions", scope: "global", 	binding: "alt+shift+f" },
-	{ id: "focus-panel-left", label: "Focus the panel to the left", scope: "global", binding: "alt+arrowleft" },
-	{ id: "focus-panel-right", label: "Focus the panel to the right", scope: "global", binding: "alt+arrowright" },
-	{ id: "scroll-up", label: "Scroll up", scope: "global", binding: "" },
-	{ id: "scroll-down", label: "Scroll down", scope: "global", binding: "" },
-	{ id: "scroll-half-up", label: "Scroll up half a page", scope: "global", binding: "" },
-	{ id: "scroll-half-down", label: "Scroll down half a page", scope: "global", binding: "" },
+	{ id: "sessions-search", label: "Search sessions", scope: "global", binding: "alt+shift+f", aliases: ["space+s"] },
+	{ id: "focus-panel-left", label: "Focus the panel to the left", scope: "global", binding: "h", aliases: ["alt+arrowleft"] },
+	{ id: "focus-panel-right", label: "Focus the panel to the right", scope: "global", binding: "l", aliases: ["alt+arrowright"] },
+	// Normal-mode scroll (K3): j/k line scroll, d/u half-page. The
+	// continuous pair follows the held key; half-page jumps repeat.
+	{ id: "scroll-up", label: "Scroll up", scope: "global", binding: "k" },
+	{ id: "scroll-down", label: "Scroll down", scope: "global", binding: "j" },
+	{ id: "scroll-half-up", label: "Scroll up half a page", scope: "global", binding: "u" },
+	{ id: "scroll-half-down", label: "Scroll down half a page", scope: "global", binding: "d" },
+	// Sequences (K2): `gg` / `G` jump the scroll area to its ends. "G"
+	// is written as the sequence "g>shift+g" because bare Shift+letter
+	// collapses to the lowercase key everywhere else.
+	{ id: "scroll-top", label: "Scroll to top", scope: "global", binding: "g>g" },
+	{ id: "scroll-bottom", label: "Scroll to bottom", scope: "global", binding: "g>shift+g" },
 	// (The Alt+↑/↓/↵ session cycle was RETIRED, owner 2026-10-10: barely
 	// used, felt laggy. Session navigation lives IN the search now — ↑/↓
 	// walk the filtered list, Enter opens (first match when nothing
 	// walked) — see sidebar.tsx's search input.)
-	{ id: "jump-graph", label: "Graph view", scope: "global", 	binding: "alt+g" },
-	{ id: "new-session", label: "New session", scope: "global", 	binding: "alt+n" },
-	{ id: "rename-session", label: "Rename session", scope: "chat", binding: "f2" },
+	{ id: "jump-graph", label: "Graph view", scope: "global", binding: "alt+g", aliases: ["space+g"] },
+	{ id: "new-session", label: "New session", scope: "global", binding: "alt+n", aliases: ["space>n"] },
+	// Leader-only door (K5): no Alt default, the Space leader is the way in.
+	{ id: "new-practice-session", label: "New practice session", scope: "global", binding: "space>p" },
+	{ id: "rename-session", label: "Rename session", scope: "chat", binding: "f2", aliases: ["space+r"] },
 	{ id: "toggle-user-thinking", label: "Toggle all your thinking", scope: "chat", 	binding: "alt+t" },
 	{ id: "toggle-why", label: "Toggle all Why", scope: "chat", 	binding: "alt+y" },
 	{ id: "toggle-agent-thinking", label: "Toggle all agent thinking", scope: "chat", binding: "" },
@@ -102,8 +119,13 @@ export const KEYBOARD_ACTIONS: readonly KeyActionDef[] = [
 	{ id: "toggle-question-thread", label: "Question · ask for a nudge (side thread)", scope: "chat", 	binding: "alt+j" },
 	// Mod+F is surface-scoped: graph node search and session text Find share
 	// one action/binding. Only the currently mounted surface listens.
-	{ id: "find", label: "Find", scope: "global", 	binding: "alt+f" },
-	{ id: "cheat-sheet", label: "Shortcut cheat sheet", scope: "global", binding: "?" },
+	{ id: "find", label: "Find", scope: "global", binding: "alt+f", aliases: ["space>f", "/"] },
+	// Normal-mode entry (K1): bare `i` from a neutral focus enters the
+	// active surface's first text field (the Tab chain's first stop).
+	{ id: "insert", label: "Insert (focus first field)", scope: "global", binding: "i" },
+	// Command line (K4): bare `:` from Normal opens the bottom cmdline.
+	{ id: "command-line", label: "Command line", scope: "global", binding: ":", aliases: ["space>space"] },
+	{ id: "cheat-sheet", label: "Shortcut cheat sheet", scope: "global", binding: "?", aliases: ["space>?" ] },
 	// The question dock's row machine (wave B) — displayOnly: the dock owns
 	// the keys while a question is expanded; the registry never dispatches
 	// them, so bare arrows stay free everywhere else.
@@ -175,7 +197,8 @@ export function effectiveKeymap(): Map<string, KeyAction> {
 		if (def.displayOnly) continue; // surface-owned, never dispatched
 		if ((overrides[def.id] !== undefined) !== saved) continue;
 		const binding = overrides[def.id] ?? def.binding;
-		if (typeof binding === "string" && binding) map.set(binding, def.id);
+		if (typeof binding === "string" && binding && !binding.includes(">")) map.set(binding, def.id);
+		for (const alias of def.aliases ?? []) if (!alias.includes(">")) map.set(alias, def.id);
 	}
 	return map;
 }
@@ -185,12 +208,48 @@ export function actionForBinding(binding: string): KeyAction | undefined {
 	return effectiveKeymap().get(binding);
 }
 
+/** How long the dispatcher waits for the second key of a sequence
+ *  (`gg`, `space>n`) before dropping the pending prefix. */
+export const SEQUENCE_TIMEOUT_MS = 650;
+
+/** The canonical step name for one key press inside a sequence. Space is
+ *  "space" (not " "); Shift+letter keeps its shift so `G` is
+ *  distinguishable from `g`. Ctrl and non-mac ⌘ produce no step. */
+export function sequenceStep(e: KeyboardEvent): string {
+	if (e.ctrlKey || (e.metaKey && !IS_MAC)) return "";
+	if (e.key === " ") return "space";
+	if (e.key.length === 1 && e.shiftKey && /^[a-zA-Z]$/.test(e.key)) return "shift+" + e.key.toLowerCase();
+	return eventBinding(e);
+}
+
 /** The effective (override-aware) binding for one action — display use. */
 export function bindingForAction(id: KeyAction): string {
 	const overrides = loadOverrides();
 	const def = KEYBOARD_ACTIONS.find((a) => a.id === id);
 	if (!def) return "";
 	return overrides[id] ?? def.binding;
+}
+
+/** Which action a full sequence ("g>g", "space>n") fires, if any.
+ *  Primary bindings and aliases both count. */
+export function sequenceActionFor(sequence: string): KeyAction | undefined {
+	const overrides = loadOverrides();
+	for (const def of KEYBOARD_ACTIONS) {
+		if (def.displayOnly) continue;
+		const bindings = [overrides[def.id] ?? def.binding, ...(def.aliases ?? [])];
+		if (bindings.some((binding) => typeof binding === "string" && binding.includes(">") && binding === sequence)) return def.id;
+	}
+	return undefined;
+}
+
+/** True when a step starts at least one sequence binding. */
+export function isSequencePrefix(step: string): boolean {
+	const overrides = loadOverrides();
+	return KEYBOARD_ACTIONS.some((def) => {
+		if (def.displayOnly) return false;
+		const bindings = [overrides[def.id] ?? def.binding, ...(def.aliases ?? [])];
+		return bindings.some((binding) => typeof binding === "string" && binding.includes(">") && binding.split(">")[0] === step);
+	});
 }
 
 /**
@@ -300,10 +359,14 @@ const KEY_GLYPH: Record<string, string> = {
 	" ": "Space",
 };
 
-/** Format a binding for display: "alt+shift+f" → "⌥⇧F". Legacy "mod+"
- *  spellings (un-migrated plugin defaults) display the same as "alt+". */
+/** Format a binding for display: "alt+shift+f" → "⌥⇧F", sequences step by
+ *  step ("g>g" → "G G", "space>n" → "Space N"). Legacy "mod+" spellings
+ *  (un-migrated plugin defaults) display the same as "alt+". */
 export function formatBinding(binding: string): string {
 	if (!binding) return "";
+	if (binding.includes(">")) {
+		return binding.split(">").map((step) => formatBinding(step)).join(" ");
+	}
 	const glyphs: string[] = [];
 	let rest = binding;
 	while (true) {

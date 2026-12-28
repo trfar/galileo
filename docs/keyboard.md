@@ -17,18 +17,22 @@ Press **?** outside a text field for the in-app cheat sheet. See [Getting starte
 | Toggle right panel | Alt+Shift+B |
 | Close right panel tab | Alt+W (while focused in a right-panel tab) |
 | Search sessions | Alt+Shift+F |
-| Focus the panel to the left / right | Alt+Left / Alt+Right |
-| Scroll up / down while held | Unbound |
-| Scroll up / down half a page | Unbound |
+| Focus the panel to the left / right | h / l (Alt+Left / Alt+Right alias) |
+| Scroll up / down while held | k / j |
+| Scroll up / down half a page | u / d |
+| Scroll to top / bottom | gg / G |
+| Insert (focus first field) | i |
+| Command line | : (Space + Space also opens it) |
 | Graph view | Alt+G |
 | New session | Alt+N |
+| New practice session | Space + p |
 | Rename current session | F2 |
 | Toggle all your thinking in the session | Alt+T |
 | Toggle all Why explanations and Recall/Explain Answer disclosures in the session | Alt+Y |
 | Toggle all agent thinking in the session | Unbound |
 | Open Session Structure | Unbound |
-| Find in session / search graph or chains view | Alt+F |
-| Shortcut cheat sheet | ? |
+| Find in session / search graph or chains view | Alt+F, Space+f, or / |
+| Shortcut cheat sheet | ? (Space + ? also) |
 
 Surface-specific actions require their surface to be mounted. Any action can
 be rebound to a single key such as **/**.
@@ -89,33 +93,91 @@ key: Rebind and Reset name the action already using it. If an older saved
 setting has such a pair, the row that does not fire says so.
 Tab and Esc also have dedicated handling outside ordinary registry dispatch.
 
+## Normal mode
+
+**Normal** is focus-derived, not a mode state: you are in Normal whenever
+focus is on a non-text surface (the panel container, the transcript, a
+button). Bare keys do nothing while typing — they belong to the field.
+
+- **Esc** from a text field leaves it for Normal: focus lands on the
+  panel container. Field-local Esc actions still win first (dictation
+  stop, rename cancel, the Other-input blur).
+- **`i`** from Normal enters the active surface's first text field —
+  the same first stop **Tab** takes from outside the chain.
+
+Once in Normal, the bare-key layer is live: `hjkl`, `d`/`u`, `gg`/`G`,
+sequences, and `:`.
+
+## Sequences and the leader
+
+Sequences are two keys within 650ms. The leader is **Space** (left or
+right): the second key picks the action.
+
+| Sequence | Action |
+|---|---|
+| Space + n / p | New teaching / practice session |
+| Space + g | Graph view |
+| Space + s | Search sessions |
+| Space + f | Find |
+| Space + m | Model selector |
+| Space + d | Toggle dictation |
+| Space + , | Open settings |
+| Space + b | Toggle sidebar |
+| Space + e | Toggle right panel |
+| Space + r | Rename session |
+| Space + t | Cycle thinking level |
+| Space + ? | Cheat sheet |
+| Space + Space | Command line |
+| gg / G | Scroll to top / bottom |
+
+An unmatched second key cancels the sequence and is processed fresh.
+In Settings → Keyboard, pressing a bare first key waits for a second
+key (or 650ms, which saves it as a single binding).
+
+## Command line
+
+**`:`** from Normal opens a bottom command line. **Enter** runs, **Esc**
+cancels, **↑/↓** walk history (kept per device). Commands:
+
+`:new` `:practice` `:graph` `:home` `:sessions` `:find` `:model`
+`:settings` `:dictate` `:rename` `:next` `:prev` `:help` `:q`
+
+`:q` goes home (a browser cannot quit). An unknown name fuzzy-opens
+the first session whose title contains it (`:Statistics`); no match
+reports an error in the bar. `:help` opens the cheat sheet, which
+lists every command.
+
 ## Moving between panels
 
-The sidebar, the page and the side panel sit side by side. **Alt+Left** and
-**Alt+Right** (⌥ on macOS) move focus one panel over. They skip a hidden panel
-without opening it, stop at the outer ones, and return to where focus last was
-in that panel. Arriving does not choose a control, so **Enter** runs the page's
-main action. A control you had already reached by keyboard, with no click since,
-keeps its focus ring and **Enter** presses it. In a text field with text, a
-combination that edits text stays with the field: Option+Left/Right jumps by
-word on macOS. Windows and Linux jump by word with Ctrl+arrow, so Alt+Left/Right
-switches panels from any field there. The same rule applies if you rebind these
-actions; an empty field keeps none of them.
+The sidebar, the page and the side panel sit side by side. In Normal,
+**h** and **l** move focus one panel over; **Alt+Left** and **Alt+Right**
+(⌥ on macOS) stay as fixed aliases that also work from fields. They skip
+a hidden panel without opening it, stop at the outer ones, and return
+to where focus last was in that panel. Arriving does not choose a
+control, so **Enter** runs the page's main action. A control you had
+already reached by keyboard, with no click since, keeps its focus ring
+and **Enter** presses it. In a text field with text, a combination that
+edits text stays with the field: Option+Left/Right jumps by word on
+macOS. Windows and Linux jump by word with Ctrl+arrow, so Alt+Left/Right
+switches panels from any field there. The same rule applies if you
+rebind these actions; an empty field keeps none of them.
 
-A keyboard move between areas flashes an outline around where you landed, for as
-long as the band on a passage you jump to: the panel for Alt+Left/Right, and the
-field or answer list for **Tab**. At an outer panel, Alt+Left/Right flashes the
-one you are in. Clicks do not flash. What **Space** or **Enter** will act on
-stays marked, as the walked answer row or the focus ring.
+A keyboard move between areas flashes an outline around where you
+landed, for as long as the band on a passage you jump to: the panel for
+h/l or Alt+Left/Right, and the field or answer list for **Tab**. At an
+outer panel, h/l or Alt+Left/Right flashes the one you are in. Clicks do
+not flash. What **Space** or **Enter** will act on stays marked, as the
+walked answer row or the focus ring.
 
 ## Scrolling
 
-The four scroll actions are unbound until you assign keys in **Settings →
-Keyboard**. They move the scroll area around the focused control, else the
-largest one in the panel or floating window you are in, else the page's. The
-continuous pair scrolls steadily while the key is held; the half-page pair jumps
-at once and repeats. Scrolling up stops the transcript following a reply, as the
-mouse wheel does; scrolling back to the bottom resumes it.
+In Normal, **k** / **j** scroll line by line (holding one scrolls
+steadily), **u** / **d** jump half a page, and **gg** / **G** jump to
+the top / bottom. They move the scroll area around the focused
+control, else the largest one in the panel or floating window you are
+in, else the page's. Scrolling up stops the transcript following a
+reply, as the mouse wheel does; scrolling back to the bottom resumes
+it. All six are rebindable in **Settings → Keyboard**.
 
 macOS may not report that a key was released while Alt (Option) is held. A
 continuous scroll bound with Alt therefore also stops when the key stops
@@ -321,14 +383,16 @@ File-path attachment chips and drag-and-drop keep their existing behavior.
   **↓** focuses that button, **Enter** activates it, and **↑** or activation
   returns focus to search. Menus without a search field instead move button focus
   with wrapping **↑/↓**, support **Home/End**, and use native **Enter** activation.
-- **Find (Alt+F):** in the graph, focuses node search; with the chains view
-  open, focuses that view's search instead. In a session, opens a
-  literal, case-insensitive search of displayed session text, including offscreen
-  scroll content but excluding hidden/collapsed content, draft fields, and embedded
-  documents. **Enter / Shift+Enter** in the Find field move to the next/previous
-  match with wrap. **Esc** closes Find, clears highlights, and restores prior
-  focus. Reopening retains the query and reading position within that session;
-  changing sessions resets Find. A foreground menu/dialog takes priority.
+- **Find (Alt+F, Space+f, or `/`):** in the graph, focuses node search;
+  with the chains view open, focuses that view's search instead. In a
+  session, opens a literal, case-insensitive search of displayed session
+  text, including offscreen scroll content but excluding hidden/collapsed
+  content, draft fields, and embedded documents. **Enter / Shift+Enter** in
+  the Find field move to the next/previous match with wrap; **n** / **N**
+  do the same from outside the Find field while Find is open. **Esc**
+  closes Find, clears highlights, and restores prior focus. Reopening
+  retains the query and reading position within that session; changing
+  sessions resets Find. A foreground menu/dialog takes priority.
 
 ## Maintainer entry points
 

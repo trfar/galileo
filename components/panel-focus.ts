@@ -66,6 +66,19 @@ export function focusNeighbourPanel(doc: Document, origin: Element | null, step:
 	flashFocus(next, controller);
 }
 
+/** Leave a text field for Normal: focus the panel container the field
+ *  belongs to (the current panel, falling back to main), flashing it like
+ *  a panel hop. Focus-derived Normal — no mode state. */
+export function enterNormal(doc: Document, origin: Element | null,
+	controller: InteractionLayersController | null): void {
+	const panel = currentPanel(doc, origin);
+	if (!panel) return;
+	if (!panel.hasAttribute("tabindex")) panel.setAttribute("tabindex", "-1");
+	lastPanel = panel;
+	placeFocus(panel);
+	flashFocus(panel, controller);
+}
+
 export function trackPanels(win: Window): () => void {
 	const roots = new WeakSet<ShadowRoot>();
 	let released = false;

@@ -92,6 +92,7 @@ export * from "./session-navigation.ts";
 export * from "./auth-keys.ts";
 // keyboard.ts: the shortcut registry + binding normalization (pure, browser-safe).
 export * from "./keyboard.ts";
+export * from "./commands.ts";
 export * from "./edge-swipe.ts";
 export * from "./plugin-shortcuts.ts";
 export * from "./coverage.ts";

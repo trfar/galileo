@@ -13,7 +13,7 @@ import type { InteractionLayersController } from "./interaction-layers";
 import { currentPanel, FLOATING_WINDOW, mainPanel, PANEL } from "./panel-focus";
 import { isShownOnPage } from "./plugin-input-focus";
 
-export type ScrollAction = "scroll-up" | "scroll-down" | "scroll-half-up" | "scroll-half-down";
+export type ScrollAction = "scroll-up" | "scroll-down" | "scroll-half-up" | "scroll-half-down" | "scroll-top" | "scroll-bottom";
 
 /** Pixels per second. */
 const SPEED = 900;
@@ -122,6 +122,8 @@ export function scrollByKey(event: KeyboardEvent, action: ScrollAction, origin: 
 	}
 	const area = scrollArea(document, origin, controller);
 	if (!area) return;
+	if (action === "scroll-top") { releaseFollow(area); area.scrollTo({ top: 0, behavior: "instant" }); return; }
+	if (action === "scroll-bottom") { area.scrollTo({ top: area.scrollHeight, behavior: "instant" }); return; }
 	if (action === "scroll-up" || action === "scroll-half-up") releaseFollow(area);
 	if (continuous) startContinuous(event, action, area);
 	else area.scrollBy({ top: (action === "scroll-half-up" ? -0.5 : 0.5) * area.clientHeight, behavior: "instant" });

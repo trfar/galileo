@@ -107,6 +107,22 @@ export function SessionFind({ scopeRef, scrollContextRef }: {
 		return () => document.removeEventListener("keydown", onEscape);
 	}, [open, close, controller, scopeRef]);
 
+	// `n` / `N` cycle matches while Find is open (K5), but only from
+	// outside the Find input — typing `n` in the query must stay text.
+	useEffect(() => {
+		if (!open || !isInteractionScopeEligible(scopeRef.current, controller)) return;
+		const onStep = (event: KeyboardEvent) => {
+			if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+			if (event.key !== "n" && event.key !== "N") return;
+			if (document.activeElement === inputRef.current) return;
+			if (rightPanelOrigin(event.target) || !isInteractionScopeEligible(scopeRef.current, controller)) return;
+			event.preventDefault();
+			step(event.key === "N" ? -1 : 1);
+		};
+		document.addEventListener("keydown", onStep);
+		return () => document.removeEventListener("keydown", onStep);
+	}, [open, controller, scopeRef]);
+
 	useEffect(() => {
 		if (!open || !scopeRef.current) return;
 		const scope = scopeRef.current;
