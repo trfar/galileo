@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Link } from "react-router";
 import { usePathname, useRouter } from "@/lib/navigation";
 import { MenuShell } from "@/components/menu-shell";
+import { installCoarsePointer, installKeyboardInset } from "@/components/touch-chrome";
 import { DeleteFolderDialog, DeleteSessionDialog, folderDeleteCopy, type DeleteDialogCopy } from "@/components/delete-session-dialog";
 import { SessionKindIcon, useKindCatalog } from "@/components/session-kind-icon";
 import { isPluginSessionKindId } from "@/src/core";
@@ -164,7 +165,15 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 		// which starts closed so the content leads on a phone.
 		setOpen(stored === null ? window.innerWidth >= SIDEBAR_AUTOCLOSE : stored === "1");
 		setMounted(true);
-		return () => off?.();
+		// Touch chrome (T3): coarse-pointer tap targets and the virtual
+		// keyboard inset. Both are no-ops on fine-pointer devices.
+		const offCoarse = installCoarsePointer(window);
+		const offInset = installKeyboardInset(window);
+		return () => {
+			off?.();
+			offCoarse();
+			offInset();
+		};
 	}, []);
 
 	// Overlay mode (below SIDEBAR_AUTOCLOSE, any platform): the sidebar is
