@@ -33,7 +33,6 @@ import {
 import { runPiTurn } from "./pi/ui-stream.ts";
 import { chatUserId } from "../store/chats.ts";
 import { runWithUser } from "./request-context.ts";
-import { NativeConfirmedInputs } from "./pi/native-confirmed-inputs.ts";
 import { setFileAccessPolicy } from "../agent/tools/file-access.ts";
 import { fileAccessPolicy } from "./file-access.ts";
 import { collectToolCallIds } from "./pi/call-ids.ts";
@@ -51,10 +50,6 @@ import { prepareSubmissionImages, prepareSubmissionImageChannels, prepareProblem
 import { preparePluginProblemSubmission, requirePluginProblemTarget, type ProblemTypeResolver } from "./plugin-problems.ts";
 import { practiceResultOccurrence } from "../core/plugin-problems.ts";
 import { providerKeyPresent } from "./keys.ts";
-import { CLAUDE_CODE_PROVIDER } from "../core/contracts/claude-code.ts";
-import { ANTIGRAVITY_LEARNER_WRITE_FAILED, ANTIGRAVITY_PROVIDER } from "../core/contracts/antigravity.ts";
-import { AcpLearnerWriteError, closeLiveAcpSession, verifyAcpResumePrefix } from "../agent/antigravity/acp-agent.ts";
-import { markUnsynchronizedNativePose, nativePoseError, NativePoseSettlementError, settleNativeResume } from "./antigravity-pose.ts";
 import {
 	extractionEnabled,
 	graphToolsEnabled,
@@ -69,7 +64,7 @@ import { applyParkedDismissal } from "./dismissal-park.ts";
 import { sideConversationEntries } from "../core/side-chat.ts";
 import { sideChats, type SideChatService } from "./side-chat.ts";
 import { savedSessionMemory } from "./session-query/evidence.ts";
-import { ANTIGRAVITY_SIDE_CONTEXT_BUDGET_ERROR, SIDE_CONTEXT_BUDGET_ERROR, nativeSideBudget, sideBudgetRetryDrops, sideContextWindow } from "./side-context-budget.ts";
+import { SIDE_CONTEXT_BUDGET_ERROR, sideBudgetRetryDrops, sideContextWindow } from "./side-context-budget.ts";
 import { clearForegroundTurnRequirement, registerTurn, rememberTurnFailure, requireForegroundTurn, settledTurnResponse, turnFailure, turnRequiresForeground, unregisterTurn } from "./turn-runs.ts";
 import { normalizePracticeAppend, persistTurn, triggerExtraction, TurnPersistenceError } from "./turn-service.ts";
 import { hasUnresolvedQuestion, isNeutralTailMarker, nativePoseSources, pendingPluginQuestionOf, pluginQuestionCallsOf, pluginQuestionResultMatches, questionCallsOf, selectedPracticeHistoryOf } from "../core/native-messages.ts";
@@ -117,59 +112,13 @@ import type { CallUsage, ChatRecord } from "../core/contracts.ts";
 /** Fresh check only at new background-run admission; never cancel a run
  * already in progress when the opt-in is switched off. */
 function connectionBackgroundAllowed(provider: string): boolean {
-	return subscriptionBackgroundAllowed(provider) && ((provider !== CLAUDE_CODE_PROVIDER && provider !== ANTIGRAVITY_PROVIDER) || providerKeyPresent(provider));
+	return subscriptionBackgroundAllowed(provider);
 }
 
 function settlementErrorText(error: unknown): string {
-	return error instanceof TurnPersistenceError || error instanceof NativePoseSettlementError ? error.message : "An error occurred.";
+	return error instanceof TurnPersistenceError ? error.message : "An error occurred.";
 }
 
-/** A final learner result can wake a whole tool batch, not just its call.
- * Supply exact source occurrences and already-saved results to ACP; the new
- * result stays in current input, outside the bounded historical handoff. */
-function nativeAnswerBatch(messages: readonly GalileoMessage[], input: TurnInput, appends: readonly GalileoMessage[]) {
-	const submitted = appends[0];
-	if (appends.length !== 1 || submitted?.role !== "toolResult") return;
-	let target: PluginQuestionOccurrence | undefined;
-	if (input.type === "answer") {
-		const pending = questionCallsOf(messages).find(call => call.status === "answerable");
-		if (pending?.toolCallId === submitted.toolCallId && pending.tool === submitted.toolName) {
-			target = { messageId: pending.messageId, contentIndex: pending.contentIndex, toolCallId: pending.toolCallId, toolName: pending.tool };
-		}
-	} else if (input.type === "plugin-question-answer") {
-		target = pendingPluginQuestionOf(messages)?.occurrence;
-		if (!target || !submitted.galileoQuestionOccurrence || !samePluginQuestionOccurrence(target, submitted.galileoQuestionOccurrence)) return;
-	}
-	if (!target) return;
-	const ownerAt = messages.findIndex(message => message.id === target.messageId);
-	const owner = messages[ownerAt];
-	if (owner?.role !== "assistant") return;
-
-	const tail = messages.slice(ownerAt + 1);
-	// Legacy results have no occurrence annotation. Bind them only within
-	// the adjacent batch, modulo the same neutral markers as continuation.
-	const end = tail.findIndex(message => message.role !== "toolResult" && !isNeutralTailMarker(message));
-	const adjacent = end < 0 ? tail : tail.slice(0, end);
-	const calls: PluginQuestionOccurrence[] = [];
-	const resultMessageIds: string[] = [];
-	for (const [contentIndex, call] of owner.content.entries()) {
-		if (call.type !== "toolCall") continue;
-		const occurrence = { messageId: owner.id, contentIndex, toolCallId: call.id, toolName: call.name };
-		if (samePluginQuestionOccurrence(occurrence, target)) {
-			calls.push(occurrence);
-			continue;
-		}
-		const annotation = readPluginQuestionMessageAnnotation(owner, contentIndex);
-		const bound = annotation.status === "posed" || annotation.status === "unreadable";
-		const results = bound ? tail.filter(result => pluginQuestionResultMatches(result, occurrence, annotation))
-			: adjacent.filter(result => result.role === "toolResult" && result.toolCallId === call.id && result.toolName === call.name &&
-				!result.galileoQuestionOccurrence && (result.isError || (annotation.status === "absent" && (!(QUESTION_TOOLS as readonly string[]).includes(call.name) || result.details != null))));
-		if (results.length !== 1 || (!bound && owner.content.some((other, index) => index !== contentIndex && other.type === "toolCall" && other.id === call.id && other.name === call.name))) continue;
-		calls.push(occurrence);
-		resultMessageIds.push(results[0]!.id);
-	}
-	return { calls, resultMessageIds };
-}
 
 const jobRunner = createJobRunner({
 	chatStore: stores.chatStore,
@@ -180,8 +129,7 @@ const jobRunner = createJobRunner({
 	// between dispatch and spawn lands); an empty chain flows through as
 	// undefined and the runner refuses the spawn honestly.
 	engineFor: resolveEngine,
-	prepareEngine: (role) => resolveStageProvider(role) === ANTIGRAVITY_PROVIDER
-		? refreshConnectionCatalog(ANTIGRAVITY_PROVIDER) : undefined,
+	prepareEngine: undefined,
 	// Key-presence gate (provider-key interlude, 2026-09-25): the runner
 	// reads the resolved engine's provider and asks THIS check (the agent
 	// layer may not read the key store); a missing key refuses the spawn
@@ -208,14 +156,10 @@ export const extraction = createExtractionPipeline({
 		if (providers.some((provider) => !provider)) return undefined;
 		const chatGPT = providers.includes("chatgpt");
 		const native = providers.find((provider) => provider !== "chatgpt" && isSubscriptionProvider(provider));
-		const antigravity = providers.includes(ANTIGRAVITY_PROVIDER);
-		if (!chatGPT && !native && !antigravity) return undefined;
-		// Native subscription IDs share one snapshot transport. Refresh only
-		// the selected transports; AGY has its own on-demand local discovery.
+		if (!chatGPT && !native) return undefined;
 		return Promise.all([
 			...(chatGPT ? [refreshConnectionCatalog("chatgpt")] : []),
 			...(native ? [refreshConnectionCatalog(native)] : []),
-			...(antigravity ? [refreshConnectionCatalog(ANTIGRAVITY_PROVIDER)] : []),
 		]).then(() => undefined);
 	},
 	// BYOK (owner, 2026-09-22): the extraction stages resolve the chain —
@@ -356,19 +300,9 @@ export async function handleChatInput(
 	if (!bindingCurrent(initialRecord)) return bindingChanged();
 	let record = initialRecord;
 	const backgroundInput = input.type === "continue" || input.type === "steers";
-	const failedLearnerWake = () => Response.json({ error: ANTIGRAVITY_LEARNER_WRITE_FAILED }, { status: 403 });
-	if (backgroundInput && hasPendingAcpLearnerWriteFailure(record.messages)) return failedLearnerWake();
 
 	const capturedSession = { createdAt: record.createdAt, kind: record.kind };
 	const freshSubmission = input.type === "text" || input.type === "thinking" || input.type === "answer" || input.type === "plugin-question-answer" || input.type === "plugin-problem-submission";
-	const nativePoseAdmission = (candidate: typeof record) => {
-		if (!freshSubmission) return;
-		return nativePoseError(candidate);
-	};
-	const preliminaryPoseError = nativePoseAdmission(record);
-	// A known settlement failure in this process must not reach a grader.
-	// Cached CLI authority is not needed to answer a canonical pending pose.
-	if (preliminaryPoseError) return Response.json({ error: preliminaryPoseError }, { status: 409 });
 	try {
 		assertPluginQuestionInputAllowed(record.messages, input);
 		if (input.type !== "steers") assertNativeSubmissionTarget(record.messages, input);
@@ -444,11 +378,9 @@ export async function handleChatInput(
 	// persist (nothing durable changes); wake-pipeline turns ride the same
 	// path. The affected tier is strong — the conversation chain's own tier
 	// (a chat.model override still resolves through it).
-	if (isSubscriptionProvider(conversation.provider) || conversation.provider === ANTIGRAVITY_PROVIDER) await refreshConnectionCatalog(conversation.provider);
+	if (isSubscriptionProvider(conversation.provider)) await refreshConnectionCatalog(conversation.provider);
 	const refreshed = stores.chatStore.getChat(chatId);
 	if (!refreshed) return Response.json({ error: "Unknown chat" }, { status: 404 });
-	const poseError = nativePoseAdmission(refreshed);
-	if (poseError) return Response.json({ error: poseError }, { status: 409 });
 	if (isSubscriptionProvider(conversation.provider)) {
 		if (input.type === "steers" && !connectionBackgroundAllowed(conversation.provider)) {
 			return Response.json({ error: "Background use is off for this connection. Automatic follow-up remains deferred in its queue." }, { status: 403 });
@@ -488,7 +420,7 @@ export async function handleChatInput(
 	let compactionEngine: PiEngine;
 	try {
 		conversationEngine = piEngineForSpec(conversation, () => callPurpose.background, lifecycle, retentionForSlot("strong"));
-		compactionEngine = conversation.provider === ANTIGRAVITY_PROVIDER ? conversationEngine : piEngineForSpec(conversation, true, undefined, retentionForSlot("strong"), assertSessionDispatch, sessionSignal);
+		compactionEngine = piEngineForSpec(conversation, true, undefined, retentionForSlot("strong"), assertSessionDispatch, sessionSignal);
 	}
 	catch { return Response.json({ error: conversation.provider === "chatgpt" ? chatGPTStreamError("model catalog") : isSubscriptionProvider(conversation.provider) ? nativeSubscriptionError(conversation.provider, "model catalog") : "The selected model is unavailable." }, { status: 503 }); }
 	const capturedPolicy = submissionImagePolicyKey(conversationEngine);
@@ -517,38 +449,15 @@ export async function handleChatInput(
 	const thresholdTokens = effectiveThresholdTokens(effective.compaction?.thresholdTokens, contextWindow);
 	const systemPromptTokens = sessionPromptTokens(sessionKind, effective.agent.prompts, effective.agent.tools[QUERY_SESSIONS_TOOL] !== false);
 	const estimateModel = effective.compaction.includeReasoning ? conversationEngine.model : undefined;
-	const nativeConversation = !buildAgent && conversation.provider === ANTIGRAVITY_PROVIDER;
-	const writeOptions = nativeConversation ? { nativeSettlement: true } : undefined;
+	const writeOptions = undefined;
 	const settleDismissal = () => applyParkedDismissal(stores.chatStore, chatId, writeOptions, canUseSession && bindingCurrent);
-	let nativePromptAdmitted = false;
-	const nativeBudget = (messages: readonly GalileoMessage[]) => {
-		const live = messages.filter(message => (message as { role: string }).role !== "system");
-		const reference = record.antigravityResume;
-		const modelId = conversationEngine.model.id;
-		// A retained ref is only a hint. In particular, the native budget's
-		// delta estimator does not count intervening other-provider responses.
-		if (nativePromptAdmitted || !reference || live.slice(reference.messageCount).some(message => message.role === "assistant" && message.stopReason !== "error" && message.stopReason !== "aborted"))
-			return nativeSideBudget(live, modelId, 0, nativePromptAdmitted);
-		const proved = verifyAcpResumePrefix({ owner: chatId, reference, messages: live.slice(0, reference.messageCount), modelId, thinkingLevel: conversationEngine.level ?? "off" });
-		return nativeSideBudget(live, modelId, proved ? reference.messageCount : 0, false);
-	};
 	const fitsSideContext = (messages: readonly GalileoMessage[]) => {
-		if (nativeConversation) return nativeBudget(messages) === "fits";
 		const live = messages.filter((message) => (message as { role: string }).role !== "system");
-		// Hard admission is not the compaction trigger. CLI capacity comes from
-		// this request's latest matching session report, never catalog placeholders.
-		// Re-resolve at every gate: new responses/compaction can invalidate it.
-		// Retry's transient SDK prefix omits ALL tail failures. Keep the saved
-		// history in the metadata-only view so omission cannot revive a report
-		// invalidated by a genuine provider failure. New live responses win.
-		const saved = (conversation.provider === CLAUDE_CODE_PROVIDER || conversation.provider === ANTIGRAVITY_PROVIDER) ? stores.chatStore.getChat(chatId)?.messages ?? [] : [];
-		const savedIds = new Set(saved.map((message) => message.id));
-		const reportHistory = saved.length ? [...saved, ...live.filter((message) => !savedIds.has(message.id))] : live;
-		const window = sideContextWindow(reportHistory, conversationEngine.model, contextWindow, input.type === "retry");
+		const window = sideContextWindow(live, conversationEngine.model, contextWindow, input.type === "retry");
 		const budget = window === undefined ? thresholdTokens : Math.max(1, window - Math.min(COMPACTION_RESERVE_TOKENS, conversationEngine.model.maxTokens));
 		return projectedContextTokens(live, systemPromptTokens, estimateModel) <= budget;
 	};
-	const sideBudgetError = () => new Error(nativeConversation ? ANTIGRAVITY_SIDE_CONTEXT_BUDGET_ERROR : SIDE_CONTEXT_BUDGET_ERROR);
+	const sideBudgetError = () => new Error(SIDE_CONTEXT_BUDGET_ERROR);
 	const beforeCompaction = record.messages;
 	await ensureCompacted(
 		{
@@ -610,14 +519,13 @@ export async function handleChatInput(
 	record = compactedRecord;
 	// Never send the visible failed input without a learner action, even
 	// after a turn-less dismissal. An existing job wake parks on 403.
-	if (backgroundInput && hasPendingAcpLearnerWriteFailure(record.messages)) return failedLearnerWake();
 	// Final admission seam: every image/preflight await is over. Resolve via
 	// the SAME conversation chain, never a parallel role catalog. No await
 	// may intervene before the save-only write or beginTurn/write below.
 	const staleSubmission = () => Response.json({ code: "submission-stale", error: "The submission target or selected model changed. Your input has been kept." }, { status: 412 });
 	const submissionIsCurrent = (checkModel = true) => {
 		if (!freshSubmission) return true;
-		if (record.createdAt !== capturedSession.createdAt || record.kind !== capturedSession.kind || nativePoseAdmission(record)) return false;
+		if (record.createdAt !== capturedSession.createdAt || record.kind !== capturedSession.kind) return false;
 		try {
 			if (checkModel) {
 				const spec = resolveConversationSpec(record.settings, effectiveSettings().models.strong);
@@ -786,18 +694,9 @@ export async function handleChatInput(
 	const stagedAutomatic = isSubscriptionProvider(conversation.provider) && input.type === "steers";
 	// Host origin, not subscription billing cause: mount/sync `continue`
 	// and an idle `steers` wake have no new learner input. Retry is separate.
-	const assertNativeWork = nativeConversation && assertSessionDispatch ? () => {
-		assertSessionDispatch();
-		if (chatDeletionReserved(chatId)) throw new DOMException("Session deletion is pending", "AbortError");
-	} : undefined;
-	const guardedAutomatic = !!assertNativeWork && (input.type === "continue" || input.type === "steers");
-	const nativeAdmission = guardedAutomatic && input.type === "steers" ? Promise.withResolvers<boolean>() : undefined;
-	let persistBaseCount = stagedAutomatic || guardedAutomatic ? record.messages.length : agentMessages.length;
+	let persistBaseCount = stagedAutomatic ? record.messages.length : agentMessages.length;
 	try {
-		// Other providers append to the canonical record without mutating its
-		// native session. Keep the saved hint; AGY re-proves it before reuse.
-		if (!buildAgent && conversation.provider !== ANTIGRAVITY_PROVIDER) void closeLiveAcpSession(chatId);
-		if (!stagedAutomatic && !guardedAutomatic) {
+		if (!stagedAutomatic) {
 			stores.chatStore.saveMessages(chatId, merged, writeOptions);
 			inputSaved = true;
 		}
@@ -808,7 +707,7 @@ export async function handleChatInput(
 	// Visibility bookkeeping is not the canonical save. Its failure must
 	// neither misreport a saved input as lost nor prevent the turn running.
 	try {
-		if (!stagedAutomatic && !guardedAutomatic) noteSteersDurable(chatId, merged);
+		if (!stagedAutomatic) noteSteersDurable(chatId, merged);
 	} catch (err) {
 		console.error(`[chat ${chatId}] input visibility bookkeeping failed:`, err);
 	}
@@ -868,89 +767,17 @@ export async function handleChatInput(
 		restoreAutomatic: (automaticIds, retainedIds) => restoreUncommittedAutomatic(chatId, constructed, automaticIds, retainedIds),
 	});
 	let pendingSideBudgetError: Error | undefined;
-	const nativeAcp = nativeConversation;
 	const selectedPracticeSession = sessionKind.status === "plugin" && sessionKind.binding.shape === "practice" && sessionKind.binding.lifecycle === "selected";
-	const nativeInputs = nativeAcp ? new NativeConfirmedInputs(guardedAutomatic ? record.messages : agentMessages) : undefined;
-	let nativeWorkRevoked = false;
-	let guardedNativeOutput = guardedAutomatic;
-	let foregroundNativeCount = 0;
-	const rememberForegroundPrefix = (prefix?: readonly AgentMessage[]) => {
-		if (prefix) foregroundNativeCount = prefix.filter(message => (message as { role: string }).role !== "system").length;
-	};
-	const allowNativePublication = () => {
-		if (nativeWorkRevoked) return false;
-		try { if (guardedNativeOutput) assertNativeWork?.(); return true; }
-		catch { return false; }
-	};
-	const nativeInputStart = () => {
-		const savedCount = agentMessages.length - appends.length;
-		// A deferred practice dismissal can append a synthetic conclude call.
-		// Render its call in the handoff and keep the result with current input.
-		const generatedCall = appends.findLastIndex(message => message.role === "assistant");
-		// Retry/Continue already have their runnable input on disk. Keep the
-		// restored tail, including its whole tool-result batch, in current input.
-		const boundary = generatedCall >= 0 ? savedCount + generatedCall + 1
-			: input.type === "retry" || input.type === "continue" ? agentMessages.findLastIndex(message => message.role === "assistant") + 1
-			: savedCount;
-		return agentMessages.slice(0, boundary).filter(message => (message as { role: string }).role !== "system").length;
-	};
-	const inputStart = nativeAcp ? nativeInputStart() : 0;
-	let requiredBatch = nativeAcp ? nativeAnswerBatch(record.messages, input, appends) : undefined;
-	if (nativeAcp && selectedPracticeSession) {
-		// A cold handoff may trim old turns, but must keep the actual active
-		// pose and its ACK together so the model retains its committed input.
-		const active = selectedPracticeHistoryOf(agentMessages)?.active;
-		if (active?.pluginProblem?.protocolVersion === 2 && active.messageIndex < inputStart) {
-			const result = practiceResultOccurrence(agentMessages, active.messageIndex, active.occurrence);
-			if (result) requiredBatch = { calls: [...(requiredBatch?.calls ?? []), active.occurrence],
-				resultMessageIds: [...(requiredBatch?.resultMessageIds ?? []), ...(result.index < inputStart ? [result.message.id] : [])] };
-		}
-	}
 	const agentOpts: AgentBuildOptions = {
 		pluginContributions,
 		engine,
 		callPurpose,
 		requestCycle,
-		...(nativeAcp ? {
-			acpResume: {
-				resume: selectedPracticeSession ? undefined : stores.chatStore.getChat(chatId)?.antigravityResume,
-				invalidateResume: () => stores.chatStore.saveAntigravityResume(chatId),
-				historyHandoff: {
-					inputStart, tutoringReplay: true, requiredBatch,
-					onReplayRefused: () => requireForegroundTurn(chatId),
-				},
-				...(assertNativeWork ? {
-					authority: guardedAutomatic ? { assertCurrent: assertNativeWork, signal: sessionSignal } : undefined,
-					steerAuthority: {
-						assertCurrent: assertNativeWork, signal: sessionSignal,
-						isAutomatic: (message: AgentMessage) => message.role === "custom" &&
-							["probe-handoff", "subagent-steer", "subagent-abort", "side-question", "side-question-told"].includes(message.customType),
-					},
-					onPromptAuthorityChanged: (guarded: boolean) => { guardedNativeOutput = guarded; },
-					onAuthorityLost: (prefix?: readonly AgentMessage[]) => {
-						nativeWorkRevoked = true;
-						rememberForegroundPrefix(prefix);
-						nativeAdmission?.resolve(false);
-					},
-				} : {}),
-			},
-			onNativePromptDispatched: (messages) => {
-				// Use this write's confirmed source for input delivery only. A
-				// delayed receipt must not change the live publication authority.
-				nativePromptAdmitted = true;
-				nativeInputs?.notePrompt(messages);
-				nativeAdmission?.resolve(true);
-				for (const message of messages) {
-					const id = (message as GalileoMessage).id;
-					if (tentativeSideIds.has(id)) admittedSideIds.add(id);
-				}
-			},
-		} : {}),
 		messages: asAgentMessages(agentMessages),
 		validateContext: (messages) => {
 			// ACP owns the fence for new host work; the learner's already
 			// admitted turn must not be retroactively revoked during preparation.
-			if (!nativeAcp && sessionKind.status === "plugin" && !bindingCurrent(stores.chatStore.getChat(chatId))) throw new Error("The saved session binding is no longer available.");
+			if (sessionKind.status === "plugin" && !bindingCurrent(stores.chatStore.getChat(chatId))) throw new Error("The saved session binding is no longer available.");
 			// This is the SDK's ACTUAL request, after both prepared references
 			// and already-drained steering have joined it. A pre-queue estimate
 			// cannot authorize this combined payload.
@@ -966,7 +793,7 @@ export async function handleChatInput(
 			}
 			// Native ACP confirms actual prompt dispatch separately. The
 			// ordinary BYOK paths have no subscription admission gate.
-			if (!requestCycle && !nativeAcp) admitSideContext();
+			if (!requestCycle) admitSideContext();
 		},
 		contextUpdates: (messages) => {
 			pendingSideBudgetError = undefined;
@@ -983,10 +810,6 @@ export async function handleChatInput(
 			const pending = live.filter((message) => message.role === "custom" && message.customType === "side-question" && !saved.has(message.id));
 			const history = [...current.messages, ...pending];
 			const updates = sideConversationEntries({ messages: history, sideChats: sideContext.snapshot(chatId) });
-			// No genuine matching native report yet: defer optional exchanges,
-			// without blocking the learner's own native task or inventing a
-			// catalogue capacity/host compaction target.
-			if (updates.length && nativeAcp && nativeBudget([...live, ...updates]) === "unknown") return [];
 			if (updates.length && !fitsSideContext([...live, ...updates])) {
 				pendingSideBudgetError = sideBudgetError();
 				return []; // no delivery watermark for exchanges the model cannot receive
@@ -1105,57 +928,10 @@ export async function handleChatInput(
 		// GALILEO_PROVIDER_EVENTS=1.
 		providerEventNote(chatId, "turn", `run start (base: ${agentMessages.length} messages)`);
 		let stampedThisTurn: readonly GalileoMessage[] = [];
-		let learnerWriteFailure: AcpLearnerWriteError | undefined;
-		const persistLearnerWriteFailure = (): GalileoMessage[] => {
-			if (!learnerWriteFailure) return [];
-			const saved = stores.chatStore.getChat(chatId);
-			if (!saved || saved.createdAt !== capturedSession.createdAt || saved.kind !== capturedSession.kind) return [];
-			const existing = new Set(saved.messages.map(message => message.id));
-			const input = learnerWriteFailure.input.filter(message => !existing.has((message as GalileoMessage).id));
-			// This local failure is the learner's own turn, even if the run
-			// the input tried to join lost authority. No provider output belongs
-			// to it. Ordinary Retry omits just this empty failed response.
-			return persistTurn(stores.chatStore, chatId, 0, [...input, learnerWriteFailure.failure], false, writeOptions);
-		};
-		const settleRevokedNativeWork = (turnMessages: readonly AgentMessage[] = []) => {
-			// The initial learner prompt (if any) owns only its completed prefix.
-			// No live automatic marker/result, capture, extraction or resume ref
-			// belongs to this settlement; accounting is content-free.
-			let stamped: readonly GalileoMessage[] = [];
-			try {
-				void closeLiveAcpSession(chatId);
-				const prefix = turnMessages.slice(0, foregroundNativeCount).filter(message => nativeInputs?.retain(message) ?? true);
-				if (prefix.length > persistBaseCount) stamped = persistTurn(stores.chatStore, chatId, persistBaseCount, prefix, false, writeOptions);
-				persistLearnerWriteFailure();
-				const saved = stores.chatStore.getChat(chatId);
-				if (saved && steps.length) stores.chatStore.appendTurnUsage(chatId, {
-					id: turnUsageId,
-					messageId: stamped.find(message => message.role === "assistant")?.id ?? turnUsageId,
-					at: new Date().toISOString(), model: modelId, steps,
-				}, writeOptions);
-			} catch (error) { console.error(`[chat ${chatId}] native cancellation settlement failed`, error); }
-			finally {
-				nativeAdmission?.resolve(false);
-				releaseOwnership();
-				unregisterLiveAgent(chatId);
-				const persisted = stores.chatStore.getChat(chatId)?.messages ?? [];
-				reconcileUserSteers(chatId, persisted);
-				settleSteers(chatId, persisted, true, constructed);
-			}
-		};
 		const handle = runWithUser(chatUserId(chatId) ?? "local", () => runPiTurn({
 			agent: constructed,
 			requestCycle,
 			...(canUseSession ? { retainMessage: (message: AgentMessage) => retainJobSteer(chatId, message) } : {}),
-			...(assertNativeWork ? {
-				allowPublish: allowNativePublication,
-				localFailureText(error: unknown) {
-					if (!(error instanceof AcpLearnerWriteError)) return;
-					learnerWriteFailure = error;
-					rememberTurnFailure(chatId, error.message);
-					return error.message;
-				},
-			} : {}),
 			// The next-turn SDK hook covers internal calls. The steering poll
 			// supplies the same fresh cargo on the first/recovery call, with
 			// normal lifecycle events and no extra provider request.
@@ -1185,18 +961,9 @@ export async function handleChatInput(
 			onSettleError: settlementErrorText,
 			onSettleFailure: (error, reportedErrorText) => {
 				if (preparation && !preparation.isCurrent()) return;
-				if (!allowNativePublication()) { settleRevokedNativeWork(); return; }
-				nativeAdmission?.resolve(false);
-				let nativeFailures;
-				if (nativeAcp) {
-					void closeLiveAcpSession(chatId);
-					try { stores.chatStore.saveAntigravityResume(chatId); }
-					catch (cacheError) { console.error("Could not invalidate Antigravity resume cache", cacheError); }
-					nativeFailures = error instanceof NativePoseSettlementError ? error.nativeFailures : markUnsynchronizedNativePose(stores.chatStore, chatId, stampedThisTurn).nativeFailures;
-				}
 				// POST only acknowledges acceptance; the submitter may attach
 				// after this turn has already failed and left the registry.
-				rememberTurnFailure(chatId, reportedErrorText ?? settlementErrorText(error), nativeFailures);
+				rememberTurnFailure(chatId, reportedErrorText ?? settlementErrorText(error));
 				try { settleDismissal(); }
 				catch (dismissalError) { console.error(`[chat ${chatId}] parked dismissal failed:`, dismissalError); }
 				finally { releaseOwnership(); unregisterLiveAgent(chatId); }
@@ -1209,31 +976,19 @@ export async function handleChatInput(
 			},
 			onFinish: (turnMessages, isAborted, practiceTargets, selectedPractice) => {
 				if (preparation && !preparation.isCurrent()) return;
-				if (!allowNativePublication()) { settleRevokedNativeWork(turnMessages); return; }
-				nativeAdmission?.resolve(false);
 				// Wave B: append only messages past the temporary agent prefix.
 				// Retry's saved record still includes its earlier failed attempts.
 				// Unadmitted reference entries cannot become delivery watermarks
 				// merely because a local/provider refusal settled the running turn.
 				let admittedMessages = turnMessages.filter((message) => {
 					const id = (message as GalileoMessage).id;
-					if (tentativeSideIds.has(id) && !admittedSideIds.has(id)) return false;
-					// If native steering never dispatched, leave its live registry
-					// entry pending rather than stamping it into the saved record.
-					return nativeInputs?.retain(message) ?? true;
+					return !(tentativeSideIds.has(id) && !admittedSideIds.has(id));
 				});
 				if (practiceTargets || selectedPractice) {
 					const append = admittedMessages.slice(persistBaseCount);
 					if (practiceTargets?.hasCandidate(append) || selectedPractice?.hasCandidate(append)) {
 						const plain = normalizePracticeAppend(append);
-						// An author serializer can revoke ownership. Apply the same
-						// existing settlement gates before allowing any publication.
 						if (preparation && !preparation.isCurrent()) return;
-						if (!allowNativePublication()) {
-							const detached = new Map(append.map((message, index) => [message, plain[index]!]));
-							settleRevokedNativeWork(turnMessages.map(message => detached.get(message) ?? message));
-							return;
-						}
 						practiceTargets?.stamp(append, plain);
 						selectedPractice?.stamp(stores.chatStore.getChat(chatId)?.messages ?? [], append, plain);
 						admittedMessages = admittedMessages.slice(0, persistBaseCount).concat(plain);
@@ -1289,25 +1044,6 @@ export async function handleChatInput(
 				// Publish its verified identity after every durable settlement write
 				// and before relinquishing turn ownership.
 				let localFailure: GalileoMessage[] = [];
-				try {
-					if (nativeAcp) {
-						const selection = { modelId: engine.model.id, thinkingLevel: engine.level ?? "off" } as const;
-						if (!selectedPracticeSession) settleNativeResume(stores.chatStore, chatId, selection, isAborted, stamped);
-						else {
-							// Selected ACKs were verified above; the old warm fingerprint
-							// does not bind them. Native poses still get the usual
-							// transport check, but nothing here publishes a warm hint.
-							const saved = stores.chatStore.getChat(chatId)?.messages ?? [];
-							const nativePose = nativePoseSources(saved).some(pose => stamped.some(message => message.id === pose.id));
-							if (nativePose) settleNativeResume(stores.chatStore, chatId, selection, isAborted, stamped, true);
-							else void closeLiveAcpSession(chatId);
-						}
-					}
-				} finally {
-					// Commit any synchronized prefix before appending input that
-					// never reached ACP, so Retry can use the normal delta.
-					localFailure = persistLearnerWriteFailure();
-				}
 				// Any helper activity after the last model call stays pending;
 				// settlement never injects it behind the agent's context.
 				// LAST: a poller that sees not-in-flight must read an already-persisted
@@ -1323,7 +1059,7 @@ export async function handleChatInput(
 				// Composer steers (2026-10-03): delivered ids dropped, stranded
 				// ones stay parked for the chat's next run (the registry is the
 				// stranding safety net — the agent's undrained copy died above).
-				reconcileUserSteers(chatId, [...stamped, ...localFailure]);
+				reconcileUserSteers(chatId, stamped);
 				// THE SETTLE KICK (owner round 14): the turn settled — if the
 				// projection is now over threshold, the summary starts in the
 				// background, INSIDE the learner's reading/answering pause
@@ -1337,7 +1073,7 @@ export async function handleChatInput(
 					kickCompaction(() => {
 						const fresh = effectiveSettings();
 						const spec = resolveConversationSpec(stores.chatStore.getChat(chatId)?.settings, fresh.models.strong);
-						if (!spec || spec.provider === ANTIGRAVITY_PROVIDER || !connectionBackgroundAllowed(spec.provider)) return null;
+						if (!spec || !connectionBackgroundAllowed(spec.provider)) return null;
 						let kickEngine: PiEngine;
 						try { kickEngine = piEngineForSpec(spec, true, undefined, retentionForSlot("strong"), assertSessionDispatch, sessionSignal); } catch { return null; }
 						const kickModelId = `${kickEngine.model.provider}:${kickEngine.model.id}`;
@@ -1379,7 +1115,7 @@ export async function handleChatInput(
 		// grading and the canonical save, then closes before teacher output. The
 		// turn itself is a server-side process (ruling 2026-09-25) — it never
 		// needed this connection, only a view did.
-		const stagedAdmission = stagedAutomatic ? requestCycle?.admission : nativeAdmission?.promise;
+		const stagedAdmission = stagedAutomatic ? requestCycle?.admission : undefined;
 		if (stagedAdmission && !(await stagedAdmission)) return Response.json({ error: "Automatic follow-up remains deferred in its queue." }, { status: 403 });
 		return Response.json({ ok: true });
 	} catch (err) {

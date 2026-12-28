@@ -64,15 +64,14 @@ function resolveTargets(source: PracticeTargetSource, targets: readonly string[]
 	} catch { return { problems: ["Practice target resolution failed."] }; }
 }
 
-/** Same physical-call/ACK witness on Pi and ACP. ACP alone must additionally
- * prove that exact ToolResultMessage crossed MCP and ended synchronously. */
+/** Physical-call/ACK witness: the exact ToolResultMessage must match the
+ * finalized ACK for the same call. */
 export class PracticeTargetLedger {
 	private readonly validated = new WeakMap<object, Occurrence>();
 	private readonly poses = new Map<AssistantMessage, Map<number, Pose>>();
-	private readonly nativeAcks = new WeakSet<ToolResultMessage>();
 	private readonly names = new Set<string>();
 
-	constructor(readonly source: PracticeTargetSource, private readonly native: boolean) {}
+	constructor(readonly source: PracticeTargetSource) {}
 
 	get usesGraph(): boolean { return this.source.recordKindId === NATIVE_GRAPH_RECORD_KIND; }
 
@@ -104,7 +103,7 @@ export class PracticeTargetLedger {
 		const calls = this.poses.get(source.assistant) ?? new Map<number, Pose>();
 		if (calls.has(source.contentIndex)) return;
 		// MCP closes the tool's lease on a lawful stop. The saved source,
-		// native receipt and turn abort state govern canonical publication.
+		// the saved source and turn abort state govern canonical publication.
 		calls.set(source.contentIndex, { source, target, candidate, isCurrent: () => contributionCurrent?.() !== false && this.authority() === "record" });
 		this.poses.set(source.assistant, calls);
 	}
@@ -146,10 +145,6 @@ export class PracticeTargetLedger {
 		if (pose?.source.call === toolCall && !isError && pose.candidate === result) pose.finalized = result;
 	}
 
-	confirmNativeAck(assistant: AssistantMessage, call: ToolCall, result: ToolResultMessage): void {
-		const pose = this.poses.get(assistant)?.get(assistant.content.indexOf(call));
-		if (pose?.source.call === call && this.matches(pose, result)) this.nativeAcks.add(result);
-	}
 
 	private matches(pose: Pose, message: ToolResultMessage): boolean {
 		return !message.isError && message.toolCallId === pose.source.call.id && message.toolName === pose.source.call.name &&
@@ -176,7 +171,7 @@ export class PracticeTargetLedger {
 					const message = original[i]!;
 					if (message.role === "assistant" || message.role === "user") break;
 					if (message.role !== "toolResult" || message.toolCallId !== call.id || message.toolName !== call.name) continue;
-					if (resultIndex !== -1 || !this.matches(pose, message) || (this.native && !this.nativeAcks.has(message))) { resultIndex = -1; break; }
+					if (resultIndex !== -1 || !this.matches(pose, message)) { resultIndex = -1; break; }
 					resultIndex = i;
 				}
 				const result = mapped[resultIndex];

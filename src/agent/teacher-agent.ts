@@ -1,6 +1,4 @@
 import { createAppAgent } from "./app-agent.ts";
-import { ANTIGRAVITY_PROVIDER } from "./antigravity/constants.ts";
-import type { AcpFrontendOptions } from "./antigravity/acp-agent.ts";
 import type { AfterToolCallContext, AgentEvent, AgentMessage, AgentTool, BeforeToolCallContext } from "@earendil-works/pi-agent-core";
 import { invalidInputResult, questionResult } from "./tool-execute.ts";
 import { providerEventObserver } from "./provider-events.ts";
@@ -171,12 +169,6 @@ export interface AgentBuildOptions {
 	engine?: PiEngine;
 	callPurpose?: { background: boolean };
 	requestCycle?: ChatGPTRequestCycle;
-	/** Native session cache authority remains with the server-owned record. */
-	acpResume?: Pick<AcpFrontendOptions, "resume" | "invalidateResume" | "historyHandoff" | "authority" | "steerAuthority" | "onAuthorityLost" | "onPromptAuthorityChanged">;
-	/** Tentative context is consumed only when the native prompt was sent. */
-	onNativePromptDispatched?: AcpFrontendOptions["onPromptDispatched"];
-	/** Offline ACP transport fixture, analogous to an injected Pi stream. */
-	runAcp?: AcpFrontendOptions["runAcp"];
 	/** The initial transcript, as pi messages (the record IS agent state). */
 	messages?: AgentMessage[];
 	/** Money channel: one call per model request. */
@@ -418,7 +410,7 @@ function baseAgentOptions(kind: AgentKind, opts: AgentBuildOptions, tools: Agent
 	const questionLedger = contributions?.questionTypes?.length && opts.chatId
 		? new PluginQuestionLedger(contributions.questionTypes, opts.chatId, nodeExists) : undefined;
 	const practiceTargets = practice?.targets;
-	const selectedLedger = selectedPractice ? new SelectedPracticeLedger(engine.model.provider === ANTIGRAVITY_PROVIDER) : undefined;
+	const selectedLedger = selectedPractice ? new SelectedPracticeLedger() : undefined;
 	const problemTools = kind === "practice" && practice && opts.chatId
 		? pluginProblemTools(contributions?.problemTypes ?? [], opts.chatId, practice.gate, practice.graphNodes, practiceTargets, selectedLedger) : [];
 	const concludeTools = selectedLedger && practice ? pluginConcludeTools(contributions?.concludeTypes ?? [], practice.gate, selectedLedger, practiceTargets) : [];
@@ -431,7 +423,6 @@ function baseAgentOptions(kind: AgentKind, opts: AgentBuildOptions, tools: Agent
 	// the normal no-observer path (tests, env-off).
 	const providerEvents = opts.chatId ? providerEventObserver(opts.chatId, kind) : undefined;
 	const seenInputs = new Set((opts.messages ?? []).map((m) => (m as { id?: string }).id).filter(Boolean));
-	const nativeAcp = engine.model.provider === ANTIGRAVITY_PROVIDER;
 	const agent = createAppAgent({
 		identity: APP_IDENTITY,
 		sessionId: opts.chatId,
@@ -513,26 +504,11 @@ function baseAgentOptions(kind: AgentKind, opts: AgentBuildOptions, tools: Agent
 				throw error;
 			}
 		},
-	}, {
-		chatId: opts.chatId, onUsage: opts.onUsage, runAcp: opts.runAcp, ...opts.acpResume,
-		// Main tutoring/practice turns must actually reply or call a Galileo
-		// tool. Background and worker adapters have independent completion rules.
-		requireVisibleReply: nativeAcp && !!opts.chatId,
-		onPromptDispatched: opts.onNativePromptDispatched,
-		...(questionLedger ? {
-			annotatedQuestionToolNames: questionLedger.tools.map(tool => tool.name),
-			attestAnnotatedQuestionAck: (assistant, call, result) => questionLedger.attestNativeAck(assistant, call, result),
-		} : {}),
-		...(practiceTargets ? { confirmPracticeTargetAck: practiceTargets.confirmNativeAck.bind(practiceTargets) } : {}),
-		...(selectedLedger ? { confirmSelectedPracticeAck: selectedLedger.confirmNativeAck.bind(selectedLedger) } : {}),
-		normalizeAssistant: (message) => normalizeEmptyLengthResponse(message, engine.model),
 	});
 	questionLedger?.bind(agent);
 	practiceTargets?.bind(agent, [PRACTICE_PROBLEM_TOOL, ...problemTools.map(tool => tool.name)]);
 	selectedLedger?.bind(agent, problemTools.map(tool => tool.name), concludeTools.map(tool => tool.name));
-	// ACP reports aggregate prompt usage after streamed tool-call snapshots
-	// have settled; its dedicated callback, not each snapshot, owns billing.
-	if (opts.onUsage && !nativeAcp) {
+	if (opts.onUsage) {
 		agent.subscribe((event: AgentEvent) => {
 			if (event.type === "message_end" && event.message.role === "assistant" && "usage" in event.message) {
 				// A cancelled call is not a billed step (partial/estimated
@@ -622,7 +598,7 @@ export function createPracticeAgent(ctx: PracticeToolContext & { practiceTargetS
 	if (opts.tools !== undefined) return baseAgentOptions("practice", opts, Object.values(opts.tools));
 	const gate = createPracticeGate(ctx);
 	const targets = ctx.practiceTargetSource
-		? new PracticeTargetLedger(ctx.practiceTargetSource, opts.engine?.model.provider === ANTIGRAVITY_PROVIDER) : undefined;
+		? new PracticeTargetLedger(ctx.practiceTargetSource) : undefined;
 	return baseAgentOptions("practice", opts, Object.values(practiceTools(ctx, gate, targets)), undefined, { gate, graphNodes: ctx.graphNodes, targets });
 }
 

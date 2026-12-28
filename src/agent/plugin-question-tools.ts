@@ -117,19 +117,6 @@ export class PluginQuestionLedger {
 		return !result.isError && !!result.details && typeof result.details === "object" && this.acknowledgments.has(result.details);
 	}
 
-	/** ACP may omit exactly the ACK executed for this assistant occurrence. A
-	 * lookalike result or even another real ACK is not evidence of this pose. */
-	attestNativeAck(assistant: AssistantMessage, toolCall: ToolCall, value: unknown): NativeAnnotatedQuestionAck | undefined {
-		if (!this.isAcknowledgment(value)) return;
-		const result = value as { details: object; terminate?: boolean };
-		const call = this.acknowledgments.get(result.details);
-		if (result.terminate !== true || !call || this.epochs.get(assistant) !== call.epoch || assistant.content[call.index] !== toolCall || call.toolCallId !== toolCall.id || call.toolName !== toolCall.name) return;
-		const pose = call.epoch.poses.get(call.index);
-		if (!pose) return;
-		pose.contribution.requireActive();
-		if (pose.contribution.signal.aborted) return;
-		return freezePluginQuestionValue({ occurrence: { contentIndex: call.index, toolCallId: call.toolCallId, toolName: call.toolName }, snapshot: snapshotFor(pose) });
-	}
 
 	private decorate(source: AgentMessage, mapped: AgentMessage, canonical: boolean): AgentMessage {
 		if (mapped.role !== "assistant") return mapped;

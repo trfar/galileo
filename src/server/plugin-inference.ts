@@ -4,9 +4,6 @@ import * as path from "node:path";
 import { normalizeContext, type AssistantMessage, type AssistantMessageEvent, type SimpleStreamOptions, type Usage } from "@earendil-works/pi-ai";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
 import type { PiEngine } from "../agent/models.ts";
-import { CLAUDE_CODE_PROVIDER } from "../agent/claude-code/constants.ts";
-import { ANTIGRAVITY_PROVIDER } from "../agent/antigravity/constants.ts";
-import { rejectAntigravityStream } from "../agent/antigravity/provider.ts";
 import { markUnadmittedUsage, usageWasAdmitted, type SubscriptionDispatchLifecycle } from "../agent/subscription-request-cycle.ts";
 import type { PluginCallPurpose, PluginModelSpec } from "../core/plugin-agents.ts";
 import type { PluginInference, PluginInferenceOptions, PluginInferenceRequest } from "../core/plugins.ts";
@@ -92,7 +89,6 @@ export function createPluginInference(
 		if (injected) return Promise.resolve(injected);
 		return defaults ??= Promise.all([import("./model-catalog.ts"), import("../agent/models.ts"), import("./keys.ts")]).then(([catalog, models, keys]) => ({
 			catalog: catalog.modelCatalog, providerKeyPresent: keys.providerKeyPresent, engineForSpec: models.piEngineForSpec,
-			prepareModel: (provider) => provider === ANTIGRAVITY_PROVIDER ? catalog.refreshConnectionCatalog(provider) : undefined,
 		}));
 	};
 	const catalog = async (caller = signal) => {
@@ -140,11 +136,6 @@ export function createPluginInference(
 		assertCurrent?.();
 		if (base.model.provider !== spec.provider || base.model.id !== spec.id) throw new Error("Inference engine did not honor the explicitly selected model");
 		if (boundOptions.reasoning !== undefined && boundOptions.reasoning !== base.level) throw new Error("Set model.thinkingLevel instead of overriding engine reasoning");
-		// ACP is an agent connection, not a raw inference transport.
-		if (spec.provider === ANTIGRAVITY_PROVIDER) {
-			if (Object.keys(boundOptions).some(key => key !== "reasoning")) throw new Error("Antigravity managed tasks support model selection and thinking level, not raw inference options.");
-			return { model: base.model, level: base.level, streamFn: rejectAntigravityStream };
-		}
 		return { model: base.model, level: base.level, streamFn: (_model, context, runtime) => {
 			const controller = new AbortController();
 			const combined = AbortSignal.any([authoritySignal, controller.signal, ...(runtime?.signal ? [runtime.signal] : [])]);
@@ -232,15 +223,12 @@ export function createPluginInference(
 			check(combined);
 			extract?.requireActive();
 			const options = optionsFor(request.options), model = modelSpec(request.model), purpose = purposeOf(request.purpose);
-			// Refuse before catalog discovery or engine construction can touch the CLI.
-			if (model.provider === ANTIGRAVITY_PROVIDER) throw new Error("Antigravity (ACP) is not available for raw plugin inference (stream/complete).");
 			const engine = await bounded(engineFor(model, purpose, undefined, extract), combined);
 			extract?.requireActive();
 			if (options.reasoning !== undefined && options.reasoning !== engine.level) throw new Error("Set model.thinkingLevel instead of overriding engine reasoning");
 			// One-shot calls have no saved conversation. Own one routing identity per
 			// invocation (also stable across transport retries), never a plugin option.
-			// Claude Code must not retain/reuse a live process for a one-shot request.
-			const sessionId = model.provider === CLAUDE_CODE_PROVIDER ? undefined : randomUUID();
+			const sessionId = randomUUID();
 			const source = engine.streamFn(engine.model, normalizeContext(request.context), { ...options, signal: combined, ...(sessionId ? { sessionId } : {}) });
 			for await (const event of source) {
 				extract?.requireActive();

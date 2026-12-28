@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { randomUUID } from "node:crypto";
-import { sameAntigravityResume, validAntigravityResume, type StoredPluginAgentRecord } from "../core/antigravity-resume.ts";
+import type { StoredPluginAgentRecord } from "../core/ports.ts";
 import type { PluginAgentRecordStore } from "../core/ports.ts";
 
 function safeId(id: string): void {
@@ -19,7 +19,6 @@ function validate(value: unknown, id: string): StoredPluginAgentRecord {
 		throw new Error(`Invalid plugin agent record: ${id}`);
 	}
 	safeId(r.definitionId);
-	if (!validAntigravityResume(r.antigravityResume, r.messages.length)) delete r.antigravityResume;
 	return r;
 }
 
@@ -46,7 +45,6 @@ export function createPluginAgentRecordStore(directory: string): PluginAgentReco
 		catch (error) { throw new Error(`Unable to read plugin agent record ${id}`, { cause: error }); }
 	};
 	return {
-		resumeNamespace: fs.realpathSync(root),
 		get,
 		list() {
 			return fs.readdirSync(/* turbopackIgnore: true */ root).filter((name) => name.endsWith(".json")).sort().map((name) => {
@@ -60,14 +58,7 @@ export function createPluginAgentRecordStore(directory: string): PluginAgentReco
 			const file = filename(record.id);
 			// Round-trip and validate before touching disk. Circular/non-JSON values
 			// fail the acceptance barrier rather than corrupting an existing record.
-			const next = record.antigravityResume ? structuredClone(record) : record;
-			if (next.antigravityResume) {
-				const previous = get(record.id);
-				if (!validAntigravityResume(next.antigravityResume, next.messages.length)) throw new Error("Invalid Antigravity resume reference");
-				const count = next.antigravityResume.messageCount;
-				if (previous && sameAntigravityResume(previous.antigravityResume, next.antigravityResume) && (previous.definitionId !== next.definitionId || JSON.stringify(previous.messages.slice(0, count)) !== JSON.stringify(next.messages.slice(0, count)))) delete next.antigravityResume;
-			}
-			const body = `${JSON.stringify(next, null, "\t")}\n`;
+			const body = `${JSON.stringify(record, null, "\t")}\n`;
 			validate(JSON.parse(body), record.id);
 			const temporary = path.join(root, `.${record.id}.${randomUUID()}.tmp`);
 			let fd: number | undefined;

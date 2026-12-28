@@ -13,17 +13,15 @@ type Proof = { candidate: Candidate; owner: AgentMessage; result: AgentMessage }
 const ledgers = new WeakMap<Agent, SelectedPracticeLedger>();
 export const selectedPracticeLedgerFor = (agent: Agent) => ledgers.get(agent);
 
-/** Capture only host execution, then wait for canonical ownership. An ACP
- * response additionally needs proof that its own MCP write finished. */
+/** Capture only host execution, then wait for canonical ownership. */
 export class SelectedPracticeLedger {
   private validated = new WeakMap<object, Source>();
   private candidates = new Map<AssistantMessage, Map<number, Candidate>>();
-  private nativeAcks = new WeakSet<ToolResultMessage>();
   private poseAcks = new WeakSet<object>();
   private seen = new WeakSet<AssistantMessage>();
   private poses = new Set<string>();
   private closes = new Set<string>();
-  constructor(private readonly native: boolean) {}
+  constructor() {}
 
   bind(agent: Agent, poses: readonly string[], closes: readonly string[]) {
     ledgers.set(agent, this);
@@ -61,10 +59,6 @@ export class SelectedPracticeLedger {
     return result.toolCallId === candidate.source.call.id && result.toolName === candidate.source.call.name && !result.isError &&
       candidate.finalized?.content === result.content && candidate.finalized.details === result.details;
   }
-  confirmNativeAck(assistant: AssistantMessage, call: ToolCall, result: ToolResultMessage, terminating: boolean) {
-    const candidate = this.candidates.get(assistant)?.get(assistant.content.indexOf(call));
-    if (candidate?.source.call === call && (candidate.payload.type === "pose") === terminating && this.matches(candidate, result)) this.nativeAcks.add(result);
-  }
   private decorate(source: AgentMessage, mapped: AgentMessage): AgentMessage {
     if (source.role !== "assistant" || mapped.role !== "assistant" || !this.seen.has(source)) return mapped;
     const poses: number[] = [], closes: number[] = [];
@@ -101,7 +95,7 @@ export class SelectedPracticeLedger {
           if (result.role !== "toolResult" || result.details !== candidate.acknowledgment.details) continue;
           failed.add(remapped);
           const mappedCall = owner.content[contentIndex];
-          if (proof || !this.matches(candidate, result) || (this.native && !this.nativeAcks.has(result)) ||
+          if (proof || !this.matches(candidate, result) ||
             assistant.content[contentIndex] !== call || mappedCall?.type !== "toolCall" || mappedCall.name !== call.name ||
             remapped.role !== "toolResult" || remapped.toolCallId !== mappedCall.id || remapped.toolName !== mappedCall.name) disqualified = true;
           else proof = { candidate, owner, result: remapped };

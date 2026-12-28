@@ -14,7 +14,6 @@ import { emit } from "../core/events.ts";
 import { isTurnRunning } from "./turn-liveness.ts";
 import { getPluginHost } from "./plugins.ts";
 import { classifyChatSessionKind } from "./session-kinds.ts";
-import { projectNativePoseMessages } from "./antigravity-pose.ts";
 
 export type QuestionTypeResolution =
 	| { status: "available"; definition: NativePluginQuestionDefinition; signal: AbortSignal; requireActive(): void }
@@ -232,7 +231,7 @@ export async function reconcilePluginQuestionCompatibility(chatStore: ChatStore,
 	if (isTurnRunning(chatId)) return;
 	const initial = chatStore.getChat(chatId);
 	if (!initial) return;
-	const initialMessages = projectNativePoseMessages(initial);
+	const initialMessages = initial.messages;
 	if (!pendingPluginQuestionOf(initialMessages) && !unreadablePending(initialMessages)) return;
 	let host: Awaited<ReturnType<typeof getPluginHost>>;
 	try { host = await getPluginHost(); } catch { return; } // unavailable keeps the saved question pending
@@ -241,7 +240,7 @@ export async function reconcilePluginQuestionCompatibility(chatStore: ChatStore,
 	// Read-only plugin history must stay byte-for-byte unchanged, even if a
 	// pending question's live registration asks for compatibility cancellation.
 	if (!record || (isCurrent ? !isCurrent(record) : classifyChatSessionKind(record, host).status === "unavailable")) return;
-	const appends = pluginQuestionCompatibilityAppends({ messages: projectNativePoseMessages(record) }, (pluginId, typeId, version) => host.resolveQuestionType(pluginId, typeId, version));
+	const appends = pluginQuestionCompatibilityAppends({ messages: record.messages }, (pluginId, typeId, version) => host.resolveQuestionType(pluginId, typeId, version));
 	if (!appends.length) return;
 	chatStore.saveMessages(chatId, [...record.messages, ...appends]);
 	emit("record-changed", { chatId });

@@ -1,17 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { AgentEvent, AgentMessage, AgentTool } from "@earendil-works/pi-agent-core";
-import { createAppAgent } from "../app-agent.ts";
 import type { AssistantMessage, Message, ToolResultMessage, Usage, Tool } from "@earendil-works/pi-ai";
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { processImage, type ProcessImageResult } from "../image-processing/index.ts";
 import { Type } from "typebox";
 import { resolveSourcePath } from "../tools/fs-shared.ts";
 import { APP_IDENTITY, piEngineFor, type PiEngine, type ThinkingLevel } from "../models.ts";
-import { ANTIGRAVITY_PROVIDER } from "../antigravity/constants.ts";
-import { closeLiveAcpSession, commitLiveAcpSession, type RunAcpBinary } from "../antigravity/acp-agent.ts";
 import { providerEventObserver, type ProviderEventObserver } from "../provider-events.ts";
 import { backgroundCaptureStream, createBackgroundCapture, type BackgroundCapture } from "../background-capture.ts";
-import { acquireNativeWorkerRequest, createWorkerRequestScope } from "../worker-request-admission.ts";
+import { createWorkerRequestScope } from "../worker-request-admission.ts";
 import { guardSavedWorkStream, savedWorkAvailable, savedWorkRevoked } from "../saved-work-consumption.ts";
 import type { PdfResult, PdfToolInput } from "../../core/contracts.ts";
 import { getHeadless, type HeadlessApi } from "./headless.ts";
@@ -79,8 +76,6 @@ export interface PdfReaderOptions {
 	maxIterations?: number;
 	/** Debug: raw provider-event recording key (GALILEO_PROVIDER_EVENTS=1). */
 	chatId?: string;
-	/** Test seam for Antigravity ACP pdf-reader runs. */
-	runAcp?: RunAcpBinary;
 }
 
 export interface PdfReaderInput extends PdfToolInput {}
@@ -301,124 +296,8 @@ export async function runPdfReaderAgent(
 		}
 	};
 
-	try {
-		if (engine.model.provider === ANTIGRAVITY_PROVIDER) {
-			const assertNativeCurrent = () => {
-				opts.abortSignal?.throwIfAborted();
-				engine.acpAuthoritySignal?.throwIfAborted();
-				assertCurrent?.();
-			};
-			assertNativeCurrent();
-			const acpSessionKey = `pdf-reader:${sessionId}`;
-			const labels = { pdf_info: "PDF Info", pdf_extract: "PDF Extract", pdf_search: "PDF Search", pdf_render: "PDF Render" };
-			const agentTools: AgentTool<any, any>[] = Object.entries(labels).map(([name, label]) => ({
-				...tools[name]!, label,
-				execute: async (_id, args: Record<string, unknown>) => {
-					const outcome = await executeTool(name, args ?? {});
-					assertCurrent?.();
-					if (outcome.kind === "text") return { content: [{ type: "text", text: outcome.text }], details: null, isError: outcome.text.startsWith("ERROR:") };
-					return {
-						content: [
-							{ type: "text", text: `Rendered ${outcome.images.length} page(s) at ${outcome.dpi} DPI (${outcome.images.map((pg) => `p${pg.page}`).join(", ")}). Read the images carefully (equations, diagrams, layout).` },
-							...pageBlocks(outcome.images),
-						],
-						details: null,
-					};
-				},
-			}));
-			let turns = 0;
-			const agent = createAppAgent({
-				identity: APP_IDENTITY,
-				sessionId,
-				initialState: {
-					systemPrompt: INSTRUCTIONS,
-					model: engine.model,
-					thinkingLevel: reasoning,
-					tools: agentTools,
-					messages: messages as AgentMessage[],
-				},
-				streamFn: streamEngine.streamFn,
-				...(opts.chatId ? { onProviderStreamEvent: providerEventObserver(opts.chatId, "job:pdfReader") } : {}),
-				prepareRequest: (request) => {
-					opts.abortSignal?.throwIfAborted();
-					assertCurrent?.();
-					capture?.begin(request.model, request.context, request.thinkingLevel);
-				},
-				finishTurn: () => {
-					turns++;
-					if (maxIterations !== undefined && turns >= maxIterations) return { action: "end" };
-				},
-			}, {
-				chatId: acpSessionKey,
-				authority: assertCurrent ? { assertCurrent, signal: engine.acpAuthoritySignal } : undefined,
-				acquireRequest: acquireNativeWorkerRequest,
-				onUsage: (usage) => opts.onUsage?.(usage),
-				runAcp: opts.runAcp,
-			});
-			const onAbort = () => agent.abort();
-			opts.abortSignal?.addEventListener("abort", onAbort, { once: true });
-			let errorMessage: string | undefined;
-			let aborted = false;
-			agent.subscribe((event: AgentEvent) => {
-				if (event.type !== "message_end") return;
-				const role = (event.message as { role?: string }).role;
-				if (role === "assistant") {
-					const m = event.message as AssistantMessage;
-					capture?.reply(m);
-					if (m.stopReason === "aborted") aborted = true;
-					else if (m.stopReason === "error") errorMessage = m.errorMessage ?? "the model call failed";
-				} else if (role === "toolResult") {
-					capture?.toolResult(event.message as ToolResultMessage);
-				}
-			});
-			try {
-				await agent.continue();
-				assertNativeCurrent();
-				if (aborted) {
-					const err = new Error("aborted");
-					err.name = "AbortError";
-					throw err;
-				}
-				if (errorMessage !== undefined) throw new Error(errorMessage);
-				if (consulted.size === 0 && !nudged && (maxIterations === undefined || turns < maxIterations)) {
-					if (!commitLiveAcpSession(acpSessionKey, agent.state.messages)) throw new Error("Antigravity PDF reader's native continuation is not synchronized");
-					nudged = true;
-					await agent.prompt({
-						role: "user",
-						content: UNREAD_FINISH_MESSAGE,
-						timestamp: Date.now(),
-					});
-					assertNativeCurrent();
-					if (aborted) {
-						const err = new Error("aborted");
-						err.name = "AbortError";
-						throw err;
-					}
-					if (errorMessage !== undefined) throw new Error(errorMessage);
-				}
-				const assistants = agent.state.messages.filter((m) => (m as { role?: string }).role === "assistant") as AssistantMessage[];
-				const last = assistants[assistants.length - 1];
-				finalText = last
-					? last.content
-						.filter((c): c is { type: "text"; text: string } => c.type === "text")
-						.map((c) => c.text)
-						.join("")
-						.trim()
-					: "";
-				return {
-					path: pdfPath,
-					question: input.question,
-					brief: finalText || "(no brief text)",
-					pagesRead: [...read].sort((a, b) => a - b),
-					pagesConsulted: [...consulted].sort((a, b) => a - b),
-				};
-			} finally {
-				opts.abortSignal?.removeEventListener("abort", onAbort);
-				await closeLiveAcpSession(acpSessionKey);
-				assertNativeCurrent();
-			}
-		}
 
+	try {
 		for (let iteration = 0; maxIterations === undefined || iteration < maxIterations; iteration++) {
 			const result = await streamOnce(
 				streamEngine,

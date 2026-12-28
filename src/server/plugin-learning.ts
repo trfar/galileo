@@ -2,7 +2,6 @@ import type { PluginGraphFileData, PluginLearningData } from "../core/plugins.ts
 import type { ChatRecord, SideChatThread } from "../core/contracts/chat.ts";
 import type { ChatStore, CoverageLedger, GraphStore } from "../core/ports.ts";
 import { graphSnapshot } from "../core/graph.ts";
-import { projectNativePoseMessages } from "./antigravity-pose.ts";
 
 export interface PluginLearningDeps {
 	directory: string;
@@ -32,13 +31,13 @@ export function createPluginLearningData(deps: PluginLearningDeps): PluginLearni
 	};
 	return {
 		directory: deps.directory,
-		listSessions: () => deps.chatStore.listChats(record => projectNativePoseMessages(record, deps.isBusy(record.id))).map((s) => ({ ...s, busy: deps.isBusy(s.id), compacting: deps.isCompacting(s.id) })),
+		listSessions: () => deps.chatStore.listChats(record => record.messages).map((s) => ({ ...s, busy: deps.isBusy(s.id), compacting: deps.isCompacting(s.id) })),
 		getSession: (id) => {
 			if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error("Invalid learning session id");
 			const stored = deps.chatStore.getChat(id);
 			if (!stored) return null;
-			const { sessionKindBinding: _sessionKindBinding, antigravityResume: _nativeSession, ...record } = stored;
-			return { ...record, messages: projectNativePoseMessages(stored, deps.isBusy(id)), ...(record.sideChats && deps.projectSideThreads ? { sideChats: deps.projectSideThreads(stored) } : {}) };
+			const { sessionKindBinding: _sessionKindBinding, ...record } = stored;
+			return { ...record, messages: stored.messages, ...(record.sideChats && deps.projectSideThreads ? { sideChats: deps.projectSideThreads(stored) } : {}) };
 		},
 		graph: () => graphSnapshot({ chatStore: deps.chatStore, graphStore: deps.graphStore }),
 		readGraphFile: (name) => {

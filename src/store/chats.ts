@@ -18,7 +18,7 @@ import type { ChatStore, ChatWriteOptions } from "../core/ports.ts";
 import type { ChatRecord, ChatSessionKindBinding, ChatSettings, ChatSummary, ExtractionRunUsage, ImageSnapshot, PlanTree, PluginSessionKindId, SavedChatRecord, SideChatThread, TurnUsage } from "../core/contracts.ts";
 import { BOUND_PLUGIN_CHAT_VERSION, CURRENT_CHAT_VERSION, MAX_READABLE_CHAT_VERSION } from "../core/contracts.ts";
 import { hasNoBoundRecord, savedSessionKindBinding } from "../core/session-kinds.ts";
-import { sameAntigravityResume, validAntigravityResume, type AntigravityResumeReference, type StoredChatRecord, type StoredSideChatThread } from "../core/antigravity-resume.ts";
+import type { StoredChatRecord } from "../core/ports.ts";
 import type { GalileoMessage } from "../core/native-messages.ts";
 import { activeProblemOf, danglingQuestionOf } from "../core/native-messages.ts";
 import { phaseAt3Lh } from "../core/phases.ts";
@@ -77,7 +77,8 @@ function createChat(title: string, kind?: "practice" | PluginSessionKindId, bind
 	return saved;
 }
 
-interface StoredChatWithSideResume extends StoredChatRecord { sideChats?: StoredSideChatThread[] }
+type StoredSideChatThread = SideChatThread & { antigravityResume?: unknown };
+interface StoredChatWithSideResume extends StoredChatRecord { antigravityResume?: unknown; sideChats?: StoredSideChatThread[] }
 const publicSide = ({ antigravityResume: _native, ...thread }: StoredSideChatThread): SideChatThread => thread;
 function publicChat(record: StoredChatWithSideResume): StoredChatRecord {
 	return { ...record, ...(record.sideChats ? { sideChats: record.sideChats.map(publicSide) } : {}) };
@@ -129,8 +130,8 @@ function getStoredChat(id: string): StoredChatWithSideResume | null {
 		console.error(`[chat ${id}] malformed sideChats: expected thread objects with arrays of message objects — refusing to read it`);
 		return null;
 	}
-	if (!validAntigravityResume(record.antigravityResume, record.messages?.length ?? 0)) delete record.antigravityResume;
-	for (const thread of record.sideChats ?? []) if (!validAntigravityResume(thread.antigravityResume, thread.messages?.length ?? 0)) delete thread.antigravityResume;
+	delete record.antigravityResume;
+	for (const thread of record.sideChats ?? []) delete thread.antigravityResume;
 	return record;
 }
 
@@ -189,7 +190,7 @@ function listChats(projectMessages?: (record: StoredChatRecord) => readonly Gali
 						console.error(`[chat ${record.id}] expected updatedAt to be a string — skipping summary`);
 						return null;
 					}
-					const { messages, tree, turns, extractions, imageSnapshots: _imageSnapshots, sideChats: _sideChats, sessionKindBinding: _sessionKindBinding, antigravityResume: _antigravityResume, hasRecord: _hasRecord, ...summary } = record as StoredChatRecord & { hasRecord?: unknown };
+					const { messages, tree, turns, extractions, imageSnapshots: _imageSnapshots, sideChats: _sideChats, sessionKindBinding: _sessionKindBinding, hasRecord: _hasRecord, ...summary } = record as StoredChatRecord & { hasRecord?: unknown };
 					const projected = projectMessages?.(publicChat(record)) ?? messages;
 					return {
 						...summary,
@@ -214,32 +215,9 @@ function listChats(projectMessages?: (record: StoredChatRecord) => readonly Gali
 function saveMessages(id: string, messages: GalileoMessage[], options?: ChatWriteOptions): void {
 	const record = getStoredChat(id);
 	if (!record) throw new Error(`Chat not found: ${id}`);
-	const count = record.antigravityResume?.messageCount;
-	if (count !== undefined && (messages.length < count ||
-		JSON.stringify(messages.slice(0, count)) !== JSON.stringify(record.messages.slice(0, count)) ||
-		messages.slice(count).some(m => m.role === "custom" && m.customType === "compaction"))) {
-		delete record.antigravityResume;
-	}
-	const hasSideResume = record.sideChats?.some(thread => thread.antigravityResume) ?? false;
-	if (hasSideResume && (messages.length < record.messages.length || JSON.stringify(messages.slice(0, record.messages.length)) !== JSON.stringify(record.messages) || messages.slice(record.messages.length).some(m => m.role === "custom" && m.customType === "compaction"))) {
-		for (const thread of record.sideChats ?? []) delete thread.antigravityResume;
-	}
 	record.messages = messages;
 	record.updatedAt = new Date().toISOString();
 	writeChat(record, "transcript");
-}
-
-function saveAntigravityResume(id: string, reference?: AntigravityResumeReference): void {
-	const record = getStoredChat(id);
-	if (!record) throw new Error(`Chat not found: ${id}`);
-	if (reference) {
-		if (!validAntigravityResume(reference, record.messages.length)) throw new Error("Invalid Antigravity resume reference");
-		record.antigravityResume = { sessionId: reference.sessionId, messageCount: reference.messageCount, fingerprint: reference.fingerprint };
-	} else {
-		if (!record.antigravityResume) return;
-		delete record.antigravityResume;
-	}
-	writeChat(record, "metadata");
 }
 
 function saveImageSnapshot(id: string, snapshotId: string, image: ImageSnapshot): void {
@@ -310,39 +288,16 @@ function updateSideChats(id: string, update: (threads: SideChatThread[]) => Side
 	if (!record) return null;
 	const previous = record.sideChats ?? [];
 	const next = update(previous.map(thread => structuredClone(publicSide(thread)))).map(publicSide);
-	const stored = next.map(thread => {
-		const old = previous.find(entry => entry.id === thread.id);
-		const ref = old?.antigravityResume;
-		return ref && JSON.stringify(thread.anchor) === JSON.stringify(old!.anchor) && thread.createdAt === old!.createdAt && JSON.stringify(thread.messages.slice(0, ref.messageCount)) === JSON.stringify(old!.messages.slice(0, ref.messageCount))
-			? { ...thread, antigravityResume: ref } : thread;
-	});
-	if (stored.length > 0) record.sideChats = stored;
+	if (next.length > 0) record.sideChats = next;
 	else delete record.sideChats;
 	writeChat(record, "metadata");
 	return next;
-}
-
-function getSideAntigravityResume(id: string, threadId: string): AntigravityResumeReference | undefined {
-	return getStoredChat(id)?.sideChats?.find(thread => thread.id === threadId)?.antigravityResume;
-}
-
-function saveSideAntigravityResume(id: string, thread: SideChatThread, expected: AntigravityResumeReference | undefined, reference?: AntigravityResumeReference, messages?: SideChatThread["messages"]): void {
-	const record = getStoredChat(id);
-	const stored = record?.sideChats?.find(entry => entry.id === thread.id);
-	if (!record || !stored || stored.createdAt !== thread.createdAt || JSON.stringify(stored.anchor) !== JSON.stringify(thread.anchor) || JSON.stringify(stored.messages) !== JSON.stringify(thread.messages) || !sameAntigravityResume(stored.antigravityResume, expected)) throw new Error("Native side thread or reference changed or was removed");
-	if (messages) stored.messages = messages;
-	if (reference) {
-		if (!validAntigravityResume(reference, stored.messages.length)) throw new Error("Invalid Antigravity resume reference");
-		stored.antigravityResume = { sessionId: reference.sessionId, messageCount: reference.messageCount, fingerprint: reference.fingerprint };
-	} else delete stored.antigravityResume;
-	writeChat(record, "metadata");
 }
 
 export const chatStore: ChatStore = {
 	createChat,
 	getChat,
 	listChats,
-	saveAntigravityResume,
 	saveMessages,
 	saveImageSnapshot,
 	saveTree,
@@ -352,7 +307,5 @@ export const chatStore: ChatStore = {
 	appendTurnUsage,
 	appendExtractionUsage,
 	updateSideChats,
-	getSideAntigravityResume,
-	saveSideAntigravityResume,
 };
 writeObservers.adapters.add(chatStore);

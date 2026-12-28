@@ -1,5 +1,4 @@
 import type { PiEngine } from "../models.ts";
-import { ANTIGRAVITY_PROVIDER } from "../antigravity/constants.ts";
 import type { SearchProvider } from "../../core/search.ts";
 import {
 	accumulateJobUsage,
@@ -496,7 +495,6 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
 			if (imagePath !== undefined) {
 				jobStore.updateJob(jobId, { activity: "loading image" });
 				image = await loadLearnerImage(imagePath, loop.abortSignal);
-				if (model?.model.provider === ANTIGRAVITY_PROVIDER) model.assertDispatch?.();
 			}
 			// A PDF page: the maker crops the figure itself, so the stored
 			// image is whichever page or crop it finally annotated.
@@ -507,8 +505,7 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
 				if (pdfInput) {
 					jobStore.updateJob(jobId, { activity: `rendering page ${pdfInput.page}` });
 					pdf = await loadPdfFigureSource(pdfInput.path, pdfInput.page, loop.abortSignal);
-					if (model?.model.provider === ANTIGRAVITY_PROVIDER) model.assertDispatch?.();
-				}
+					}
 				jobStore.updateJob(jobId, { activity: pdf ? "finding figure" : image ? "annotating image" : "drawing figure" });
 				result = await runVisualMaker(
 					{ brief, image, pdf },

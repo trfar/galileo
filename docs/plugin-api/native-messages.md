@@ -145,7 +145,7 @@ cliContextWindow?: number;
 
 ### GalileoMessage cliContextUsed
 
-Antigravity ACP usage_update.used: actual context occupancy, separate
+Reported context occupancy, separate
 from cumulative prompt usage. App-only metadata; not model input.
 
 ```ts

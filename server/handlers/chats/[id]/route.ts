@@ -1,4 +1,4 @@
-import { chatRecordTarget, classifyChatSessionKind, compactionInFlight, deleteChatSession, getChat, getPluginHost, isTurnRunning, sessionCoverageOf, sessionCost, sessionKindStatus, stores, turnFailure, type ChatDeleteMode, pluginQuestionAvailabilityOf, reconcilePluginQuestionCompatibility, pluginProblemAvailabilityOf, projectChatClientMessages, projectNativePoseMessages, sideChats } from "@/src/server";
+import { chatRecordTarget, classifyChatSessionKind, compactionInFlight, deleteChatSession, getChat, getPluginHost, isTurnRunning, sessionCoverageOf, sessionCost, sessionKindStatus, stores, turnFailure, type ChatDeleteMode, pluginQuestionAvailabilityOf, reconcilePluginQuestionCompatibility, pluginProblemAvailabilityOf, sideChats } from "@/src/server";
 import { pendingPluginQuestionOf, activeProblemOf } from "@/src/core";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -13,7 +13,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 	let chat = getChat(id);
 	if (!chat) return Response.json({ error: "Not found" }, { status: 404 });
 	let host: Awaited<ReturnType<typeof getPluginHost>> | null = null;
-	const initialMessages = projectNativePoseMessages(chat);
+	const initialMessages = chat.messages;
 	if ((chat.kind !== undefined && chat.kind !== "teach" && chat.kind !== "practice") || pendingPluginQuestionOf(initialMessages) || activeProblemOf(initialMessages)?.pluginProblem) {
 		try { host = await getPluginHost(); } catch { /* unavailable fallback */ }
 		// No awaited startup may separate this read from the response projection.
@@ -35,8 +35,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 	// (core/view.ts projectView). turnInFlight lets a returning client
 	// re-attach to a running turn; coverage is the chat view's ring meter.
 	// Snapshot bytes have a session-scoped endpoint; do not resend the whole image pool on every poll.
-	const { imageSnapshots: _imageSnapshots, sessionKindBinding: _sessionKindBinding, antigravityResume: _nativeSession, ...record } = chat;
-	const { messages, dismissOnly } = projectChatClientMessages(chat);
+	const { imageSnapshots: _imageSnapshots, sessionKindBinding: _sessionKindBinding, ...record } = chat;
+	const messages = chat.messages;
+	const dismissOnly = false;
 	const projected = { ...record, messages, ...(record.sideChats ? { sideChats: sideChats.projectThreads(chat) } : {}) };
 	return Response.json({
 		...projected,

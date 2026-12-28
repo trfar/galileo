@@ -1,16 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { AgentEvent, AgentMessage, AgentTool } from "@earendil-works/pi-agent-core";
-import { createAppAgent } from "../app-agent.ts";
 import type { AssistantMessage, Message, Tool, ToolResultMessage, Usage } from "@earendil-works/pi-ai";
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { processImage, type ProcessImageResult } from "../image-processing/index.ts";
 import { Type } from "typebox";
 import { APP_IDENTITY, piEngineFor, type PiEngine, type ThinkingLevel } from "../models.ts";
-import { ANTIGRAVITY_PROVIDER } from "../antigravity/constants.ts";
-import { closeLiveAcpSession, commitLiveAcpSession, type RunAcpBinary } from "../antigravity/acp-agent.ts";
 import { providerEventObserver, type ProviderEventObserver } from "../provider-events.ts";
 import { backgroundCaptureStream, createBackgroundCapture, type BackgroundCapture } from "../background-capture.ts";
-import { acquireNativeWorkerRequest, createWorkerRequestScope } from "../worker-request-admission.ts";
+import { createWorkerRequestScope } from "../worker-request-admission.ts";
 import { guardSavedWorkStream, savedWorkAvailable, savedWorkRevoked } from "../saved-work-consumption.ts";
 import type { VisualResult } from "../../core/contracts.ts";
 import type { LearnerImage } from "../tools/learner-image.ts";
@@ -78,8 +75,6 @@ export interface VisualMakerOptions {
 	onUsage?: (usage: Usage) => void;
 	/** Debug: raw provider-event recording key (GALILEO_PROVIDER_EVENTS=1). */
 	chatId?: string;
-	/** Test seam for Antigravity ACP visual-maker runs. */
-	runAcp?: RunAcpBinary;
 }
 
 const INSTRUCTIONS = `You are a visual maker — a diagram author + renderer for precise, spatial figures. You
@@ -377,135 +372,6 @@ export async function runVisualMaker(input: VisualMakerInput, opts: VisualMakerO
 	};
 
 	try {
-		if (engine.model.provider === ANTIGRAVITY_PROVIDER) {
-			const assertNativeCurrent = () => {
-				opts.abortSignal?.throwIfAborted();
-				engine.acpAuthoritySignal?.throwIfAborted();
-				assertCurrent?.();
-			};
-			assertNativeCurrent();
-			const acpSessionKey = `visual-maker:${sessionId}`;
-			const labels = { write_svg: "Write SVG", edit_svg: "Edit SVG", render_svg: "Render SVG", ...(pdf ? { crop_page: "Crop Page" } : {}) };
-			const agentTools: AgentTool<any, any>[] = Object.entries(labels).map(([name, label]) => ({
-				...tools[name]!, label,
-				execute: async (_id, args: Record<string, unknown>) => {
-					const outcome = await executeTool(name, args ?? {});
-					opts.abortSignal?.throwIfAborted();
-					assertCurrent?.();
-					if (outcome.kind === "text") return { content: [{ type: "text", text: outcome.text }], details: null, isError: outcome.text.startsWith("ERROR:") || outcome.text.startsWith("RENDER ERROR") };
-					const text = outcome.kind === "render" ? LOOK_MESSAGE : [cropText(outcome, true), cropLookMessage(outcome.width, outcome.height)].join("\n");
-					return { content: previewBlocks(text, outcome.image), details: null };
-				},
-			}));
-			let turns = 0;
-			const agent = createAppAgent({
-				identity: APP_IDENTITY,
-				sessionId,
-				initialState: {
-					systemPrompt,
-					model: engine.model,
-					thinkingLevel: reasoning,
-					tools: agentTools,
-					messages: messages as AgentMessage[],
-				},
-				streamFn: streamEngine.streamFn,
-				...(opts.chatId ? { onProviderStreamEvent: providerEventObserver(opts.chatId, "job:visualMaker") } : {}),
-				prepareRequest: (request) => {
-					opts.abortSignal?.throwIfAborted();
-					assertCurrent?.();
-					capture?.begin(request.model, request.context, request.thinkingLevel);
-				},
-				finishTurn: () => {
-					turns++;
-					if (maxIterations !== undefined && turns >= maxIterations) return { action: "end" };
-				},
-			}, {
-				chatId: acpSessionKey,
-				authority: assertCurrent ? { assertCurrent, signal: engine.acpAuthoritySignal } : undefined,
-				acquireRequest: acquireNativeWorkerRequest,
-				onUsage: (usage) => opts.onUsage?.(usage),
-				runAcp: opts.runAcp,
-			});
-			const onAbort = () => agent.abort();
-			opts.abortSignal?.addEventListener("abort", onAbort, { once: true });
-			let errorMessage: string | undefined;
-			let aborted = false;
-			agent.subscribe((event: AgentEvent) => {
-				if (event.type !== "message_end") return;
-				const role = (event.message as { role?: string }).role;
-				if (role === "assistant") {
-					const m = event.message as AssistantMessage;
-					capture?.reply(m);
-					if (m.stopReason === "aborted") aborted = true;
-					else if (m.stopReason === "error") errorMessage = m.errorMessage ?? "the model call failed";
-				} else if (role === "toolResult") {
-					capture?.toolResult(event.message as ToolResultMessage);
-				}
-			});
-			try {
-				await agent.continue();
-				assertNativeCurrent();
-				if (aborted) {
-					const err = new Error("aborted");
-					err.name = "AbortError";
-					throw err;
-				}
-				if (errorMessage !== undefined) throw new Error(errorMessage);
-				const maxNudges = maxIterations === undefined ? 3 : Math.max(0, maxIterations - 1);
-				for (let nudge = 0; currentSvg && renderedSvg !== currentSvg && nudge < maxNudges &&
-					(maxIterations === undefined || turns < maxIterations); nudge++) {
-					if (!commitLiveAcpSession(acpSessionKey, agent.state.messages)) throw new Error("Antigravity visual maker's native continuation is not synchronized");
-					let png: Buffer;
-					try {
-						png = await render(currentSvg);
-					} catch (err) {
-						assertNativeCurrent();
-						const msg = err instanceof Error ? err.message : String(err);
-						return { svg: "", notes: `FAILED: rendering the final SVG failed — ${msg}` };
-					}
-					assertNativeCurrent();
-					const image = await processImage(png, "image/png", { resizeOptions: engine.model.inputLimits?.images?.resize });
-					assertNativeCurrent();
-					if (!image.ok) return { svg: "", notes: `FAILED: inspecting the final SVG failed — ${image.message}` };
-					renderedSvg = currentSvg;
-					opts.onActivity?.("render_svg: inspecting final render");
-					assertNativeCurrent();
-					await agent.prompt({
-						role: "user",
-						content: [
-							{ type: "text", text: [UNLOOKED_FINISH_MESSAGE, ...image.hints].join("\n") },
-							{ type: "image", data: image.data, mimeType: image.mimeType },
-						],
-						timestamp: Date.now(),
-					});
-					assertNativeCurrent();
-					if (aborted) {
-						const err = new Error("aborted");
-						err.name = "AbortError";
-						throw err;
-					}
-					if (errorMessage !== undefined) throw new Error(errorMessage);
-				}
-				const assistants = agent.state.messages.filter((m) => (m as { role?: string }).role === "assistant") as AssistantMessage[];
-				const last = assistants[assistants.length - 1];
-				finalText = last
-					? last.content
-						.filter((c): c is { type: "text"; text: string } => c.type === "text")
-						.map((c) => c.text)
-						.join("")
-						.trim()
-					: "";
-				if (currentSvg && renderedSvg !== currentSvg) {
-					return { svg: "", notes: `FAILED: iteration limit (${maxIterations ?? 4}) reached without a verified SVG.` };
-				}
-				return finish(currentSvg, finalText, learnerImage);
-			} finally {
-				opts.abortSignal?.removeEventListener("abort", onAbort);
-				await closeLiveAcpSession(acpSessionKey);
-				assertNativeCurrent();
-			}
-		}
-
 		for (let iteration = 0; maxIterations === undefined || iteration < maxIterations; iteration++) {
 			// One model call per iteration (streamSimple, no agent loop — this
 			// loop owns tool execution and the image-in-the-loop injection).

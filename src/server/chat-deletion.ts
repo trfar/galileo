@@ -1,4 +1,3 @@
-import { closeLiveAcpSession } from "../agent/antigravity/acp-agent.ts";
 import { abortExtraction, abortGraphChatExtraction, clearExtractionError, isChatExtractionRunning } from "../agent/subagents/extraction.ts";
 import { isJobLive } from "../agent/subagents/aborts.ts";
 import type { SavedChatRecord } from "../core/contracts.ts";
@@ -228,7 +227,6 @@ export function deleteReservedChatRecord(chat: SavedChatRecord, reservation: Cha
 	}
 	entry.source = "deleted";
 	// Retire local ownership only after a real unlink. Native CLI history is not application data.
-	void closeLiveAcpSession(chat.id);
 	discardChatDeliveries(chat.id);
 	clearTurnFailure(chat.id);
 	clearExtractionError(chat.id);

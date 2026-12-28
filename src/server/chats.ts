@@ -5,10 +5,9 @@ import { titleFromPrompt, type ChatRecord } from "../core/contracts.ts";
 import { chatRecordTarget, pluginRecordExtractionEnabled, type ChatRecordTarget } from "./record-kinds.ts";
 import { classifyChatSessionKind, sessionKindHost } from "./session-kinds.ts";
 import { stores } from "./stores.ts";
-import { projectNativePoseMessages } from "./antigravity-pose.ts";
 
 export const { createChat, getChat } = stores.chatStore;
-export const listChats = () => stores.chatStore.listChats(record => projectNativePoseMessages(record));
+export const listChats = () => stores.chatStore.listChats(record => record.messages);
 export { titleFromPrompt };
 export { deleteChatSession, type ChatDeleteOutcome } from "./chat-deletion.ts";
 export type { ChatDeleteMode, ChatDeletionStats } from "../core/graph-deletion.ts";

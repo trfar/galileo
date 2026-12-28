@@ -4,7 +4,6 @@ import type { CatalogProvider, ModelCatalogRefreshResponse, ModelCatalogResponse
 export interface ModelCatalogHttpResponse extends ModelCatalogResponse {
 	providers: (CatalogProvider & { catalogError?: string })[];
 	/** Dedicated native metadata discovery is not part of the shared GET. */
-	antigravityDiscoveryNeeded?: true;
 }
 
 export interface ModelCatalogHttpRefreshResponse extends ModelCatalogRefreshResponse {

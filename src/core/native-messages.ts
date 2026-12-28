@@ -40,8 +40,6 @@ import { ImmutableReadCache } from "./immutable-data.ts";
 import { QUESTION_TOOLS, type PendingQuestion } from "./pending.ts";
 import { pluginProblemForCall, readPluginProblemSubmission, practiceResultOccurrence, type PluginSavedProblemSnapshot } from "./plugin-problems.ts";
 import { selectedPracticeCloseForCall, selectedPracticeAttemptOf, type SelectedPracticeAttempt, type SelectedPracticeCloseAck, type SelectedPracticePoseAck } from "./plugin-practice.ts";
-import { CLAUDE_CODE_PROVIDER } from "./contracts/claude-code.ts";
-import { ANTIGRAVITY_PROVIDER, ANTIGRAVITY_POSE_UNSYNCHRONIZED, ANTIGRAVITY_POSE_METADATA_UNAVAILABLE, antigravityPoseErrorId } from "./contracts/antigravity.ts";
 import {
 	COMPACTED_HISTORY_HEADER,
 	CONCLUDE_ACK_TEXT,
@@ -120,8 +118,8 @@ export type GalileoMessage = (UserMessage | AssistantMessage | ToolResultMessage
 	/** CLI-reported effective context budget, not a catalog model maximum.
 	 * App-only metadata: never transmitted as provider/model message content. */
 	cliContextWindow?: number;
-	/** Antigravity ACP usage_update.used: actual context occupancy, separate
-	 * from cumulative prompt usage. App-only metadata; not model input. */
+	/** Reported context occupancy, separate from cumulative prompt usage.
+	 * App-only metadata; not model input. */
 	cliContextUsed?: number;
 	/** Host-owned occurrence annotations, never model input. */
 	galileoQuestions?: PluginQuestionOccurrenceMap;
@@ -146,7 +144,7 @@ export function cliContextWindowOf(messages: readonly GalileoMessage[]): { model
 		if (message.role === "custom" && message.customType === "compaction") return null;
 		if (message.role !== "assistant") continue;
 		const tokens = message.cliContextWindow;
-		return (message.provider === CLAUDE_CODE_PROVIDER || message.provider === ANTIGRAVITY_PROVIDER) && typeof tokens === "number" && Number.isSafeInteger(tokens) && tokens > 0
+		return typeof tokens === "number" && Number.isSafeInteger(tokens) && tokens > 0
 			? { model: `${message.provider}:${message.model}`, tokens } : null;
 	}
 	return null;
@@ -1072,26 +1070,12 @@ export function pendingPluginQuestionOf(messages: readonly GalileoMessage[]): Pl
 	return pluginQuestionCallsOf(messages).find(call => call.status === "answerable")?.snapshot;
 }
 
-/** A host terminal error is bound to the exact AGY assistant occurrence,
- * never an arbitrary later assistant or an unrelated provider's question. */
-function nativePoseErrorSnapshot(entry: GalileoMessage): boolean {
-	return entry.role === "assistant" && entry.provider === ANTIGRAVITY_PROVIDER && entry.stopReason === "error" && (entry.errorMessage === ANTIGRAVITY_POSE_UNSYNCHRONIZED || entry.errorMessage === ANTIGRAVITY_POSE_METADATA_UNAVAILABLE);
-}
-export function nativePoseBlocked(message: GalileoMessage, tail: readonly GalileoMessage[]): boolean {
-	return message.role === "assistant" && message.provider === ANTIGRAVITY_PROVIDER && tail.some(entry => nativePoseErrorSnapshot(entry) && entry.id === antigravityPoseErrorId(message.id));
+export function nativePoseBlocked(_message: GalileoMessage, _tail: readonly GalileoMessage[]): boolean {
+	return false;
 }
 
-/** Current learner-facing AGY poses that depend on native continuation.
- * Selected practice uses its saved acknowledgments instead of the native ref. */
-export function nativePoseSources(messages: readonly GalileoMessage[]): (GalileoMessage & AssistantMessage)[] {
-	if (!messages.some(message => message.role === "assistant" && message.provider === ANTIGRAVITY_PROVIDER)) return [];
-	const problem = activeProblemCallOf(messages);
-	const ids = new Set([
-		...questionCallsOf(messages).filter(call => call.status === "answerable").map(call => call.messageId),
-		...pluginQuestionCallsOf(messages).filter(call => call.status === "answerable" || call.status === "unreadable").map(call => call.occurrence.messageId),
-		problem?.pluginProblem?.protocolVersion === 2 ? undefined : problem?.occurrence.messageId,
-	]);
-	return messages.filter((message): message is GalileoMessage & AssistantMessage => message.role === "assistant" && message.provider === ANTIGRAVITY_PROVIDER && ids.has(message.id));
+export function nativePoseSources(_messages: readonly GalileoMessage[]): (GalileoMessage & AssistantMessage)[] {
+	return [];
 }
 
 /** The pending-question gate (findPendingToolCall's native twin): the
@@ -1155,9 +1139,6 @@ export function questionCallsOf(messages: readonly GalileoMessage[]): QuestionCa
 	for (let mi = messages.length - 1; mi >= 0; mi--) {
 		const assistant = messages[mi]!;
 		if (assistant.role !== "assistant") continue;
-		// A host error closes only the historical native pose it names. It
-		// must not suppress an unrelated newer assistant's question.
-		if (nativePoseErrorSnapshot(assistant) && messages.slice(0, mi).some(owner => nativePoseBlocked(owner, [assistant]))) continue;
 		const answered = resultIdsFrom(messages.slice(mi + 1));
 		const calls: QuestionCall[] = [];
 		for (const [contentIndex, block] of assistant.content.entries()) {

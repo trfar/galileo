@@ -21,12 +21,6 @@ import { capturePreparedBackgroundPayload } from "./background-capture.ts";
 import { chatGPTModel } from "./chatgpt-bridge.ts";
 import { chatGPTStream } from "./chatgpt-stream.ts";
 import type { ChatGPTDispatchLifecycle } from "./chatgpt-request-cycle.ts";
-import { CLAUDE_CODE_API } from "./claude-code/constants.ts";
-import { createClaudeCodeProvider } from "./claude-code/provider.ts";
-import { streamClaudeCode, type ClaudeStreamOptions } from "./claude-code/stream.ts";
-import { antigravityModel } from "./antigravity/catalog.ts";
-import { ANTIGRAVITY_PROVIDER } from "./antigravity/constants.ts";
-import { rejectAntigravityStream } from "./antigravity/provider.ts";
 import { nativeSubscriptionId, nativeSubscriptionModel } from "./subscription-bridge.ts";
 import { nativeSubscriptionStream } from "./subscription-stream.ts";
 
@@ -130,7 +124,6 @@ export function piModels() {
 				? { ...provider, ...lazyApi(() => import("@earendil-works/pi-ai/api/bedrock-converse-stream")) }
 				: provider));
 		}
-		collection.setProvider(createClaudeCodeProvider(streamClaudeCode));
 	}
 	providerSource?.sync(collection);
 	return collection;
@@ -237,8 +230,7 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 	} satisfies ChatGPTDispatchLifecycle : lifecycle;
 	const models: Models = piModels();
 	const nativeId = nativeSubscriptionId(spec.provider);
-	const registeredModel = spec.provider === ANTIGRAVITY_PROVIDER ? antigravityModel(spec.id)
-		: spec.provider === "chatgpt" ? chatGPTModel(spec.id) : nativeId ? nativeSubscriptionModel(spec.provider, spec.id) : models.getModel(spec.provider, spec.id);
+	const registeredModel = spec.provider === "chatgpt" ? chatGPTModel(spec.id) : nativeId ? nativeSubscriptionModel(spec.provider, spec.id) : models.getModel(spec.provider, spec.id);
 	const custom = providerSource?.isCustom(spec.provider) ?? false;
 	// Custom endpoint owners authorize image attempts independently of sparse
 	// discovery metadata. Never promote the registered/catalog capabilities.
@@ -254,9 +246,6 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 	const level = thinkingPreference
 		? clampThinkingLevel(model, thinkingPreference)
 		: defaultThinkingLevel(model);
-	// ACP is an independent managed agent, not a Pi API transport. Keep model
-	// metadata for the app's configuration and refuse accidental raw calls.
-	if (model.provider === ANTIGRAVITY_PROVIDER) return { model, level, streamFn: rejectAntigravityStream, assertDispatch, acpAuthoritySignal: sessionSignal };
 	// A lesson's agent loop can stay alive through many tool calls. Remember
 	// only that this is a custom route, never its configuration for that run.
 	return {
@@ -270,14 +259,13 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 			// Read the slot preference for every operation, not just engine creation.
 			// Unset adds NOTHING: native defaults/env and explicit caller options survive.
 			const retention = cacheRetention?.();
-			const requestOptions: ClaudeStreamOptions = {
+			const requestOptions: SimpleStreamOptions = {
 				...options,
 				...(retention !== undefined ? { cacheRetention: retention } : {}),
 				reasoning: level === "off" ? undefined : level,
 			};
 			if (assertDispatch && spec.provider !== "chatgpt" && !nativeId) {
-				if (requestModel.api === CLAUDE_CODE_API) requestOptions.assertDispatch = assertDispatch;
-				else if (requestModel.api === "bedrock-converse-stream") {
+				if (requestModel.api === "bedrock-converse-stream") {
 					// Bedrock uses Smithy, not fetch. Its HTTP handlers check the
 					// linked signal after AWS signing and before each send/retry.
 					if (sessionSignal) requestOptions.signal = options?.signal ? AbortSignal.any([options.signal, sessionSignal]) : sessionSignal;

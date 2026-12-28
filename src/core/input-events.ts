@@ -52,7 +52,6 @@ import { toolQuestionKind } from "./pending.ts";
 import { shapeOfRecord, type ShapedRecord } from "./session-kinds.ts";
 import { isPluginQuestionJson, samePluginQuestionOccurrence, type JsonValue, type PluginQuestionOccurrence } from "./plugin-questions.ts";
 import { preparePluginProblemSubmissionImages, type PluginProblemSubmissionImages } from "./plugin-submissions.ts";
-import { ANTIGRAVITY_LEARNER_WRITE_FAILED, ANTIGRAVITY_PROVIDER } from "./contracts/antigravity.ts";
 
 export type PluginQuestionAnswerInput = { type: "plugin-question-answer"; questionId: string; occurrence: PluginQuestionOccurrence; answer: JsonValue; thinking?: string; readingThinking?: string; images?: PluginSubmissionImages };
 export type PluginProblemSubmissionInput = { type: "plugin-problem-submission"; problemId: string; occurrence: PluginSubmissionOccurrence; submission: JsonValue; thinking?: string; images?: PluginProblemSubmissionImages };
@@ -450,17 +449,8 @@ export function retryDrops(messages: readonly GalileoMessage[]): Set<string> {
 	return ids;
 }
 
-/** The host's own empty failed response after an unsent learner write.
- * Until a later learner-initiated response settles, background work may
- * not carry it to the provider, even after a turn-less dismissal. */
-export function hasPendingAcpLearnerWriteFailure(messages: readonly GalileoMessage[]): boolean {
-	for (let i = messages.length - 1; i > 0; i--) {
-		const failure = messages[i]!;
-		if (failure.role !== "assistant") continue;
-		if (failure.stopReason !== "error" && failure.stopReason !== "aborted") return false;
-		if (failure.stopReason === "error" && failure.provider === ANTIGRAVITY_PROVIDER && failure.errorMessage === ANTIGRAVITY_LEARNER_WRITE_FAILED &&
-			failure.content.length === 0 && messages[i - 1]?.role === "user") return true;
-	}
+/** No provider has a native learner-write failure mode any more. */
+export function hasPendingAcpLearnerWriteFailure(_messages: readonly GalileoMessage[]): boolean {
 	return false;
 }
 

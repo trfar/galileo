@@ -345,7 +345,7 @@ Teaching questions and practice problems deliberately use different native autho
   acknowledgements already persist, so no second question ledger is needed. Native and
   plugin poses share one active-problem gate and the existing `conclude` assessment.
   For bound practice sessions a per-agent ledger binds the accepted record target to
-  the executed pose and its clean acknowledgement. Pi and Antigravity ACP stamp it
+  the executed pose and its clean acknowledgement. Pi stamps it
   at the same canonical save boundary after call-id remapping and a final source
   check. ACP additionally requires a finished terminating MCP response and
   synchronized native close/retirement. The stamp changes plugin extraction's
