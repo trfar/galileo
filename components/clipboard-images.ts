@@ -1,5 +1,5 @@
 import { isSubmissionImageMimeType } from "@/src/core";
-import { MAX_IMPORT_BODY_BYTES } from "@/lib/notes-import-limits";
+import { MAX_GENERATE_NODES_BODY_BYTES } from "@/lib/generate-nodes-limits";
 
 /** Clipboard files and items can expose the same native file through separate
  * JS wrappers. Keep one copy across the two lists and preserve repeats within
@@ -49,7 +49,7 @@ export class ClipboardImageDraft {
 		const notices = new Set<string>();
 		for (const file of files) {
 			if (!file.size || !isSubmissionImageMimeType(file.type)) notices.add("Paste a PNG, JPEG, WebP, or GIF image.");
-			else if (size + encodedSize(file) >= MAX_IMPORT_BODY_BYTES) notices.add("The pasted images are too large to submit together. Remove an image or paste a smaller one.");
+			else if (size + encodedSize(file) >= MAX_GENERATE_NODES_BODY_BYTES) notices.add("The pasted images are too large to submit together. Remove an image or paste a smaller one.");
 			else { next.push({ id: ++this.nextId, file }); size += encodedSize(file); }
 		}
 		this.images = next;

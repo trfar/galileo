@@ -1,7 +1,7 @@
-import { IMPORT_EXTENSIONS, MAX_IMPORT_BYTES, validNotesPath } from "@/lib/notes-import-limits";
-import type { NotesImportResult } from "./notes-import";
+import { GENERATE_NODES_EXTENSIONS, MAX_GENERATE_NODES_BYTES, validGenerateNodesPath } from "@/lib/generate-nodes-limits";
+import type { GenerateNodesResult } from "./generate-nodes";
 
-export const notesPath = (file: File): string => file.webkitRelativePath || file.name;
+export const generateNodesPath = (file: File): string => file.webkitRelativePath || file.name;
 /** Folder imports silently exclude dot-prefixed files and directories below
  * the chosen root. The root is segment 0 and stays importable even when hidden. */
 const hiddenInFolder = (file: File): boolean => file.webkitRelativePath.split("/").slice(1).some((part) => part.startsWith("."));
@@ -15,27 +15,27 @@ const unsupportedSummary = (extensions: readonly string[]): string =>
 	`Skipped ${extensions.length} ${extensions.length === 1 ? "file that isn't" : "files that aren't"} text, Markdown, or PDF (${[...new Set(extensions)].join(", ")}).`;
 const unsafeSummary = (count: number): string =>
 	`Skipped ${count} ${count === 1 ? "file with a name" : "files with names"} the import can't use (e.g. a ':' in the name).`;
-export interface ImportQueueSnapshot {
-	importing: boolean;
+export interface GenerateNodesQueueSnapshot {
+	generating: boolean;
 	errors: string[];
 	notices: string[];
 	completion: number;
 }
-export const EMPTY_IMPORT_QUEUE: ImportQueueSnapshot = { importing: false, errors: [], notices: [], completion: 0 };
+export const EMPTY_GENERATE_NODES_QUEUE: GenerateNodesQueueSnapshot = { generating: false, errors: [], notices: [], completion: 0 };
 
 /** PR198's refill-on-completion, one-request-per-file transport, extended to
  * accept later selections. One instance per page, NOT three workers per click.
  * Only pending/in-flight Files are retained; no retry or persisted upload queue. */
-export function createNotesImportQueue(post: (files: readonly File[]) => Promise<NotesImportResult[]>) {
+export function createGenerateNodesQueue(post: (files: readonly File[]) => Promise<GenerateNodesResult[]>) {
 	const listeners = new Set<() => void>();
 	const pending: { file: File; index: number }[] = [];
 	const failures = new Map<number, string>();
 	const notices = new Map<number, string>();
 	let active = 0, sequence = 0;
-	let snapshot = EMPTY_IMPORT_QUEUE;
+	let snapshot = EMPTY_GENERATE_NODES_QUEUE;
 	const ordered = (map: Map<number, string>) => [...map].sort(([a], [b]) => a - b).map(([, text]) => text);
 	const publish = (completed = false) => {
-		snapshot = { importing: active > 0 || pending.length > 0, errors: ordered(failures), notices: ordered(notices), completion: snapshot.completion + Number(completed) };
+		snapshot = { generating: active > 0 || pending.length > 0, errors: ordered(failures), notices: ordered(notices), completion: snapshot.completion + Number(completed) };
 		for (const listener of [...listeners]) listener();
 	};
 	// Normalize a synchronously throwing transport to the same async settlement.
@@ -54,7 +54,7 @@ export function createNotesImportQueue(post: (files: readonly File[]) => Promise
 					} else if (r.notice) notices.set(index, `${r.filePath}: ${r.notice}`);
 				} catch (error) {
 					// Never retry an ambiguous response: the merge may have committed.
-					failures.set(index, `${notesPath(file)}: ${error instanceof Error ? error.message : String(error)}`);
+					failures.set(index, `${generateNodesPath(file)}: ${error instanceof Error ? error.message : String(error)}`);
 				} finally {
 					active--;
 					pump();
@@ -68,16 +68,16 @@ export function createNotesImportQueue(post: (files: readonly File[]) => Promise
 		subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
 		append(files: readonly File[]) {
 			if (files.length === 0) return;
-			if (!snapshot.importing) { failures.clear(); notices.clear(); sequence = 0; }
+			if (!snapshot.generating) { failures.clear(); notices.clear(); sequence = 0; }
 			// Unsafe names and unsupported types are summed up per pick; each summary sits where its first file was.
 			const unsafe: number[] = [], unsupported: { index: number; extension: string }[] = [];
 			for (const file of files) {
 				const index = sequence++;
-				const path = notesPath(file);
+				const path = generateNodesPath(file);
 				if (file.webkitRelativePath && hiddenInFolder(file)) continue;
-				if (!validNotesPath(path, file.name)) unsafe.push(index);
-				else if (!IMPORT_EXTENSIONS.test(file.name)) unsupported.push({ index, extension: extensionLabel(file.name) });
-				else if (file.size > MAX_IMPORT_BYTES) failures.set(index, `${path}: Too big. Max 25 MB.`);
+				if (!validGenerateNodesPath(path, file.name)) unsafe.push(index);
+				else if (!GENERATE_NODES_EXTENSIONS.test(file.name)) unsupported.push({ index, extension: extensionLabel(file.name) });
+				else if (file.size > MAX_GENERATE_NODES_BYTES) failures.set(index, `${path}: Too big. Max 25 MB.`);
 				else pending.push({ file, index });
 			}
 			if (unsafe.length > 0) failures.set(unsafe[0]!, unsafeSummary(unsafe.length));

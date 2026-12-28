@@ -1,6 +1,6 @@
 import type { AnswerRequest, ChatInput, PluginSubmission, PluginSubmissionImages, QuestionData } from "../src/core/index.ts";
 import type { ImageContent } from "@earendil-works/pi-ai";
-import { MAX_IMPORT_BODY_BYTES } from "@/lib/notes-import-limits";
+import { MAX_GENERATE_NODES_BODY_BYTES } from "@/lib/generate-nodes-limits";
 
 export type CaptureClipboardSubmission = () => { files: readonly File[]; hide(): void; restore(): void; accepted(): void };
 
@@ -37,7 +37,7 @@ export async function builtinClipboardSubmission(question: QuestionData, raw: An
 /** The existing proxy bounds the encoded JSON request, not just each File.
  * Check the final clipboard-bearing payload without changing plugin-only sends. */
 export function assertClipboardSubmissionFits(chatId: string, input: ChatInput): void {
-	if (new Blob([JSON.stringify({ chatId, input })]).size > MAX_IMPORT_BODY_BYTES)
+	if (new Blob([JSON.stringify({ chatId, input })]).size > MAX_GENERATE_NODES_BODY_BYTES)
 		throw new Error("The submission is too large. Remove an image or paste a smaller one. Your input has been kept.");
 }
 

@@ -7,7 +7,7 @@
  * and runs
  * extractor → auditor → merger over the raw text.
  *
- * Only filename extensions listed in lib/notes-import-limits.ts are taken.
+ * Only filename extensions listed in lib/generate-nodes-limits.ts are taken.
  * Among those files, a PDF (spotted by its %PDF- header) is converted to
  * Markdown first. Other files are decoded as UTF-8 unless a zero byte in
  * their first 8 KiB causes refusal. This is a binary-file heuristic, not
@@ -21,7 +21,7 @@
  * /api/graph/status, as with session runs.
  */
 import { convertPdf, extraction, joinPages, NotesImportError, sourceDirectory } from "@/src/server";
-import { IMPORT_EXTENSIONS, MAX_IMPORT_BODY_BYTES, MAX_IMPORT_BYTES, UNSUPPORTED_TYPE_MESSAGE, validNotesPath } from "@/lib/notes-import-limits.ts";
+import { GENERATE_NODES_EXTENSIONS, MAX_GENERATE_NODES_BODY_BYTES, MAX_GENERATE_NODES_BYTES, UNSUPPORTED_TYPE_MESSAGE, validGenerateNodesPath } from "@/lib/generate-nodes-limits.ts";
 import { FormBodyLimitError, readBoundedFormData } from "@/lib/bounded-form-data.ts";
 import {
 	emit,
@@ -59,7 +59,7 @@ type NotesFile = { kind: "notes"; text: string; notice?: string } | { kind: "ref
 
 /** A PDF becomes page-marked Markdown; any other accepted file is read as text. */
 async function readNotesFile(file: File): Promise<NotesFile> {
-	if (!IMPORT_EXTENSIONS.test(file.name)) return { kind: "refused", error: UNSUPPORTED_TYPE_MESSAGE };
+	if (!GENERATE_NODES_EXTENSIONS.test(file.name)) return { kind: "refused", error: UNSUPPORTED_TYPE_MESSAGE };
 	const bytes = new Uint8Array(await file.arrayBuffer());
 	if (!PDF_MAGIC.every((byte, i) => bytes[i] === byte)) {
 		if (bytes.subarray(0, 8192).includes(0)) return { kind: "refused", error: "This file isn't plain text." };
@@ -84,7 +84,7 @@ async function readNotesFile(file: File): Promise<NotesFile> {
 export async function POST(request: Request) {
 	let form: FormData;
 	try {
-		form = await readBoundedFormData(request, MAX_IMPORT_BODY_BYTES);
+		form = await readBoundedFormData(request, MAX_GENERATE_NODES_BODY_BYTES);
 	} catch (err) {
 		const oversized = err instanceof FormBodyLimitError;
 		return Response.json({ results: [] as ImportResult[], error: oversized
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
 			: "Could not read the upload. It may be incomplete; please select the files again." }, { status: oversized ? 413 : 400 });
 	}
 	const files = form.getAll("files").filter((f): f is File => f instanceof File);
-	if (files.reduce((total, file) => total + file.size, 0) > MAX_IMPORT_BYTES) {
+	if (files.reduce((total, file) => total + file.size, 0) > MAX_GENERATE_NODES_BYTES) {
 		return Response.json({ results: [] as ImportResult[], error: "Too big. Max 25 MB." }, { status: 413 });
 	}
 	if (files.length === 0) {
@@ -106,7 +106,7 @@ export async function POST(request: Request) {
 		return Response.json({ results: [], error: "Invalid import paths" }, { status: 400 });
 	}
 	const paths = suppliedPaths.length > 0 ? suppliedPaths as string[] : files.map((f) => f.name);
-	if (files.some((file, i) => !validNotesPath(paths[i]!, file.name))) {
+	if (files.some((file, i) => !validGenerateNodesPath(paths[i]!, file.name))) {
 		return Response.json({ results: [], error: "Import contains an unsafe or mismatched relative path" }, { status: 400 });
 	}
 	const results: ImportResult[] = [];

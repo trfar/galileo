@@ -22,7 +22,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ListTreeIcon } from "lucide-react";
 import { ChainTableOverlay } from "@/components/chain-table.tsx";
 import { GraphCostControl } from "@/components/graph-view.tsx";
-import { NotesImportControl, NotesImportErrors, NotesImportNotices, useNotesImport } from "@/components/notes-import.tsx";
+import { GenerateNodesControl, GenerateNodesErrors, GenerateNodesNotices, useGenerateNodes } from "@/components/generate-nodes.tsx";
 import { Hint } from "@/components/ui/hint";
 import type { ChatSummary, GraphCostSummary, GraphSnapshot } from "@/src/core";
 
@@ -125,9 +125,9 @@ export function MinimalHome({
 		if (chainSelectOpen) setChainsOpen(true);
 	}, [chainSelectOpen]);
 
-	// Refetch even after incomplete imports: earlier writes and spend remain.
-	const notesImport = useNotesImport({ onFinish: readState });
-	const { importing, onImportFiles } = notesImport;
+	// Refetch even after incomplete generation: earlier writes and spend remain.
+	const generateNodes = useGenerateNodes({ onFinish: readState });
+	const { generating, onGenerateFiles } = generateNodes;
 
 	const teachSessions = chats.filter((c) => c.kind === "teach").length;
 	const practiceSessions = chats.filter((c) => c.kind === "practice").length;
@@ -169,10 +169,10 @@ export function MinimalHome({
 							</button>
 						</Hint>
 					</div>
-					<NotesImportControl importing={importing} onImportFiles={onImportFiles} />
+					<GenerateNodesControl generating={generating} onGenerateFiles={onGenerateFiles} />
 				</div>
-				<NotesImportErrors errors={notesImport.errors} />
-				<NotesImportNotices notices={notesImport.notices} />
+				<GenerateNodesErrors errors={generateNodes.errors} />
+				<GenerateNodesNotices notices={generateNodes.notices} />
 				{costs && costs.runs.length > 0 && <GraphCostControl costs={costs} />}
 			</div>
 
