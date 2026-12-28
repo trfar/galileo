@@ -15,7 +15,7 @@
  *    a paste box on a key the UI cannot make live would mislead.
  *  - OpenRouter is NOT special: one provider among 33, a row only when
  *    stored, otherwise it lives in the Add dropdown like everyone else.
- *  - Providers groups API keys, subscriptions, dictation and search.
+ *  - Providers groups API keys, dictation and search.
  *    Unknown variables stay masked/read-only at the end of Model API keys.
  *
  * API: GET /api/keys (masked statuses + the providers array), PUT
@@ -39,7 +39,6 @@ import {
 	type SearchEngineId,
 } from "@/src/core";
 import { SettingsGroup, ThinSelect } from "./controls.tsx";
-import { SubscriptionConnections } from "./subscription-connections.tsx";
 import { ProviderMenuList } from "./model-menu.tsx";
 import { useInteractionLayer, useInteractionLayers, useOptionalInteractionLayers } from "@/components/interaction-layers";
 import { isInteractionScopeEligible } from "@/components/plugin-input-focus";
@@ -748,10 +747,6 @@ export function KeysSection({
 						<span className="font-mono text-[11px] text-muted-foreground">{status.masked}</span>
 					</div>)}
 				</div>}
-			</SettingsGroup>
-
-			<SettingsGroup label="Subscriptions" testid="group-subscriptions">
-				<SubscriptionConnections />
 			</SettingsGroup>
 
 			<SettingsGroup label="Dictation" testid="group-dictation">

@@ -9,10 +9,6 @@ import {
 	type TeachingAgent,
 } from "../agent/teacher-agent.ts";
 import { piEngineForSpec, type DispatchTransportPolicy, type PiEngine } from "../agent/models.ts";
-import { connectionBackgroundAllowed as subscriptionBackgroundAllowed, connectionScopeCurrent, isSubscriptionProvider } from "../agent/subscription-connections.ts";
-import { nativeSubscriptionError } from "../agent/subscription-stream.ts";
-import { chatGPTStreamError } from "../agent/chatgpt-stream.ts";
-import { SubscriptionRequestCycle, type SubscriptionDispatchLifecycle } from "../agent/subscription-request-cycle.ts";
 import { reconstructRequestCause } from "../core/native-messages.ts";
 import { createJobRunner } from "../agent/subagents/runner.ts";
 import { createExtractionPipeline } from "../agent/subagents/extraction.ts";
@@ -22,7 +18,7 @@ import {
 	noteSteersDurable,
 	reconcileUserSteers,
 	registerLiveAgent,
-	restoreUncommittedAutomatic,
+
 	retainJobSteer,
 	setJobRespawn,
 	setTurnRunner,
@@ -72,7 +68,7 @@ import { readPluginQuestionMessageAnnotation, samePluginQuestionOccurrence, type
 import { composeInstructions, composeSessionKindInstructions, type AgentSessionKind } from "../agent/teacher-agent.ts";
 import { ensureCompacted, kickCompaction, effectiveThresholdTokens, projectedContextTokens, compactionInFlight } from "./compaction.ts";
 import { COMPACTION_RESERVE_TOKENS } from "../core/compaction.ts";
-import { catalogContextLimits, refreshConnectionCatalog } from "./model-catalog.ts";
+import { catalogContextLimits } from "./model-catalog.ts";
 import { emit } from "../core/events.ts";
 import { asAgentMessages, type GalileoMessage } from "../core/native-messages.ts";
 import { QUERY_SESSIONS_TOOL, QUESTION_TOOLS } from "../core/pending.ts";
@@ -109,10 +105,9 @@ import type { CallUsage, ChatRecord } from "../core/contracts.ts";
  * for write-ahead persistence, turn liveness, and the turn services.
  */
 
-/** Fresh check only at new background-run admission; never cancel a run
- * already in progress when the opt-in is switched off. */
-function connectionBackgroundAllowed(provider: string): boolean {
-	return subscriptionBackgroundAllowed(provider);
+/** API-key providers have no background-consent gate. */
+function connectionBackgroundAllowed(_provider: string): boolean {
+	return true;
 }
 
 function settlementErrorText(error: unknown): string {
@@ -150,18 +145,6 @@ export const extraction = createExtractionPipeline({
 	canRunChatExtraction: (chatId) => !chatDeletionReserved(chatId),
 	getChunkTokens: () => effectiveSettings().graph.extractionChunkTokens,
 	stageProvider: (role) => resolveStageProvider(role),
-	prepareStages: () => {
-		const providers = [resolveStageProvider("extractor"), resolveStageProvider("auditor")];
-		// Do not contact a catalog when one stage has no configured model.
-		if (providers.some((provider) => !provider)) return undefined;
-		const chatGPT = providers.includes("chatgpt");
-		const native = providers.find((provider) => provider !== "chatgpt" && isSubscriptionProvider(provider));
-		if (!chatGPT && !native) return undefined;
-		return Promise.all([
-			...(chatGPT ? [refreshConnectionCatalog("chatgpt")] : []),
-			...(native ? [refreshConnectionCatalog(native)] : []),
-		]).then(() => undefined);
-	},
 	// BYOK (owner, 2026-09-22): the extraction stages resolve the chain —
 	// role override → slot → NOTHING — read FRESH per stage call; an empty
 	// chain flows through as undefined and the pipeline refuses the run
@@ -196,7 +179,7 @@ function resolveStageProvider(role: ModelRole): string | undefined {
 
 function resolveEngine(role: ModelRole, assertDispatch?: () => void, sessionSignal?: AbortSignal, transportPolicy?: DispatchTransportPolicy): PiEngine | undefined {
 	const spec = resolveRoleSpec(role, stores.settingsStore.readSettings());
-	return spec ? piEngineForSpec(spec, true, undefined, retentionForSlot(ROLE_SLOT[role]), assertDispatch, sessionSignal, transportPolicy) : undefined;
+	return spec ? piEngineForSpec(spec, true, retentionForSlot(ROLE_SLOT[role]), assertDispatch, sessionSignal, transportPolicy) : undefined;
 }
 
 /** Slot policy is independent of model overrides. Read fresh per operation,
@@ -378,14 +361,8 @@ export async function handleChatInput(
 	// persist (nothing durable changes); wake-pipeline turns ride the same
 	// path. The affected tier is strong — the conversation chain's own tier
 	// (a chat.model override still resolves through it).
-	if (isSubscriptionProvider(conversation.provider)) await refreshConnectionCatalog(conversation.provider);
 	const refreshed = stores.chatStore.getChat(chatId);
 	if (!refreshed) return Response.json({ error: "Unknown chat" }, { status: 404 });
-	if (isSubscriptionProvider(conversation.provider)) {
-		if (input.type === "steers" && !connectionBackgroundAllowed(conversation.provider)) {
-			return Response.json({ error: "Background use is off for this connection. Automatic follow-up remains deferred in its queue." }, { status: 403 });
-		}
-	}
 	if (!providerKeyPresent(conversation.provider)) {
 		const envelope = providerKeyMissingEnvelope(conversation.provider, ["strong"]);
 		console.info(`[chat ${chatId}] turn refused — ${JSON.stringify(envelope)}`);
@@ -402,27 +379,17 @@ export async function handleChatInput(
 	// beginTurn, no liveness effects — and the record re-reads after
 	// because compaction appends the marker.
 	const callPurpose = { background: input.type === "steers" || (input.type === "continue" && reconstructRequestCause(record.messages) !== "foreground") };
-	let requestCycle: SubscriptionRequestCycle | undefined;
 	const tentativeSideIds = new Set<string>();
 	const admittedSideIds = new Set<string>();
 	let preparedSideIds = new Set<string>();
 	const admitSideContext = () => { for (const id of preparedSideIds) admittedSideIds.add(id); };
-	const lifecycle: SubscriptionDispatchLifecycle = {
-		captured: (scope) => requestCycle?.captured(scope),
-		beforeDispatch: (scope) => {
-			if (sessionKind.status === "plugin" && !bindingCurrent(stores.chatStore.getChat(chatId))) throw new Error("The saved session binding is no longer available.");
-			requestCycle?.beforeDispatch(scope);
-			admitSideContext();
-		},
-		noDispatch: (kind) => requestCycle?.noDispatch(kind),
-	};
 	let conversationEngine: PiEngine;
 	let compactionEngine: PiEngine;
 	try {
-		conversationEngine = piEngineForSpec(conversation, () => callPurpose.background, lifecycle, retentionForSlot("strong"));
-		compactionEngine = piEngineForSpec(conversation, true, undefined, retentionForSlot("strong"), assertSessionDispatch, sessionSignal);
+		conversationEngine = piEngineForSpec(conversation, () => callPurpose.background, retentionForSlot("strong"));
+		compactionEngine = piEngineForSpec(conversation, true, retentionForSlot("strong"), assertSessionDispatch, sessionSignal);
 	}
-	catch { return Response.json({ error: conversation.provider === "chatgpt" ? chatGPTStreamError("model catalog") : isSubscriptionProvider(conversation.provider) ? nativeSubscriptionError(conversation.provider, "model catalog") : "The selected model is unavailable." }, { status: 503 }); }
+	catch { return Response.json({ error: "The selected model is unavailable." }, { status: 503 }); }
 	const capturedPolicy = submissionImagePolicyKey(conversationEngine);
 	const capturedConversation = JSON.stringify(conversation);
 	try {
@@ -530,7 +497,7 @@ export async function handleChatInput(
 			if (checkModel) {
 				const spec = resolveConversationSpec(record.settings, effectiveSettings().models.strong);
 				if (!spec || JSON.stringify(spec) !== capturedConversation) return false;
-				const checked = piEngineForSpec(spec, () => callPurpose.background, lifecycle, retentionForSlot("strong"));
+				const checked = piEngineForSpec(spec, () => callPurpose.background, retentionForSlot("strong"));
 				if (submissionImagePolicyKey(checked) !== capturedPolicy || checked.level !== conversationEngine.level) return false;
 			}
 			assertPluginQuestionInputAllowed(record.messages, input);
@@ -678,7 +645,7 @@ export async function handleChatInput(
 	const sideContextBlocked = sideQuestions.length > 0 && !fitsSideContext(prospective);
 	// An automatic batch has not been admitted; refuse it without persisting
 	// its markers. Its existing caller retains/restores the queued work.
-	if (sideContextBlocked && isSubscriptionProvider(conversation.provider) && input.type === "steers") {
+	if (sideContextBlocked && input.type === "steers") {
 		endTurn(chatId);
 		return new Response(sideBudgetError().message, { status: 400 });
 	}
@@ -691,15 +658,10 @@ export async function handleChatInput(
 	// failures only. Count that SAME temporary prefix at settlement, or the
 	// retained failures would make persistTurn skip genuinely new output.
 	const agentMessages = input.type === "retry" ? merged.filter((m) => !retryOmissions.has(m.id)) : merged;
-	const stagedAutomatic = isSubscriptionProvider(conversation.provider) && input.type === "steers";
-	// Host origin, not subscription billing cause: mount/sync `continue`
-	// and an idle `steers` wake have no new learner input. Retry is separate.
-	let persistBaseCount = stagedAutomatic ? record.messages.length : agentMessages.length;
+	let persistBaseCount = agentMessages.length;
 	try {
-		if (!stagedAutomatic) {
-			stores.chatStore.saveMessages(chatId, merged, writeOptions);
-			inputSaved = true;
-		}
+		stores.chatStore.saveMessages(chatId, merged, writeOptions);
+		inputSaved = true;
 	} catch (err) {
 		console.error(`[chat ${chatId}] write-ahead persist failed:`, err);
 		return new Response("Your input could not be saved. Please try again.", { status: 500 });
@@ -707,7 +669,7 @@ export async function handleChatInput(
 	// Visibility bookkeeping is not the canonical save. Its failure must
 	// neither misreport a saved input as lost nor prevent the turn running.
 	try {
-		if (!stagedAutomatic) noteSteersDurable(chatId, merged);
+		noteSteersDurable(chatId, merged);
 	} catch (err) {
 		console.error(`[chat ${chatId}] input visibility bookkeeping failed:`, err);
 	}
@@ -753,26 +715,12 @@ export async function handleChatInput(
 	// rides the build opts as the user-level DELTA map (absent key =
 	// enabled). The main-session query port is injected here, never in the
 	// side-chat or background composition paths.
-	if (isSubscriptionProvider(conversation.provider)) requestCycle = new SubscriptionRequestCycle({
-		initialMessages: asAgentMessages(agentMessages),
-		staged: stagedAutomatic ? asAgentMessages(appends) : undefined,
-		foregroundOwed: !callPurpose.background,
-		purpose: callPurpose,
-		scopeCurrent: (scope) => connectionScopeCurrent(conversation.provider, scope),
-		commitStaged: () => {
-			stores.chatStore.saveMessages(chatId, merged, writeOptions);
-			persistBaseCount = merged.length;
-			noteSteersDurable(chatId, merged);
-		},
-		restoreAutomatic: (automaticIds, retainedIds) => restoreUncommittedAutomatic(chatId, constructed, automaticIds, retainedIds),
-	});
 	let pendingSideBudgetError: Error | undefined;
 	const selectedPracticeSession = sessionKind.status === "plugin" && sessionKind.binding.shape === "practice" && sessionKind.binding.lifecycle === "selected";
 	const agentOpts: AgentBuildOptions = {
 		pluginContributions,
 		engine,
 		callPurpose,
-		requestCycle,
 		messages: asAgentMessages(agentMessages),
 		validateContext: (messages) => {
 			// ACP owns the fence for new host work; the learner's already
@@ -788,12 +736,9 @@ export async function handleChatInput(
 				// Only unadmitted reference entries are withdrawn from transient
 				// loop state. No saved prefix, learner steer or completed tool is removed.
 				constructed.state.messages = constructed.state.messages.filter((message) => !rejected.has((message as GalileoMessage).id));
-				requestCycle?.rejectLocalRequest(rejected);
 				throw pendingSideBudgetError;
 			}
-			// Native ACP confirms actual prompt dispatch separately. The
-			// ordinary BYOK paths have no subscription admission gate.
-			if (!requestCycle) admitSideContext();
+			admitSideContext();
 		},
 		contextUpdates: (messages) => {
 			pendingSideBudgetError = undefined;
@@ -930,7 +875,6 @@ export async function handleChatInput(
 		let stampedThisTurn: readonly GalileoMessage[] = [];
 		const handle = runWithUser(chatUserId(chatId) ?? "local", () => runPiTurn({
 			agent: constructed,
-			requestCycle,
 			...(canUseSession ? { retainMessage: (message: AgentMessage) => retainJobSteer(chatId, message) } : {}),
 			// The next-turn SDK hook covers internal calls. The steering poll
 			// supplies the same fresh cargo on the first/recovery call, with
@@ -953,8 +897,6 @@ export async function handleChatInput(
 			// route through here: they ride the error-result path and reach the
 			// transcript directly (the retry context the model saw).
 			onError: (error) => {
-				if (conversation.provider === "chatgpt") return chatGPTStreamError(String(error));
-				if (isSubscriptionProvider(conversation.provider)) return nativeSubscriptionError(conversation.provider, String(error));
 				console.error(`[chat ${chatId}] turn error:`, error);
 				return "An error occurred.";
 			},
@@ -1020,7 +962,7 @@ export async function handleChatInput(
 				// Resolve the saved record afresh. A missing record never prevents
 				// the chat from settling; it just has no extraction admission.
 				const settledRecord = stores.chatStore.getChat(chatId);
-				if (settledRecord && bindingCurrent(settledRecord) && (!requestCycle || requestCycle.dispatched)) void resolveChatRecord(settledRecord).then((target) => {
+				if (settledRecord && bindingCurrent(settledRecord)) void resolveChatRecord(settledRecord).then((target) => {
 					// The settling turn's exact registration must survive target resolution.
 					if (canUseSession?.() === false) return;
 					if (target.status === "graph") {
@@ -1069,13 +1011,13 @@ export async function handleChatInput(
 				// beneath-threshold record is a silent no-op. Skipped under
 				// tests (the extraction precedent — scripted chats are
 				// fixtures; the service itself is pinned directly).
-				if (process.env.NODE_ENV !== "test" && !pendingSideBudgetError && (!requestCycle || requestCycle.dispatched))
+				if (process.env.NODE_ENV !== "test" && !pendingSideBudgetError)
 					kickCompaction(() => {
 						const fresh = effectiveSettings();
 						const spec = resolveConversationSpec(stores.chatStore.getChat(chatId)?.settings, fresh.models.strong);
 						if (!spec || !connectionBackgroundAllowed(spec.provider)) return null;
 						let kickEngine: PiEngine;
-						try { kickEngine = piEngineForSpec(spec, true, undefined, retentionForSlot("strong"), assertSessionDispatch, sessionSignal); } catch { return null; }
+						try { kickEngine = piEngineForSpec(spec, true, retentionForSlot("strong"), assertSessionDispatch, sessionSignal); } catch { return null; }
 						const kickModelId = `${kickEngine.model.provider}:${kickEngine.model.id}`;
 						const freshRecord = stores.chatStore.getChat(chatId);
 						if (!freshRecord || !bindingCurrent(freshRecord)) return null;
@@ -1115,8 +1057,6 @@ export async function handleChatInput(
 		// grading and the canonical save, then closes before teacher output. The
 		// turn itself is a server-side process (ruling 2026-09-25) — it never
 		// needed this connection, only a view did.
-		const stagedAdmission = stagedAutomatic ? requestCycle?.admission : undefined;
-		if (stagedAdmission && !(await stagedAdmission)) return Response.json({ error: "Automatic follow-up remains deferred in its queue." }, { status: 403 });
 		return Response.json({ ok: true });
 	} catch (err) {
 		console.error(`[chat ${chatId}] turn failed to start:`, err);

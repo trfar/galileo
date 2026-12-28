@@ -245,6 +245,10 @@ export interface CustomModel {
 	/** Accepts a reasoning effort (thinking). Default false → the only
 	 *  thinking level is "off", exactly like a non-reasoning built-in. */
 	reasoning?: boolean;
+	/** Reasoning-effort words the endpoint's model card advertises
+	 *  (e.g. `capabilities.reasoning_efforts`). Absent → no advertised
+	 *  list; the generic reasoning detection applies instead. */
+	reasoningEfforts?: string[];
 	/** Context window in tokens, from the endpoint. Absent → the default. */
 	context?: number;
 	/** Max output tokens, from the endpoint. Absent → the default. */
@@ -777,6 +781,14 @@ function sanitizeCustomProvider(raw: Record<string, unknown>): CustomProviderSet
 			const model: CustomModel = { id };
 			if (rec.image === true) model.image = true;
 			if (rec.reasoning === true) model.reasoning = true;
+			if (Array.isArray(rec.reasoningEfforts)) {
+				const efforts = [...new Set(
+					rec.reasoningEfforts
+						.filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+						.map((v) => v.trim()),
+				)].slice(0, 32);
+				if (efforts.length) model.reasoningEfforts = efforts;
+			}
 			const context = positiveInt(rec.context);
 			if (context) model.context = context;
 			const maxTokens = positiveInt(rec.maxTokens);

@@ -12,6 +12,10 @@ export async function boot(): Promise<void> {
 	(await import("node:net")).setDefaultAutoSelectFamilyAttemptTimeout(2000);
 	const { getDb } = await import("../src/store/db.ts");
 	getDb();
+	try {
+		const { runSubscriptionRemovalMigration } = await import("../src/server/subscription-removal-migration.ts");
+		runSubscriptionRemovalMigration();
+	} catch (error) { console.error("[migration] Subscription-removal migration failed:", error); }
 	const { initializeModelCatalog } = await import("../src/server/remote-model-catalog.ts");
 	initializeModelCatalog();
 	const { initializePlugins } = await import("../src/server/plugins.ts");

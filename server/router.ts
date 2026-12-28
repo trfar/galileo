@@ -64,8 +64,6 @@ export const ROUTES: RouteEntry[] = [
 	{ pattern: "/api/stt/local/model", file: "./handlers/stt/local/model/route.ts" },
 	{ pattern: "/api/stt/token", file: "./handlers/stt/token/route.ts" },
 	{ pattern: "/api/stt/transcribe/:engine", file: "./handlers/stt/transcribe/[engine]/route.ts" },
-	{ pattern: "/api/subscriptions", file: "./handlers/subscriptions/route.ts" },
-	{ pattern: "/api/subscriptions/browser", file: "./handlers/subscriptions/browser/route.ts" },
 	{ pattern: "/api/themes", file: "./handlers/themes/route.ts" },
 	{ pattern: "/api/themes/:id", file: "./handlers/themes/[id]/route.ts" },
 ];

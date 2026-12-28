@@ -72,9 +72,7 @@ import type { TurnInput, UserSteerInput } from "../core/input-events.ts";
 import { hasUnresolvedQuestion, endsInDismissal, endsInQuestionRecovery, newUserSteer, probeHandoffOwed, type GalileoMessage } from "../core/native-messages.ts";
 import { prepareSubmissionImages, submissionImagePolicyKey } from "./submission-images.ts";
 import { fireJobAbort, isJobLive, jobAbortAuthority, type JobDeliveryAuthority } from "../agent/subagents/aborts.ts";
-import { stores, effectiveSettings } from "./stores.ts";
-import { resolveConversationSpec } from "../core/settings-resolution.ts";
-import { connectionBackgroundAllowed, isSubscriptionProvider, onSubscriptionChange } from "../agent/subscription-connections.ts";
+import { stores } from "./stores.ts";
 import { isTurnRunning } from "./turn-liveness.ts";
 import { isNativeSessionKind } from "../core/session-kinds.ts";
 import { resolveChatSessionKind, sessionKindStillCurrent } from "./session-kinds.ts";
@@ -140,7 +138,6 @@ interface WakeState {
 	/** Throttle bookkeeping for the stale-job sweep. */
 	lastSweepAt: number;
 	preparingRespawns?: Set<string>;
-	stopConnectionWatch?: () => void;
 	automaticDeferred: WeakSet<Agent>;
 	/** Chats whose probe-handoff wake failed; suppressed on poll until a foreground run, delivery, or restart. */
 	failedHandoffs: Set<string>;
@@ -342,9 +339,7 @@ function queueSteer(chatId: string, steer: SteerMessage, first = false, authorit
  *  run's FIRST LLM call (the native equivalent of the old continuation
  *  coalescing). */
 export function automaticFollowUpAllowed(chatId: string, agent?: Agent): boolean {
-	if (agent ? state().automaticDeferred.has(agent) : turnRequiresForeground(chatId)) return false;
-	const provider = agent?.state?.model?.provider ?? resolveConversationSpec(stores.chatStore.getChat(chatId)?.settings, effectiveSettings().models.strong)?.provider;
-	return connectionBackgroundAllowed(provider);
+	return !(agent ? state().automaticDeferred.has(agent) : turnRequiresForeground(chatId));
 }
 
 // The admission check belongs to the exact live agent, not a kind id that
@@ -739,25 +734,6 @@ async function pump(chatId: string): Promise<void> {
 	}
 }
 
-// Connection changes are the only wake for consent-deferred automatic work.
-// No retry timer, inference, or API-key fallback is started while consent is off.
-state().stopConnectionWatch?.();
-state().stopConnectionWatch = onSubscriptionChange(() => {
-	const s = state();
-	for (const [chatId, agent] of s.liveAgents) {
-		if (!isSubscriptionProvider(agent.state?.model?.provider) || automaticFollowUpAllowed(chatId, agent)) continue;
-		const consumed = new Set(agent.state.messages.map((m) => (m as { id?: string }).id));
-		const pending = (s.queues.get(chatId) ?? []).filter((entry) => entry.handedTo === agent && !consumed.has(entry.steer.id));
-		if (pending.length === 0) continue;
-		agent.clearSteeringQueue();
-		for (const entry of pending) entry.handedTo = undefined;
-		for (const entry of s.userSteers.get(chatId) ?? []) if (!consumed.has(entry.message.id)) entry.handedTo = undefined;
-		handOffEligible(chatId, agent); // only unconsumed learner input; never replay consumed steers
-	}
-	for (const chatId of s.queues.keys()) {
-		if (automaticFollowUpAllowed(chatId, s.liveAgents.get(chatId))) void pump(chatId);
-	}
-});
 
 function deferOrReject(chatId: string, entry: QueuedSteer, error: Error): void {
 	entry.waking = false;

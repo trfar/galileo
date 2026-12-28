@@ -119,7 +119,7 @@ filtering. A successful pose stops mixed batches even when another question atte
 
 Question attempts never fall into the generic raw-input trace, including failed/live/
 interrupted attempts and missing renderers. Decorate outgoing assistant snapshot copies
-at message start/update/end after subscription admission and ID remapping, before renderer
+at message start/update/end after ID remapping, before renderer
 selection; never mutate shared native objects. Persist unsuccessful attempt classification
 separately. Failed attempts show safe host status, not raw errors quoting private payloads.
 Fallback uses common `question`, not a payload dump. This presentation boundary is not an

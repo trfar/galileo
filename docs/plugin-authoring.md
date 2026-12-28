@@ -1712,7 +1712,7 @@ Check `stopReason`, not just text.
 Requests take `model` (including thinking level), native `context`, explicit
 `purpose: "user" | "background"`, optional allowlisted generation/reasoning/retry
 `options`, and signal. The host owns credentials/transport and applies existing
-subscription consent, quota and cancellation rules. `purpose` must reflect initiation,
+quota and cancellation rules. `purpose` must reflect initiation,
 not whether a view is open; do not classify automatic work as user input to evade consent.
 Custom fetch/env/headers/deferred remote work are not API options. Usage appends to
 plugin `data/usage.jsonl`, not core chat records.

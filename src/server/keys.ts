@@ -33,7 +33,6 @@ import {
 	validateKeyShape,
 } from "../core/auth-keys.ts";
 import { authStore } from "../store/auth.ts";
-import { isSubscriptionProvider, subscriptionConnected } from "../agent/subscription-connections.ts";
 import { customProviderRuntime, resolveCustomProvider } from "./custom-provider.ts";
 import { CUSTOM_AUTH_BINDING } from "../core/custom-provider-auth.ts";
 import { currentRequestUserId } from "./request-context.ts";
@@ -114,7 +113,6 @@ export function keyValue(id: string): string | undefined {
  *  nothing to gate, present by definition. */
 export function providerKeyPresent(provider: string): boolean {
 	if (provider === CUSTOM_PROVIDER.id) return customProviderRuntime() !== null;
-	if (isSubscriptionProvider(provider)) return subscriptionConnected(provider);
 	const info = AUTH_PROVIDER_KEYS.find((p) => p.id === provider);
 	return !info || keyValue(info.envVar) !== undefined || (info.legacyEnvVar !== undefined && keyValue(info.legacyEnvVar) !== undefined);
 }

@@ -18,31 +18,19 @@
  */
 
 import { clampThinkingLevel, getSupportedThinkingLevels, type Api, type Model } from "@earendil-works/pi-ai";
-import { getBuiltinModels } from "@earendil-works/pi-ai/providers/all";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { piModels } from "../agent/models.ts";
 import { customProviderRuntime, resolveCustomProvider } from "./custom-provider.ts";
-import { chatGPTConnected, chatGPTModel, chatGPTModels, chatGPTStatus, refreshChatGPTModels } from "../agent/chatgpt-bridge.ts";
-import { NATIVE_SUBSCRIPTIONS } from "../core/contracts/subscriptions.ts";
-import { nativeSubscriptionId, nativeSubscriptionConnected, nativeSubscriptionModel, nativeSubscriptionModels, refreshSubscriptionModels } from "../agent/subscription-bridge.ts";
 
-export async function refreshConnectionCatalog(provider?: string, { notifyCatalogReaders = true } = {}): Promise<void> {
-	await Promise.all([
-		// The subscription bridge still trusts only the bundled OpenAI catalog.
-		!provider || provider === "chatgpt" ? refreshChatGPTModels(getBuiltinModels("openai").filter((m): m is Model<"openai-responses"> => m.api === "openai-responses"), notifyCatalogReaders) : Promise.resolve(),
-		!provider || nativeSubscriptionId(provider) ? refreshSubscriptionModels() : Promise.resolve(),
-	]);
-}
 function connectionModel(provider: string, id: string): Model<Api> | undefined {
 	if (provider === CUSTOM_PROVIDER.id) return resolveCustomProvider(id)?.model;
-	return provider === "chatgpt" ? chatGPTModel(id) : nativeSubscriptionId(provider) ? nativeSubscriptionModel(provider, id) : piModels().getModel(provider, id);
+	return piModels().getModel(provider, id);
 }
 function connectionProviderIds(): string[] {
-	const ids = [...piModels().getProviders().map((p) => p.id), "chatgpt", ...NATIVE_SUBSCRIPTIONS.map((p) => p.logicalId)];
+	const ids = [...piModels().getProviders().map((p) => p.id)];
 	if (customProviderRuntime()) ids.push(CUSTOM_PROVIDER.id);
 	return ids;
 }
-import { settingsStore } from "../store/settings.ts";
 import { effectiveSettings } from "./stores.ts";
 import { providerKeyPresent } from "./keys.ts";
 import type { ChatSettings } from "../core/contracts/chat.ts";
@@ -166,8 +154,6 @@ export function catalogProviders(): CatalogProvider[] {
 		envVar: p.envVar,
 		keyPresent: providerKeyPresent(p.id),
 	})).concat([
-		{ id: "chatgpt", envVar: "", keyPresent: chatGPTConnected() },
-		...NATIVE_SUBSCRIPTIONS.map((p) => ({ id: p.logicalId, envVar: "", keyPresent: nativeSubscriptionConnected(p.providerId) })),
 		// The custom endpoint: a row only when usable for the requesting
 		// user (base URL set, credential authorized). keyPresent reflects
 		// usability, not key presence (keyless local servers are allowed).
@@ -221,7 +207,6 @@ export function catalogContextLimits(): Map<string, number> {
 			index.set(`${provider.id}:${model.id}`, model.contextWindow);
 		}
 	}
-	for (const model of [...chatGPTModels(), ...nativeSubscriptionModels()]) index.set(`${model.provider}:${model.id}`, model.contextWindow);
 	const custom = customProviderRuntime();
 	if (custom) for (const model of custom.getModels()) index.set(`${model.provider}:${model.id}`, model.contextWindow);
 	return index;
@@ -240,7 +225,6 @@ export function modelCatalog(): ModelCatalogResponse {
 		.flatMap((p) => piModels().getModels(p.id))
 		.map(toModelDto)
 		.concat(custom ? custom.getModels().map(toModelDto) : [])
-		.concat([...chatGPTModels(), ...nativeSubscriptionModels()].map(toModelDto))
 		.sort((a, b) => (a.provider === b.provider ? a.id.localeCompare(b.id) : a.provider.localeCompare(b.provider)));
 	return {
 		models,
@@ -253,15 +237,7 @@ export function modelCatalog(): ModelCatalogResponse {
 
 /** App-only projection. Plugin inference keeps the last-known catalog's public shape. */
 export function modelCatalogHttp(): ModelCatalogHttpResponse {
-	const catalog = modelCatalog();
-	const catalogError = chatGPTStatus().catalogError;
-	return {
-		...catalog,
-		providers: catalog.providers.map((provider) => {
-			const error = provider.id === "chatgpt" ? catalogError : undefined;
-			return error ? { ...provider, catalogError: error } : provider;
-		}),
-	};
+	return modelCatalog();
 }
 
 /** One validated outcome for a settings write. */
@@ -295,17 +271,11 @@ export function validateChatSettings(settings: ChatSettings): SettingsValidation
 	return { ok: true };
 }
 
-/** Validate introduced/replaced model selections, not unchanged saved pins.
- * A disconnected subscription loses its available catalog, but its stored
- * selections must not prevent repairing another slot or editing thinking.
- * Only the SAME slot's provider+id can pass through; runtime admission stays
- * separate. Callers without a stored section retain strict catalog checking. */
-export function validateModelsSettings(settings: ModelsSettings, stored?: ModelsSettings): SettingsValidation {
+/** Validate every model selection against the live catalog. */
+export function validateModelsSettings(settings: ModelsSettings, _stored?: ModelsSettings): SettingsValidation {
 	for (const name of MODEL_SLOTS) {
 		const slot = settings[name];
 		if (!slot) continue;
-		const previous = stored?.[name]?.model;
-		if (slot.model && previous && slot.model.provider === previous.provider && slot.model.id === previous.id) continue;
 		const verdict = validateSlotSpec(name, slot);
 		if (!verdict.ok) return verdict;
 	}

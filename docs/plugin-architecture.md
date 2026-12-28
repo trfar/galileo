@@ -434,7 +434,7 @@ One process-global FIFO admission pool limits background **model streams**, rele
 permits before tools/child waits. It covers native background workers and all detached
 plugin workers, not direct teaching/practice/compaction, interactive managed conversations
 or raw plugin inference. `agent.workerRequestConcurrency` defaults to 8, accepts positive
-safe integers and updates live. Purpose governs subscription consent, not pool membership.
+safe integers and updates live. Purpose does not govern pool membership.
 Standalone worker activity uses Background agents without duplicating linked-job rows.
 
 The existing per-window app notification connection carries availability/app events and

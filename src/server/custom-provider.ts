@@ -5,7 +5,7 @@
  * local servers work via a placeholder key resolved at request time.
  */
 
-import { createProvider, type Api, type Model, type Provider } from "@earendil-works/pi-ai";
+import { createProvider, type Api, type Model, type Provider, type ThinkingLevelMap } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { readSettings } from "../store/settings.ts";
 import { CustomBodyLimitError, readBoundedJson } from "./custom-provider-body.ts";
@@ -64,6 +64,23 @@ function toPiModel(
 	overrides: Record<string, CustomModelOverride>,
 ): Model<Api> {
 	const pin = overrides[model.id];
+	// Advertised efforts (discovery) become pi's thinkingLevelMap: identity
+	// for each listed wire word, null for the rest — pi then offers exactly
+	// the levels the endpoint accepts and sends them verbatim. `off` rides
+	// the endpoint's own off word ("none" where it is advertised, else
+	// "off"). No advertised list → no map (the generic standard set).
+	const efforts = model.reasoningEfforts;
+	const thinkingLevelMap: ThinkingLevelMap | undefined = efforts?.length
+		? {
+			off: efforts.includes("none") ? "none" : efforts.includes("off") ? "off" : null,
+			minimal: efforts.includes("minimal") ? "minimal" : null,
+			low: efforts.includes("low") ? "low" : null,
+			medium: efforts.includes("medium") ? "medium" : null,
+			high: efforts.includes("high") ? "high" : null,
+			xhigh: efforts.includes("xhigh") ? "xhigh" : null,
+			max: efforts.includes("max") ? "max" : null,
+		}
+		: undefined;
 	return {
 		id: model.id,
 		name: model.id,
@@ -72,9 +89,10 @@ function toPiModel(
 		baseUrl,
 		// Pin wins; else detected from the endpoint's metadata (see
 		// detectReasoning). true makes pi-ai offer the standard levels and send
-		// reasoning_effort on the wire; no thinkingLevelMap → the default
-		// off/minimal/low/medium/high set.
+		// reasoning_effort on the wire; an advertised effort list narrows
+		// those levels to the endpoint's own words via thinkingLevelMap.
 		reasoning: pin?.reasoning ?? Boolean(model.reasoning),
+		...(thinkingLevelMap ? { thinkingLevelMap } : {}),
 		input: model.image ? ["text", "image"] : ["text"],
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		contextWindow: pin?.context ?? model.context ?? CUSTOM_MODEL_DEFAULT_CONTEXT_WINDOW,
@@ -201,6 +219,22 @@ function detectReasoning(row: Record<string, unknown>): boolean {
 	);
 }
 
+/** The efforts an endpoint's model card advertises (e.g. Radiance's
+ *  `capabilities.reasoning_efforts`, probed from the model's chat template
+ *  at load). Non-empty trimmed strings, deduped, first-seen order kept.
+ *  Absent, null, or not an array → undefined (the caller falls back to
+ *  the generic reasoning detection). */
+function detectReasoningEfforts(row: Record<string, unknown>): string[] | undefined {
+	const caps = row.capabilities;
+	if (!isRecord(caps) || !Array.isArray(caps.reasoning_efforts)) return undefined;
+	const efforts = [...new Set(
+		caps.reasoning_efforts
+			.filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+			.map((v) => v.trim()),
+	)].slice(0, 32);
+	return efforts.length ? efforts : undefined;
+}
+
 /** First positive integer among `keys` on a row (endpoints name limits
  *  inconsistently). */
 function firstPositive(row: Record<string, unknown>, keys: readonly string[]): number | undefined {
@@ -235,6 +269,11 @@ function extractModels(body: unknown): CustomModel[] | null {
 			const model: CustomModel = { id: row.id };
 			if (detectImage(row)) model.image = true;
 			if (detectReasoning(row)) model.reasoning = true;
+			const efforts = detectReasoningEfforts(row);
+			if (efforts) {
+				model.reasoningEfforts = efforts;
+				model.reasoning = true;
+			}
 			const limit = isRecord(row.limit) ? row.limit : {};
 			const context =
 				firstPositive(row, CONTEXT_KEYS) ??

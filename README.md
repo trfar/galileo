@@ -46,7 +46,7 @@ Future teaching sessions can read the graph instead of starting from scratch. Pr
 - **Windows (x64):** run the installer. It is currently unsigned; Windows may show an “unknown publisher” or SmartScreen warning.
 - **Linux (x64):** make the AppImage executable and open it, or install the Debian/Ubuntu `.deb`.
 
-Choose your models, then start a session with what you want to understand. You can use provider API keys, supported subscription connections, or a [custom OpenAI-compatible endpoint](docs/custom-providers.md), including a local model server. Dictation supports cloud services, a custom transcription server, and on-device Parakeet with an explicitly downloaded speech model.
+Choose your models, then start a session with what you want to understand. You can use provider API keys or a [custom OpenAI-compatible endpoint](docs/custom-providers.md), including a local model server. Dictation supports cloud services, a custom transcription server, and on-device Parakeet with an explicitly downloaded speech model.
 
 For optional web search, configure providers under Settings → Providers → Search. Exa works keyless (free rate limits; queries are sent to Exa), SearXNG uses your own instance's base URL, and Tavily, Brave, Firecrawl, hosted Ollama, and DeepSeek Search need a key. The first provider you add is the main engine and the second is its backup, tried on failure. DeepSeek Search sends queries to DeepSeek and uses your account balance. Adding a DeepSeek model key alone does not activate search.
 
@@ -83,7 +83,7 @@ To update: `docker compose pull && docker compose up -d`. The GHCR package must 
 
 ## Your keys, your data
 
-- **Your keys and models.** No Galileo subscription or markup. Billing depends on your provider, CLI configuration, subscription, or local setup. The live cost meter estimates known API costs, not subscription, CLI, or custom-endpoint charges.
+- **Your keys and models.** No Galileo subscription or markup. Billing depends on your provider, CLI configuration, or local setup. The live cost meter estimates known API costs, not CLI or custom-endpoint charges.
 - **Local storage.** Your chats, graph, settings, and API keys live on your machine. Learning records are plain files you can inspect.
 - **External services.** Models run through your configured providers. Model requests send the context needed for the task; web research and dictation also contact external services. Local storage does not mean offline processing.
 - **Inspectable behavior.** System prompts are visible and editable. The app is open source under the AGPL-3.0 license.

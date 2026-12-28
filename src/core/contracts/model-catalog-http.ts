@@ -2,7 +2,7 @@ import type { CatalogProvider, ModelCatalogRefreshResponse, ModelCatalogResponse
 
 /** App HTTP picker response; discovery errors are UI-only, not plugin inference metadata. */
 export interface ModelCatalogHttpResponse extends ModelCatalogResponse {
-	providers: (CatalogProvider & { catalogError?: string })[];
+	providers: CatalogProvider[];
 	/** Dedicated native metadata discovery is not part of the shared GET. */
 }
 

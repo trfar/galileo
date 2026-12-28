@@ -8,7 +8,7 @@ import type {
 	PluginAgentSnapshot, PluginCallPurpose, PluginModelSpec,
 } from "../core/plugin-agents.ts";
 import type { PiEngine } from "./models.ts";
-import { usageWasAdmitted } from "./subscription-request-cycle.ts";
+import { usageWasAdmitted } from "./unadmitted-usage.ts";
 
 import { QUESTION_TOOLS } from "../core/pending.ts";
 import type { StoredPluginAgentRecord } from "../core/ports.ts";

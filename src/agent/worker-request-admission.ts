@@ -1,6 +1,6 @@
 import type { AssistantMessage, AssistantMessageEvent, StreamFunction } from "@earendil-works/pi-ai";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
-import { markUnadmittedUsage } from "./subscription-request-cycle.ts";
+import { markUnadmittedUsage } from "./unadmitted-usage.ts";
 import { savedWorkAvailable } from "./saved-work-consumption.ts";
 
 const POOL_KEY = Symbol.for("galileo.worker-request-admission.pool.v1");

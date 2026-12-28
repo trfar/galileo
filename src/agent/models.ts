@@ -18,11 +18,6 @@ import { CUSTOM_PROVIDER } from "../core/auth-keys.ts";
 import { DEFAULT_THINKING_ORDER } from "../core/settings.ts";
 import packageMetadata from "../../package.json" with { type: "json" };
 import { capturePreparedBackgroundPayload } from "./background-capture.ts";
-import { chatGPTModel } from "./chatgpt-bridge.ts";
-import { chatGPTStream } from "./chatgpt-stream.ts";
-import type { ChatGPTDispatchLifecycle } from "./chatgpt-request-cycle.ts";
-import { nativeSubscriptionId, nativeSubscriptionModel } from "./subscription-bridge.ts";
-import { nativeSubscriptionStream } from "./subscription-stream.ts";
 
 /** App identity is immutable and shared by Models and every native Agent.
  * Agent's default Pi attribution otherwise overrides the Models identity. */
@@ -220,19 +215,11 @@ function withGoogleSignatureGuard(
  *  key is resolved by pi-ai itself from the environment per request (the
  *  keys seam reflects file-saved keys into env), so the engine never
  *  hardcodes OpenRouter's. */
-export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (() => boolean) = true, lifecycle?: ChatGPTDispatchLifecycle, cacheRetention?: () => CacheRetention | undefined, assertDispatch?: () => void, sessionSignal?: AbortSignal, transportPolicy: DispatchTransportPolicy = "saved-binding"): PiEngine {
-	// Subscription adapters can await again after Pi requests a stream. Use
-	// their transport's existing admission hook too, not just the worker gate.
-	const admission = assertDispatch ? {
-		captured: (scope) => lifecycle?.captured(scope),
-		beforeDispatch: (scope) => { assertDispatch(); lifecycle?.beforeDispatch(scope); },
-		noDispatch: (kind) => lifecycle?.noDispatch(kind),
-	} satisfies ChatGPTDispatchLifecycle : lifecycle;
+export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (() => boolean) = true, cacheRetention?: () => CacheRetention | undefined, assertDispatch?: () => void, sessionSignal?: AbortSignal, transportPolicy: DispatchTransportPolicy = "saved-binding"): PiEngine {
 	const models: Models = piModels();
-	const nativeId = nativeSubscriptionId(spec.provider);
 	const custom = spec.provider === CUSTOM_PROVIDER.id;
 	const customRuntime = custom ? customProviderResolver?.(spec.id) : undefined;
-	const registeredModel = custom ? customRuntime?.model : spec.provider === "chatgpt" ? chatGPTModel(spec.id) : nativeId ? nativeSubscriptionModel(spec.provider, spec.id) : models.getModel(spec.provider, spec.id);
+	const registeredModel = custom ? customRuntime?.model : models.getModel(spec.provider, spec.id);
 	// Custom endpoint owners authorize image attempts independently of sparse
 	// discovery metadata. Never promote the registered/catalog capabilities.
 	const permitImages = (value: Model<Api>): Model<Api> => ({ ...value, input: ["text", "image"] });
@@ -267,12 +254,11 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 			};
 			// Plain-key providers: inject the requesting user's key per
 			// request (explicit apiKey wins over provider auth resolution).
-			// Subscription transports resolve their own credentials.
-			if (!custom && !nativeId && spec.provider !== "chatgpt") {
+			if (!custom) {
 				const apiKey = keyResolver?.(spec.provider);
 				if (apiKey) requestOptions.apiKey = apiKey;
 			}
-			if (assertDispatch && spec.provider !== "chatgpt" && !nativeId) {
+			if (assertDispatch) {
 				if (requestModel.api === "bedrock-converse-stream") {
 					// Bedrock uses Smithy, not fetch. Its HTTP handlers check the
 					// linked signal after AWS signing and before each send/retry.
@@ -314,8 +300,8 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 					{ ...requestOptions, reasoning: currentLevel === "off" ? undefined : currentLevel },
 				);
 			}
-			const purpose = typeof background === "function" ? background : () => background;
-			const stream = spec.provider === "chatgpt" ? chatGPTStream(purpose, admission) : nativeId ? nativeSubscriptionStream(models.getProvider(nativeId)!, purpose, admission) : models.streamSimple.bind(models);
+			void background;
+			const stream = models.streamSimple.bind(models);
 			// Direct Anthropic auth is resolved per request. Keep full replay: Pi's
 			// message-thread fingerprint does not include that rotating credential.
 			const wireModel = requestModel.provider === "anthropic" && requestModel.api === "anthropic-messages"

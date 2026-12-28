@@ -7,14 +7,14 @@ Download Galileo from [galileo.ai](https://galileo.ai) or [GitHub Releases](http
 Open **Settings → Providers** and configure a connection:
 
 - **Provider API keys:** use your own account and pay that provider's rates.
-- **Subscription connections:** ChatGPT, GitHub Copilot, and Grok use their respective sign-in flows and account limits. They do not silently fall back to API-key billing.
+- **API keys only:** ChatGPT, GitHub Copilot, and Grok subscription sign-ins have been removed. Use provider API keys (OpenAI, xAI) or a custom endpoint instead.
 - **[Custom endpoint](custom-providers.md):** connect one OpenAI-compatible server, including a local model server. Galileo does not install or download models.
 
 Choose **Strong**, **Cheap**, and **Vision** models in Settings. There are no factory model selections. New sessions start with Strong; background roles use their assigned slots or role overrides. A model selected inside an existing session belongs to that session and does not change background-role choices.
 
 If a model search has no matches, use **Refresh** under the no-match message to explicitly check Pi for new models from supported, configured API-key providers. The same refresh is available under **Settings → Agent → Model catalog**. It does not run automatically.
 
-In the desktop setup dialog, a connected ChatGPT account can still have an unavailable model catalog. If setup reports that error, use **Retry** to reload the catalog once the connection recovers.
+If setup reports a model catalog error, use **Retry** to reload the catalog.
 
 For optional web search, configure providers under **Settings → Providers → Search**. The first provider you add becomes the main engine and the second becomes its backup, tried when the main one fails; reorder with the arrows. Exa needs no key — activating it uses the hosted MCP server at a free rate limit (about 50 searches/day, 2 per second) and sends every query to Exa; an `EXA_API_KEY` lifts the limits. SearXNG needs only your instance's base URL (its `json` format must be enabled). Tavily, Brave, Firecrawl, hosted Ollama, and DeepSeek Search need a key. Research can still fetch known URLs without any search provider.
 
@@ -82,8 +82,8 @@ Chats, graph records, settings, and credentials live on your machine. Packaged d
 
 API-key files sit beside `data`, not inside it. They are plaintext with restrictive file permissions, not an encrypted vault. Keep complete profiles private; do not share credential files or raw debug captures in bug reports.
 
-**Local storage does not mean local-only processing.** Configured models, subscription/CLI services, web research, and dictation can receive content. A local custom model is a separate setup choice, not an offline guarantee for other enabled services.
+**Local storage does not mean local-only processing.** Configured models, CLI services, web research, and dictation can receive content. A local custom model is a separate setup choice, not an offline guarantee for other enabled services.
 
-Click the context/cost row beneath the composer for Session stats. Dollar figures estimate known API costs; subscription, CLI, and custom-endpoint usage are not treated as free. See [context, caching, and costs](compaction-accounting.md) for the details.
+Click the context/cost row beneath the composer for Session stats. Dollar figures estimate known API costs; CLI and custom-endpoint usage are not treated as free. See [context, caching, and costs](compaction-accounting.md) for the details.
 
 Packaged apps support updates under **Settings → General**. Development builds do not run the updater. Report problems through [GitHub Issues](https://github.com/trfar/galileo/issues), with reproduction steps and the app/OS version rather than private learning records or keys.

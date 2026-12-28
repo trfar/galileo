@@ -4,7 +4,7 @@ import path from "node:path";
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 const TEMP = new RegExp(`^(.*)\\.tmp-${UUID}$`, "i");
 const LEGACY_CREDENTIAL_TEMP = new RegExp(`^\\.credentials\\.json-${UUID}\\.tmp$`, "i");
-// Actual owners: web-subscriptions.ts, Electron main/chatgpt/subscription-store.cjs.
+// Legacy subscription credential files, purged on first boot after the subscription-removal migration.
 const SUBSCRIPTION_FILES = ["chatgpt-credentials.json", "github-copilot-credentials.json", "xai-credentials.json"];
 const SUBSCRIPTION_TEMP = new RegExp(`^(?:${SUBSCRIPTION_FILES.map(name => name.replace(".", "\\.")).join("|")})\\.${UUID}\\.tmp$`, "i");
 const DEVICE = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;

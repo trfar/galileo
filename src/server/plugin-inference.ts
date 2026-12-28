@@ -4,11 +4,10 @@ import * as path from "node:path";
 import { normalizeContext, type AssistantMessage, type AssistantMessageEvent, type SimpleStreamOptions, type Usage } from "@earendil-works/pi-ai";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
 import type { PiEngine } from "../agent/models.ts";
-import { markUnadmittedUsage, usageWasAdmitted, type SubscriptionDispatchLifecycle } from "../agent/subscription-request-cycle.ts";
+import { usageWasAdmitted } from "../agent/unadmitted-usage.ts";
 import type { PluginCallPurpose, PluginModelSpec } from "../core/plugin-agents.ts";
 import type { PluginInference, PluginInferenceOptions, PluginInferenceRequest } from "../core/plugins.ts";
 import type { ModelCatalogResponse } from "../core/contracts/models.ts";
-import { NATIVE_SUBSCRIPTIONS } from "../core/contracts/subscriptions.ts";
 import { providerKeyMissing } from "../core/settings.ts";
 import { validatePluginInferenceOptions as optionsFor } from "../core/plugin-validation.ts";
 import { captureRecordExtractAuthority } from "./record-lock.ts";
@@ -21,7 +20,7 @@ export interface PluginInferenceDeps {
 	catalog(): ModelCatalogResponse | Promise<ModelCatalogResponse>;
 	prepareModel?(provider: string): Promise<void> | undefined;
 	providerKeyPresent(provider: string): boolean | Promise<boolean>;
-	engineForSpec(model: PluginModelSpec, background: boolean, lifecycle?: SubscriptionDispatchLifecycle, cacheRetention?: undefined, assertDispatch?: () => void, sessionSignal?: AbortSignal): PiEngine | Promise<PiEngine>;
+	engineForSpec(model: PluginModelSpec, background: boolean, cacheRetention?: undefined, assertDispatch?: () => void, sessionSignal?: AbortSignal): PiEngine | Promise<PiEngine>;
 }
 export interface PluginInferenceAdapter {
 	inference: PluginInference;
@@ -29,7 +28,6 @@ export interface PluginInferenceAdapter {
 	onUsage(model: PluginModelSpec, usage: Usage): void;
 }
 const levels = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
-const subscription = (provider: string) => provider === "chatgpt" || NATIVE_SUBSCRIPTIONS.some((p) => p.logicalId === provider);
 function abortError(): Error { return new DOMException("Plugin inference cancelled or disabled", "AbortError"); }
 function check(signal: AbortSignal): void { if (signal.aborted) throw abortError(); }
 /** Cancel the wait, not just the eventual transport. Removes listeners on every path. */
@@ -74,10 +72,8 @@ class PluginStream extends AssistantMessageEventStream {
 	}
 }
 
-/** Last-known host catalog only: this does not refresh accounts behind the
- * plugin's back. Connection refresh remains owned by existing Providers flows.
- * All inference uses existing transports (including consent, quota and scope
- * cancellation), with no API-key fallback or automatic background→user retry. */
+/** Last-known host catalog only: API-key providers need no connection refresh.
+ * All inference uses the host's API-key transports. */
 export function createPluginInference(
 	{ signal, dataDirectory }: { signal: AbortSignal; dataDirectory: string },
 	injected?: PluginInferenceDeps,
@@ -146,14 +142,7 @@ export function createPluginInference(
 				let terminal = false;
 				let finalMessage: AssistantMessage | undefined;
 				const stopSource = () => { source?.end(savedWorkAvailable(assertCurrent) ? finalMessage ?? failure(base, partial, true) : failure(base, undefined, true)); };
-				let admitted = !subscription(spec.provider);
-				const lifecycle: SubscriptionDispatchLifecycle = {
-					captured: () => { check(combined); },
-					beforeDispatch: () => { check(combined); admitted = true; },
-					noDispatch: () => { /* No admission is not a billed provider call. */ },
-				};
 				const finalize = (message: AssistantMessage) => {
-					if (!admitted) markUnadmittedUsage(message.usage);
 					terminal = true; finalMessage = message; finish(message);
 				};
 				try {
@@ -170,8 +159,8 @@ export function createPluginInference(
 					const current = await available(spec, combined);
 					assertCurrent?.();
 					const engine = await bounded(assertCurrent
-						? current.engineForSpec(spec, classified === "background", lifecycle, undefined, assertCurrent, authoritySignal)
-						: current.engineForSpec(spec, classified === "background", lifecycle), combined);
+						? current.engineForSpec(spec, classified === "background", undefined, assertCurrent, authoritySignal)
+						: current.engineForSpec(spec, classified === "background"), combined);
 					if (engine.model.provider !== spec.provider || engine.model.id !== spec.id) throw new Error("Inference engine changed the explicitly selected model");
 					const providerOptions: SimpleStreamOptions = { ...safe, signal: combined, reasoning: engine.level === "off" ? undefined : engine.level, ...(typeof sessionId === "string" && sessionId.length > 0 ? { sessionId } : {}) };
 					assertCurrent?.();

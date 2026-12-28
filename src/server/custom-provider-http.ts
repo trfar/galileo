@@ -6,7 +6,7 @@ import { readSettings, writeSettings } from "../store/settings.ts";
 import { readCustomAuth } from "../store/auth.ts";
 import { customAuthState, customKeyAuthorized, persistCustomAuth } from "./custom-provider-auth.ts";
 import type { CustomAuthBinding } from "../core/custom-provider-auth.ts";
-import { subscriptionRequestOrigin } from "./web-subscription-http.ts";
+import { requestOrigin } from "./desktop-access.ts";
 import { discoverModels, mergeManualModels } from "./custom-provider.ts";
 import { parseCustomModelOverridesBody } from "./settings-body.ts";
 import { CustomBodyLimitError, readBoundedJson } from "./custom-provider-body.ts";
@@ -53,7 +53,7 @@ function authorized(request: Request): boolean {
 		// Next's standalone Request URL can use its internal hostname. Match
 		// the actual addressed Host through the app's existing origin seam;
 		// never trust forwarded-origin headers.
-		return origin === subscriptionRequestOrigin(request)
+		return origin === requestOrigin(request)
 			&& (!request.headers.has("sec-fetch-site") || request.headers.get("sec-fetch-site") === "same-origin");
 	} catch { return false; }
 }

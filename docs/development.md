@@ -46,7 +46,7 @@ Nonsecret settings are deltas in `<data root>/settings.json`; absent values reso
 | Variable | Purpose |
 | --- | --- |
 | `GALILEO_DATA_DIR` | Mutable chats/jobs/graph/settings/prompts; default repo `data/`. |
-| `GALILEO_AUTH_FILE` | Legacy anchor only: subscription credential files are written beside this path (default repo-root `auth.json`). Provider keys no longer live here. |
+| `GALILEO_AUTH_FILE` | Legacy anchor only (default repo-root `auth.json`). Provider keys no longer live here. |
 | Provider API-key variables | Optional, selected-provider dependent; UI names are in `src/core/auth-keys.ts`. |
 | `TAVILY_API_KEY`, `BRAVE_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `OLLAMA_API_KEY`, `DEEPSEEK_SEARCH_API_KEY`, `SEARXNG_BASE_URL` | Optional search adapters. Priority is the activation order in Settings → Providers → Search (`agent.search.order`): the first configured engine is main, the second is backup, tried on failure (an empty result set is a success). Exa is keyless via the hosted MCP server (`agent.search.exaEnabled`); `EXA_API_KEY` is an optional upgrade. SearXNG uses `agent.search.searxngBaseUrl`, falling back to `SEARXNG_BASE_URL`. DeepSeek Search sends queries to the standalone DeepSeek API and bills the configured account; it never reads the model credential `DEEPSEEK_API_KEY`. Ollama search is hosted at ollama.com, not a local model server. Page fetching is independent; research can fetch known URLs without a search provider. |
 | `DEEPGRAM_API_KEY` | Optional dictation token minting. |
@@ -57,15 +57,11 @@ Ordinary Next development can read `.env.local`. Provider keys saved in Settings
 
 Provider-specific setup and limitations: [custom endpoints](custom-providers.md), [context/cost accounting](compaction-accounting.md).
 
-### Subscription connections in web/dev
+### Provider access in web/dev
 
-`npm run dev` and `npm start` support ChatGPT, GitHub Copilot, and Grok sign-in. Subscription routes do not fall back to API-key billing.
+`npm run dev` and `npm start` use provider API keys only. Subscription sign-ins (ChatGPT, GitHub Copilot, Grok) have been removed; use `OPENAI_API_KEY`, `XAI_API_KEY`, or another provider key from `src/core/auth-keys.ts`.
 
-Web/dev writes `chatgpt-credentials.json`, `github-copilot-credentials.json`, and `xai-credentials.json` **beside `GALILEO_AUTH_FILE`**, in the repo by default—not under `data/` or a global Pi profile. Git/build exclusions cover these files and their write temporaries. Refresh serialization is process-local: use one server per credential directory.
-
-ChatGPT's callback listener is `127.0.0.1` on the **server's machine**; complete sign-in in a browser there. Copilot/Grok use device codes. Allow the initiating browser's sign-in tab if blocked; Connected browsers share server credentials, background-use consent, keys, and learning data.
-
-This is **trusted local/shared development**, not multi-user hosting. The API's host-name and same-origin checks block DNS rebinding and cross-site writes from other websites, but they are not user authentication; nor are the short-lived, origin-bound, one-use browser-opening actions. Do not expose the server to untrusted users/public Internet without an independent access gate. Provider keys and settings are per-user; subscription connection credentials and remote ChatGPT callback routing are not yet per-user.
+This is **trusted local/shared development**, not multi-user hosting. The API's host-name and same-origin checks block DNS rebinding and cross-site writes from other websites, but they are not user authentication. Do not expose the server to untrusted users/public Internet without an independent access gate. Provider keys and settings are per-user.
 
 ## Safe local work
 
@@ -76,7 +72,7 @@ GALILEO_DATA_DIR=/absolute/path/to/scratch/data \
 npm run dev -- --port 3001
 ```
 
-`GALILEO_AUTH_FILE` only relocates the subscription-credential directory; it no longer isolates keys. Ambient env keys still act as the shared fallback unless `GALILEO_IGNORE_ENV_KEYS=1`; subscription files follow the auth directory. File tools have broad read access under the server's user, subject to the [path guard](architecture.md#file-access-and-external-services). A scratch data root is not a filesystem or credential sandbox. Use synthetic fixtures/fake providers for automated reproduction and avoid personal files or ambient credentials.
+`GALILEO_AUTH_FILE` no longer isolates keys. Ambient env keys still act as the shared fallback unless `GALILEO_IGNORE_ENV_KEYS=1`. File tools have broad read access under the server's user, subject to the [path guard](architecture.md#file-access-and-external-services). A scratch data root is not a filesystem or credential sandbox. Use synthetic fixtures/fake providers for automated reproduction and avoid personal files or ambient credentials.
 
 Do not commit `.env.local`, credentials, or learning records. Do not copy a personal profile into a fixture. Avoid separate writers against live profiles; store initialization and maintenance scripts can mutate data or invoke model stages. Inspect scripts before using them. See [storage and compatibility](architecture.md#storage-and-notifications) before changing formats.
 
