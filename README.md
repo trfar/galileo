@@ -1,19 +1,14 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/galileo_banner_dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/galileo_banner_light.png">
-    <img src="docs/assets/galileo_banner_light.png" alt="Galileo" width="640">
-  </picture>
+  <img src="docs/assets/galileo_banner.png" alt="Galileo" width="640">
 </p>
 
 <p align="center"><strong>An agent harness for learning.</strong></p>
 
 <p align="center">
-  <a href="https://galileo.ai">Download</a> ·
+  <a href="https://github.com/trfar/galileo/releases">Download</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="docs/README.md">Documentation</a> ·
-  <a href="https://github.com/trfar/galileo/issues">Issues</a> ·
-  <a href="https://discord.gg/5tCHHQEB2e">Discord</a>
+  <a href="https://github.com/trfar/galileo/issues">Issues</a>
 </p>
 
 Galileo uses AI agents to plan and teach lessons from your current understanding to your goal. It builds a detailed picture of what you understand and how you reason. That picture is updated as you learn.
