@@ -1,18 +1,22 @@
 /**
  * The search-provider port (search port + model slots wave, 2026-09-20).
  *
- * Search engines are pluggable behind ONE seam: the settings record names a
- * preferred engine (agent.search.engine — optional), keys live in the auth
- * store (the curated key catalog), and the server composes the live adapter.
+ * Search engines are pluggable behind ONE seam: the settings record keeps an
+ * ordered list of configured engines (agent.search.order — activation order:
+ * the first entry is the main engine, the second the backup, the rest are
+ * further fallbacks), keys live in the auth store (the curated key catalog),
+ * and the server composes a fallback chain over the live adapters.
  *
- * Owner decisions baked here:
- *  - NO default engine in the factory record: an engine is live iff its
- *    key is present. With a key, the engine auto-activates (the user never
- *    chooses an engine to make search work — setting the key is enough);
- *    agent.search.engine is only an explicit preference.
- *  - Nothing silently falls back: no engine live = search is honestly
- *    unavailable (the tool says so). Research remains available keylessly
- *    through web_fetch for known URLs.
+ * Owner decisions baked here (revised 2026-12-27):
+ *  - No default engine and no fixed preference order: an engine is live iff
+ *    it is configured (key present, Exa activated, or SearXNG base URL set).
+ *    Order comes from activation, not from this table.
+ *  - Fallback on error: the live adapter chain tries engines in order; a
+ *    failure (network, HTTP, invalid response) falls through to the next.
+ *    An empty result set is a success, never a fallback trigger.
+ *  - Exa is keyless via the hosted MCP server (optional EXA_API_KEY lifts
+ *    its free rate limits); SearXNG is a self-hosted base URL. Both are
+ *    configured in the settings record, not the key catalog.
  *
  * Pure types, the engine table + protocol docs only (browser-safe, no node
  * imports): the adapters are server-side (src/server/search.ts) and arrive
@@ -27,15 +31,23 @@ export interface SearchHit {
 	snippet: string;
 }
 
-/** Search engines in automatic preference order. Keep existing preferences
- * stable when adding an engine: an explicit pin always wins. */
+/** How an engine becomes live. `key` engines need a key in the auth store;
+ *  `keyless` engines (Exa) need an explicit activation flag (their env var,
+ *  when set, is an optional upgrade); `baseUrl` engines (SearXNG) need a
+ *  base URL in the settings record or the env var. */
+export type SearchEngineKind = "key" | "keyless" | "baseUrl";
+
+/** Search engines in catalog order (the seeding order for a fresh settings
+ *  record and the Add-provider dropdown — NOT a preference order; the
+ *  settings record's activation order governs priority). */
 export const SEARCH_ENGINES = [
-	{ id: "tavily", label: "Tavily", envVar: "TAVILY_API_KEY" },
-	{ id: "brave", label: "Brave", envVar: "BRAVE_API_KEY" },
-	{ id: "exa", label: "Exa", envVar: "EXA_API_KEY" },
-	{ id: "firecrawl", label: "Firecrawl", envVar: "FIRECRAWL_API_KEY" },
-	{ id: "ollama", label: "Ollama", envVar: "OLLAMA_API_KEY" },
-	{ id: "deepseek-search", label: "DeepSeek Search", envVar: "DEEPSEEK_SEARCH_API_KEY" },
+	{ id: "exa", label: "Exa", envVar: "EXA_API_KEY", kind: "keyless" },
+	{ id: "searxng", label: "SearXNG", envVar: "SEARXNG_BASE_URL", kind: "baseUrl" },
+	{ id: "tavily", label: "Tavily", envVar: "TAVILY_API_KEY", kind: "key" },
+	{ id: "brave", label: "Brave", envVar: "BRAVE_API_KEY", kind: "key" },
+	{ id: "firecrawl", label: "Firecrawl", envVar: "FIRECRAWL_API_KEY", kind: "key" },
+	{ id: "ollama", label: "Ollama", envVar: "OLLAMA_API_KEY", kind: "key" },
+	{ id: "deepseek-search", label: "DeepSeek Search", envVar: "DEEPSEEK_SEARCH_API_KEY", kind: "key" },
 ] as const;
 
 export type SearchEngineId = (typeof SEARCH_ENGINES)[number]["id"];

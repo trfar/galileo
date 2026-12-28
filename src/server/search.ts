@@ -4,16 +4,22 @@
  * (core/search.ts) + the live-engine resolution the settings UI and the
  * agent-layer tool both read.
  *
- * Owner decisions (2026-09-20) baked in:
- *  - NO default engine: an engine is live iff its key is present (auth
- *    store or env — env wins, keyed via server/keys.ts keyValue).
- *  - Setting a key is ALL the user does — auto-detection: explicit
- *    agent.search.engine pins the preference (when several keys are
- *    present the order is Tavily → Brave → Exa → Firecrawl → Ollama → DeepSeek Search);
- *    without a pin, the first keyed engine wins.
- *  - An explicit choice does NOT silently fall back to another engine:
- *    engine pinned but its key missing = honestly unavailable (reason
- *    says so) — no guessing what the user meant.
+ * Owner decisions (2026-12-27, revised) baked in:
+ *  - No default engine, no fixed preference order: the settings record's
+ *    activation order (agent.search.order) governs priority — the first
+ *    configured engine is main, the second is backup, the rest are further
+ *    fallbacks. An engine is live iff configured: key present (auth store
+ *    or env — env wins, keyed via server/keys.ts keyValue), Exa activated
+ *    (agent.search.exaEnabled; keyless via the hosted MCP server), or a
+ *    SearXNG base URL (settings record, else SEARXNG_BASE_URL env).
+ *  - Fallback on error: the composed provider tries engines in order and
+ *    falls through on failure (network, HTTP, invalid response). An empty
+ *    result set is a success and never triggers fallback. No engine live
+ *    = honestly unavailable (the tool says so).
+ *  - Exa uses the hosted MCP server (https://mcp.exa.ai/mcp, tool
+ *    web_search_exa) — keyless at a free IP rate limit; an EXA_API_KEY,
+ *    when set, rides the x-api-key header. SearXNG is a plain
+ *    GET /search?format=json against the configured instance.
  *
  * The adapters are injected dependencies (fetch-shaped) so the agent-layer
  * tool depends on the PORT only and tests never touch the network.
@@ -117,36 +123,133 @@ async function searchJson(response: Response, label: string): Promise<unknown> {
 	}
 }
 
-/** Exa's Search API returns highlights when requested. Its result snippets
- * are normalized to the same bounded, provider-neutral shape as the other
- * adapters. Do not expose error bodies, which may contain credentials. */
-export function exaProvider(apiKey: string, fetchFn: FetchLike = fetch): SearchProvider {
+/** Exa's hosted MCP server (https://mcp.exa.ai/mcp, tool web_search_exa):
+ *  keyless at a free IP rate limit (about 50 searches/day, 2/second —
+ *  server-side defaults, may change); an API key, when set, rides the
+ *  x-api-key header and lifts the limits. The server answers SSE
+ *  `data:` lines carrying a JSON-RPC result whose first content block is
+ *  text: result blocks separated by "\n\n---\n\n", each starting with
+ *  "Title: …\nURL: …" followed by Highlights. Errors arrive as HTTP
+ *  non-2xx, a JSON-RPC `error`, or result.isError — all surfaced as
+ *  throws (429 keeps its rate-limit hint). Never echo error bodies. */
+export function exaProvider(apiKey: string | undefined, fetchFn: FetchLike = fetch): SearchProvider {
 	return {
 		id: "exa",
 		async search(query: string, count: number): Promise<SearchHit[]> {
-			const resp = await fetchFn("https://api.exa.ai/search", {
+			const resp = await fetchFn("https://mcp.exa.ai/mcp", {
 				method: "POST",
-				headers: { "content-type": "application/json", "x-api-key": apiKey },
-				body: JSON.stringify({ query, type: "auto", numResults: Math.min(100, Math.max(1, Math.floor(count))), contents: { highlights: true } }),
+				headers: {
+					"content-type": "application/json",
+					accept: "application/json, text/event-stream",
+					...(apiKey ? { "x-api-key": apiKey } : {}),
+				},
+				body: JSON.stringify({
+					jsonrpc: "2.0",
+					id: 1,
+					method: "tools/call",
+					params: {
+						name: "web_search_exa",
+						arguments: { query, numResults: Math.min(10, Math.max(1, Math.floor(count))), type: "auto", livecrawl: "fallback" },
+					},
+				}),
 				signal: AbortSignal.timeout(30_000),
 			});
-			if (!resp.ok) throw new Error(`Exa search API ${resp.status}`);
-			const data = await searchJson(resp, "Exa");
-			if (!data || typeof data !== "object" || !Array.isArray((data as { results?: unknown }).results)) {
-				throw new Error("Exa search API returned an invalid response");
+			if (!resp.ok) {
+				throw new Error(resp.status === 429
+					? "Exa search API 429: free rate limit reached — add an EXA_API_KEY or wait"
+					: `Exa search API ${resp.status}`);
 			}
-			return (data as { results: unknown[] }).results.flatMap((result): SearchHit[] => {
-				if (!result || typeof result !== "object") return [];
-				const row = result as { title?: unknown; url?: unknown; highlights?: unknown; text?: unknown };
-				if (typeof row.url !== "string" || !row.url.trim()) return [];
-				try {
-					const protocol = new URL(row.url).protocol;
-					if (protocol !== "http:" && protocol !== "https:") return [];
-				} catch { return []; }
-				const highlights = Array.isArray(row.highlights) ? row.highlights.filter((v): v is string => typeof v === "string").join(" ") : "";
-				const snippet = highlights || (typeof row.text === "string" ? row.text : "");
-				return [{ title: typeof row.title === "string" && row.title ? row.title : row.url, url: row.url, snippet: snippet.replace(/\s+/g, " ").trim().slice(0, 500) }];
+			const text = await exaMcpText(resp);
+			return exaParseHits(text, count);
+		},
+	};
+}
+
+/** Extract the first text content block from an SSE JSON-RPC response,
+ *  throwing on JSON-RPC errors and tool errors (HTTP 200 carriers). */
+async function exaMcpText(resp: Response): Promise<string> {
+	const body = await resp.text();
+	for (const line of body.split("\n")) {
+		const data = line.startsWith("data: ") ? line.slice(6) : line.startsWith("data:") ? line.slice(5).trimStart() : null;
+		if (!data) continue;
+		let parsed: unknown;
+		try {
+			parsed = JSON.parse(data);
+		} catch {
+			throw new Error("Exa search API returned an invalid response");
+		}
+		if (!parsed || typeof parsed !== "object") throw new Error("Exa search API returned an invalid response");
+		const rpc = parsed as { error?: { message?: unknown }; result?: { isError?: unknown; content?: unknown[] } };
+		if (rpc.error) {
+			throw new Error(`Exa search API error: ${typeof rpc.error.message === "string" ? rpc.error.message.slice(0, 200) : "unknown error"}`);
+		}
+		if (rpc.result?.isError) {
+			const block = rpc.result.content?.find((c): c is { type?: unknown; text?: unknown } => !!c && typeof c === "object");
+			throw new Error(`Exa search API error: ${typeof block?.text === "string" ? block.text.slice(0, 200) : "unknown error"}`);
+		}
+		const block = rpc.result?.content?.find((c): c is { type?: unknown; text?: unknown } => !!c && typeof c === "object" && (c as { type?: unknown }).type === "text");
+		if (block && typeof block.text === "string" && block.text) return block.text;
+	}
+	throw new Error("Exa search API returned an invalid response");
+}
+
+/** Parse the MCP text blocks into SearchHit rows: blocks split on
+ *  "\n\n---\n\n", each with "Title:" / "URL:" header lines and the rest as
+ *  the snippet (bounded like the other adapters). */
+function exaParseHits(text: string, count: number): SearchHit[] {
+	const hits: SearchHit[] = [];
+	for (const block of text.split("\n\n---\n\n")) {
+		if (hits.length >= count) break;
+		const title = /^Title:\s*(.+)$/m.exec(block)?.[1]?.trim();
+		const url = /^URL:\s*(\S+)$/m.exec(block)?.[1]?.trim();
+		if (!url) continue;
+		try {
+			const protocol = new URL(url).protocol;
+			if (protocol !== "http:" && protocol !== "https:") continue;
+		} catch { continue; }
+		const snippet = block
+			.split("\n")
+			.filter((line) => !/^(Title|URL|Published|Author|Highlights):/.test(line))
+			.join(" ")
+			.replace(/\s+/g, " ")
+			.trim()
+			.slice(0, 500);
+		hits.push({ title: title || url, url, snippet });
+	}
+	return hits;
+}
+
+/** SearXNG: GET {base}/search?q=…&format=json (the plain JSON API).
+ *  The base URL is operator config (settings record or env), never model
+ *  output. Instances must enable `json` in search.formats or the request
+ *  answers 403. Response: {results: [{title, url, content, …}]}. */
+export function searxngProvider(baseUrl: string, fetchFn: FetchLike = fetch): SearchProvider {
+	return {
+		id: "searxng",
+		async search(query: string, count: number): Promise<SearchHit[]> {
+			const base = baseUrl.trim().replace(/\/+$/, "");
+			const url = new URL("/search", `${base}/`);
+			url.searchParams.set("q", query);
+			url.searchParams.set("format", "json");
+			const resp = await fetchFn(url.toString(), {
+				headers: { accept: "application/json" },
+				signal: AbortSignal.timeout(30_000),
 			});
+			if (!resp.ok) throw new Error(`SearXNG search API ${resp.status}`);
+			const data = await searchJson(resp, "SearXNG");
+			if (!data || typeof data !== "object" || !Array.isArray((data as { results?: unknown }).results)) {
+				throw new Error("SearXNG search API returned an invalid response");
+			}
+			const limit = Math.min(10, Math.max(1, Math.floor(count)));
+			const hits: SearchHit[] = [];
+			for (const result of (data as { results: unknown[] }).results) {
+				if (hits.length >= limit) break;
+				if (!result || typeof result !== "object") continue;
+				const row = result as { title?: unknown; url?: unknown; content?: unknown; snippet?: unknown };
+				const [hit] = searchHit(row.title, row.url, row.content ?? row.snippet);
+				if (hit) hits.push(hit);
+			}
+			return hits;
 		},
 	};
 }
@@ -341,65 +444,108 @@ function searchHit(title: unknown, url: unknown, snippet: unknown): SearchHit[] 
 	}];
 }
 
-/** The engine's key (env-or-file; env wins) — null when the engine is
- *  not keyed, which by owner decision means NOT LIVE. */
-function engineKey(id: SearchEngineId): string | null {
+/** The engine's key (env-or-file; env wins) — undefined when absent. */
+function engineKey(id: SearchEngineId): string | undefined {
 	const envVar = SEARCH_ENGINES.find((e) => e.id === id)?.envVar;
-	const value = envVar ? keyValue(envVar) : undefined;
-	return value ? value : null;
+	return envVar ? keyValue(envVar) : undefined;
 }
 
-/** Every engine's live key, read fresh (the resolver's input). */
+/** Every keyed engine's live key, read fresh (the resolver's input). */
 function engineKeys(): Partial<Record<SearchEngineId, string>> {
 	const keys: Partial<Record<SearchEngineId, string>> = {};
-	for (const { id } of SEARCH_ENGINES) {
+	for (const { id, kind } of SEARCH_ENGINES) {
+		if (kind !== "key") continue;
 		const key = engineKey(id);
 		if (key) keys[id] = key;
 	}
 	return keys;
 }
 
-/** Resolve the search state PURELY from the given pins (testable): the
- *  explicit engine (if pinned) wins but must be keyed; absent pin → first
- *  keyed engine in preference order. Never throws. */
-export function resolveSearchEngineFor(
-	pinned: SearchEngineId | undefined,
-	/** Per-engine live keys (absent engine = absent property is fine). */
-	keys: Partial<Record<SearchEngineId, string | undefined>>,
-): SearchStatus & { key: string | null } {
-	const pinnedKey = pinned ? keys[pinned] ?? null : null;
-	if (pinned) {
-		if (!pinnedKey) {
-			return {
-				available: false,
-				engine: null,
-				reason: `search engine is set to "${pinned}" but its API key is missing — set the ${SEARCH_ENGINES.find((e) => e.id === pinned)?.envVar} key`,
-				key: null,
-			};
-		}
-		return { available: true, engine: pinned, reason: `search engine: ${pinned} (chosen)`, key: pinnedKey };
+/** The SearXNG base URL: settings record first, SEARXNG_BASE_URL env as
+ *  the fallback (Theodore's behavior). Undefined when neither is set. */
+function searxngBaseUrl(): string | undefined {
+	const fromSettings = effectiveSettings().agent.search?.searxngBaseUrl?.trim();
+	if (fromSettings) return fromSettings;
+	return keyValue("SEARXNG_BASE_URL")?.trim() || undefined;
+}
+
+/** One live engine in the fallback chain, with what its adapter needs. */
+export interface LiveSearchEngine {
+	id: SearchEngineId;
+	/** The key for keyed engines (and the optional Exa upgrade key). */
+	key?: string;
+	/** The SearXNG base URL for the baseUrl engine. */
+	baseUrl?: string;
+}
+
+/** The resolver's input: the settings record's activation order plus the
+ *  live configuration, all read fresh by the callers. */
+export interface SearchResolutionInput {
+	order: readonly SearchEngineId[];
+	keys: Partial<Record<SearchEngineId, string | undefined>>;
+	exaEnabled: boolean;
+	searxngBaseUrl?: string;
+}
+
+/** Is this engine configured (live) given the input? */
+function engineLive(id: SearchEngineId, input: SearchResolutionInput): LiveSearchEngine | null {
+	switch (id) {
+		case "exa":
+			return input.exaEnabled ? { id, key: input.keys.exa } : null;
+		case "searxng":
+			return input.searxngBaseUrl ? { id, baseUrl: input.searxngBaseUrl } : null;
+		default:
+			return input.keys[id] ? { id, key: input.keys[id] } : null;
+	}
+}
+
+/** The live fallback chain, PURE from the given input (testable): engines
+ *  in activation order, skipping unconfigured ones. Engines configured
+ *  but absent from `order` (e.g. a key set via env before the UI ever
+ *  recorded an order) append in catalog order, so a pre-existing setup
+ *  keeps working until the user reorders. Never throws. */
+export function liveSearchChain(input: SearchResolutionInput): LiveSearchEngine[] {
+	const chain: LiveSearchEngine[] = [];
+	const seen = new Set<SearchEngineId>();
+	for (const id of input.order) {
+		if (seen.has(id)) continue;
+		seen.add(id);
+		const live = engineLive(id, input);
+		if (live) chain.push(live);
 	}
 	for (const { id } of SEARCH_ENGINES) {
-		const key = keys[id] ?? null;
-		if (key) return { available: true, engine: id, reason: `search engine: ${id} (auto)`, key };
+		if (seen.has(id)) continue;
+		const live = engineLive(id, input);
+		if (live) chain.push(live);
 	}
-	return {
-		available: false,
-		engine: null,
-		reason: "no search engine configured — set a search API key for Tavily, Brave, Exa, Firecrawl, Ollama, or DeepSeek Search",
-		key: null,
-	};
+	return chain;
 }
 
 /** The live search state (the honest availability signal): reads the
- *  settings record's pin + the auth store fresh each call, so a key saved
+ *  settings record + the auth store fresh each call, so a key saved
  *  mid-session activates on the next check (no restart). */
 export function searchStatus(): SearchStatus {
-	const { available, engine, reason } = resolveSearchEngineFor(
-		effectiveSettings().agent.search?.engine,
-		engineKeys(),
-	);
-	return { available, engine, reason };
+	const chain = liveSearchChain({
+		order: effectiveSettings().agent.search?.order ?? [],
+		keys: engineKeys(),
+		exaEnabled: effectiveSettings().agent.search?.exaEnabled === true,
+		searxngBaseUrl: searxngBaseUrl(),
+	});
+	if (chain.length === 0) {
+		return {
+			available: false,
+			engine: null,
+			reason: "no search engine configured — activate Exa or add a search provider in Settings → Providers → Search",
+		};
+	}
+	const main = chain[0]!;
+	return {
+		available: true,
+		engine: main.id,
+		reason: chain.length > 1
+			? `search engine: ${main.id} (main), ${chain[1]!.id} (backup)`
+			: `search engine: ${main.id} (main)`,
+	};
 }
 
 /** Search status only — research itself remains available without a key. */
@@ -407,26 +553,53 @@ export function searchAvailable(): boolean {
 	return searchStatus().available;
 }
 
-/** The LIVE adapter, or null when unavailable. Composed fresh each call —
- *  the tool layer (Teacher stream) calls this once per search, so key
- *  rotations take effect immediately. */
-export function searchProvider(): SearchProvider | null {
-	const resolved = resolveSearchEngineFor(effectiveSettings().agent.search?.engine, engineKeys());
-	if (!resolved.available || !resolved.key) return null;
-	switch (resolved.engine) {
-		case "tavily":
-			return tavilyProvider(resolved.key);
-		case "brave":
-			return braveProvider(resolved.key);
+/** Build one engine's adapter from its live spec. */
+function adapterFor(live: LiveSearchEngine): SearchProvider {
+	switch (live.id) {
 		case "exa":
-			return exaProvider(resolved.key);
+			return exaProvider(live.key);
+		case "searxng":
+			return searxngProvider(live.baseUrl ?? "");
+		case "tavily":
+			return tavilyProvider(live.key ?? "");
+		case "brave":
+			return braveProvider(live.key ?? "");
 		case "firecrawl":
-			return firecrawlProvider(resolved.key);
+			return firecrawlProvider(live.key ?? "");
 		case "ollama":
-			return ollamaProvider(resolved.key);
+			return ollamaProvider(live.key ?? "");
 		case "deepseek-search":
-			return deepseekSearchProvider(resolved.key);
-		default:
-			return null;
+			return deepseekSearchProvider(live.key ?? "");
 	}
+}
+
+/** The LIVE fallback chain, or null when unavailable. Composed fresh each
+ *  call — the tool layer (Teacher stream) calls this once per search, so
+ *  key rotations take effect immediately. Tries engines in order; a
+ *  failure falls through to the next. An empty result set is a success
+ *  (returned as-is, no fallback). The provider's id is the main engine's. */
+export function searchProvider(): SearchProvider | null {
+	const chain = liveSearchChain({
+		order: effectiveSettings().agent.search?.order ?? [],
+		keys: engineKeys(),
+		exaEnabled: effectiveSettings().agent.search?.exaEnabled === true,
+		searxngBaseUrl: searxngBaseUrl(),
+	});
+	if (chain.length === 0) return null;
+	const adapters = chain.map(adapterFor);
+	return {
+		id: adapters[0]!.id,
+		async search(query: string, count: number, signal?: AbortSignal): Promise<SearchHit[]> {
+			let lastError: unknown;
+			for (const adapter of adapters) {
+				try {
+					return await adapter.search(query, count, signal);
+				} catch (err) {
+					lastError = err;
+					if (signal?.aborted) throw err;
+				}
+			}
+			throw lastError instanceof Error ? lastError : new Error("search failed");
+		},
+	};
 }

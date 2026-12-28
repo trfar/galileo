@@ -89,10 +89,10 @@ export interface EffectiveSettings {
 		tools: Record<string, boolean>;
 		/** Delta map as stored — absent key → override off. */
 		prompts: Record<string, boolean>;
-		/** The search-engine preference as stored (search wave, 2026-09-20):
-		 *  passthrough delta — engine resolution (pin → auto → unavailable)
-		 *  lives in server/search.ts, where keys are visible. */
-		search: { engine?: SearchEngineId };
+		/** The search configuration as stored (activation order + keyless
+		 *  engine config): passthrough delta — engine liveness and the
+		 *  fallback chain live in server/search.ts, where keys are visible. */
+		search: { order?: SearchEngineId[]; exaEnabled?: boolean; searxngBaseUrl?: string };
 		/** Prober graph tools (wave 7): passthrough delta as stored —
 		 * absent/undefined enabled = ON; consumers use graphToolsEnabled. */
 		graphTools: { enabled?: boolean };

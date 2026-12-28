@@ -33,7 +33,7 @@ import type {
 import { parsePluginKindId } from "../core/session-kinds.ts";
 import { BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, DISCLOSURE_KINDS, EXTRACTION_CHUNK_TOKENS_FLOOR, isTranscriptMaxWidth, MODEL_SLOTS, TRANSCRIPT_WIDTH_MAX_REM, TRANSCRIPT_WIDTH_MIN_REM } from "../core/settings.ts";
 import { WRITABLE_TOOL_KEYS } from "../core/pending.ts";
-import { isSearchEngineId, SEARCH_ENGINES } from "../core/search.ts";
+import { isSearchEngineId, SEARCH_ENGINES, type SearchEngineId } from "../core/search.ts";
 import { isDictationLanguage, isDictationEngineId, isGroqDictationModel } from "../core/dictation.ts";
 import { normalizeBaseUrl, sanitizeDictationSettings } from "../core/settings.ts";
 import { parseFileAccessSettings } from "../core/file-access.ts";
@@ -193,12 +193,42 @@ export function parseAgentSettingsBody(body: unknown): SettingsBodyResult<AgentS
 	if (raw.search !== undefined) {
 		const search = asRecord(raw.search);
 		if (!search) return { ok: false, error: "search must be an object" };
-		if (search.engine !== undefined) {
-			if (!isSearchEngineId(search.engine)) {
-				return { ok: false, error: `search.engine must be ${SEARCH_ENGINES.map((engine) => `"${engine.id}"`).join(", ")}` };
+		const out: NonNullable<AgentSettings["search"]> = {};
+		if (search.order !== undefined) {
+			if (!Array.isArray(search.order)) return { ok: false, error: "search.order must be an array" };
+			const seen = new Set<SearchEngineId>();
+			for (const id of search.order) {
+				if (!isSearchEngineId(id)) {
+					return { ok: false, error: `search.order entries must be ${SEARCH_ENGINES.map((engine) => `"${engine.id}"`).join(", ")}` };
+				}
+				if (!seen.has(id)) {
+					seen.add(id);
+					(out.order ??= []).push(id);
+				}
 			}
-			settings.search = { engine: search.engine };
 		}
+		if (search.exaEnabled !== undefined) {
+			if (typeof search.exaEnabled !== "boolean") return { ok: false, error: "search.exaEnabled must be a boolean" };
+			out.exaEnabled = search.exaEnabled;
+		}
+		if (search.searxngBaseUrl !== undefined) {
+			if (search.searxngBaseUrl !== null && typeof search.searxngBaseUrl !== "string") {
+				return { ok: false, error: "search.searxngBaseUrl must be a string or null" };
+			}
+			const trimmed = typeof search.searxngBaseUrl === "string" ? search.searxngBaseUrl.trim() : "";
+			if (trimmed) {
+				try {
+					const protocol = new URL(trimmed).protocol;
+					if (protocol !== "http:" && protocol !== "https:") {
+						return { ok: false, error: "search.searxngBaseUrl must be an http(s) URL" };
+					}
+				} catch {
+					return { ok: false, error: "search.searxngBaseUrl must be an http(s) URL" };
+				}
+				out.searxngBaseUrl = trimmed;
+			}
+		}
+		settings.search = out;
 	}
 	// Prober graph tools (wave 7, owner ruling 2026-09-23): an agent-section
 	// subsection, not a tool-toggles key — the mechanism is agent capability

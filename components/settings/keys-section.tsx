@@ -29,11 +29,14 @@ import {
 	CUSTOM_MODEL_DEFAULT_CONTEXT_WINDOW,
 	CUSTOM_MODEL_DEFAULT_MAX_TOKENS,
 	CUSTOM_PROVIDER,
+	SEARCH_ENGINES,
 	normalizeBaseUrl,
+	type AgentSettings,
 	type AuthKeyStatus,
 	type AuthProviderInfo,
 	type CustomModel,
 	type CustomModelOverride,
+	type SearchEngineId,
 } from "@/src/core";
 import { SettingsGroup, ThinSelect } from "./controls.tsx";
 import { SubscriptionConnections } from "./subscription-connections.tsx";
@@ -67,6 +70,36 @@ interface CustomStatus {
 	overrides: Record<string, CustomModelOverride>;
 	manualModels: string[];
 	keyPresent: boolean;
+}
+
+/** The search configuration (agent.search) — activation order + keyless
+ *  engine config; keyed engines' liveness rides the key statuses. */
+interface SearchConfig {
+	order: SearchEngineId[];
+	exaEnabled: boolean;
+	searxngBaseUrl: string;
+}
+
+function normalizeSearchConfig(raw: unknown): SearchConfig {
+	const s = (raw ?? {}) as Partial<SearchConfig>;
+	const order: SearchEngineId[] = [];
+	for (const id of Array.isArray(s.order) ? s.order : []) {
+		if (SEARCH_ENGINES.some((e) => e.id === id) && !order.includes(id)) order.push(id);
+	}
+	return {
+		order,
+		exaEnabled: s.exaEnabled === true,
+		searxngBaseUrl: typeof s.searxngBaseUrl === "string" ? s.searxngBaseUrl : "",
+	};
+}
+
+async function readSearchConfig(): Promise<SearchConfig | null> {
+	try {
+		const body = await fetch("/api/settings").then((r) => (r.ok ? r.json() : null));
+		return normalizeSearchConfig(body?.settings?.agent?.search);
+	} catch {
+		return null;
+	}
 }
 
 async function readCustomStatus(inspectKey = false): Promise<CustomStatus> {
@@ -414,6 +447,14 @@ export function KeysSection({
 	const [addError, setAddError] = useState<string | null>(null);
 	/** The custom endpoint's status + whether its connect editor is open. */
 	const [custom, setCustom] = useState<CustomStatus | null>(null);
+	/** The search configuration (agent.search): activation order + the
+	 *  keyless engines' config. Keyed engines' liveness rides `statuses`. */
+	const [searchCfg, setSearchCfg] = useState<SearchConfig>({ order: [], exaEnabled: false, searxngBaseUrl: "" });
+	/** Which configured search engine's editor is open (null = all folded). */
+	const [searchEditor, setSearchEditor] = useState<SearchEngineId | null>(null);
+	/** The search engine picked in the Add dropdown (its editor renders below). */
+	const [addingSearch, setAddingSearch] = useState<SearchEngineId | null>(null);
+	const [searchError, setSearchError] = useState<string | null>(null);
 	const [addingCustom, setAddingCustom] = useState(false);
 	const [customEditorMounted, setCustomEditorMounted] = useState(false);
 	const engineRow = engine === "custom" ? CUSTOM_DICTATION_ROW : DICTATION_KEY_ROWS.find(item => item.engine === engine)?.row;
@@ -464,6 +505,8 @@ export function KeysSection({
 		} catch {
 			/* custom status unavailable — leave it unset */
 		}
+		const cfg = await readSearchConfig();
+		if (cfg) setSearchCfg(cfg);
 	};
 
 	useEffect(() => {
@@ -513,6 +556,29 @@ export function KeysSection({
 		return null;
 	}
 
+	/** Merge a search-config patch into the record's agent section and PUT
+	 *  the whole section (replace-PUT discipline — the server replaces
+	 *  `search` wholesale, so the merged object must carry every field). */
+	async function saveSearchSettings(patch: Partial<SearchConfig>): Promise<string | null> {
+		const current = await fetch("/api/settings").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+		const agent = ((current?.settings?.agent ?? {}) as AgentSettings);
+		const next: SearchConfig = { ...normalizeSearchConfig(agent.search), ...patch };
+		const res = await fetch("/api/settings/agent", {
+			method: "PUT",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ ...agent, search: next }),
+		}).catch(() => null);
+		if (!res) return "Could not confirm save. Check your connection and try again.";
+		if (!res.ok) {
+			const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+			return typeof body?.error === "string" ? body.error : `Save failed (${res.status})`;
+		}
+		const stored = (await res.json().catch(() => null))?.settings?.agent?.search;
+		setSearchCfg(normalizeSearchConfig(stored ?? next));
+		notifySettingsSaved("agent");
+		return null;
+	}
+
 	/** Forget the custom endpoint (config + key server-side), same rhythm as
 	 *  deleteKey: fire, re-read, broadcast so the catalog narrows everywhere. */
 	async function disconnectCustom(revision: string): Promise<string | null> {
@@ -540,6 +606,59 @@ export function KeysSection({
 			setAddError(null);
 		}
 	}
+
+	/** Search engines in display order: the settings record's activation
+	 *  order first (first = main, second = backup), then any configured
+	 *  engine the order doesn't know yet, in catalog order. */
+	const searchStatusFor = (id: SearchEngineId): AuthKeyStatus | undefined =>
+		statuses.find((s) => s.id === SEARCH_ENGINES.find((e) => e.id === id)?.envVar);
+	const searchConfigured = (id: SearchEngineId): boolean => {
+		if (id === "exa") return searchCfg.exaEnabled;
+		if (id === "searxng") return Boolean(searchCfg.searxngBaseUrl);
+		return searchStatusFor(id)?.present === true;
+	};
+	const searchDisplayOrder: SearchEngineId[] = [
+		...searchCfg.order.filter(searchConfigured),
+		...SEARCH_ENGINES.map((e) => e.id).filter((id) => !searchCfg.order.includes(id) && searchConfigured(id)),
+	];
+	const searchAddable = SEARCH_ENGINES.filter((e) => !searchConfigured(e.id));
+	const appendSearchOrder = (id: SearchEngineId) =>
+		searchCfg.order.includes(id) ? searchCfg.order : [...searchCfg.order, id];
+	const moveSearchEngine = async (id: SearchEngineId, dir: -1 | 1) => {
+		const next = [...searchDisplayOrder];
+		const i = next.indexOf(id);
+		const j = i + dir;
+		if (i < 0 || j < 0 || j >= next.length) return;
+		const tmp = next[i]!;
+		next[i] = next[j]!;
+		next[j] = tmp;
+		setSearchError(await saveSearchSettings({ order: next }));
+	};
+	const deactivateSearchEngine = async (id: SearchEngineId) => {
+		setSearchEditor(null);
+		setSearchError(await saveSearchSettings({
+			...(id === "exa" ? { exaEnabled: false } : {}),
+			...(id === "searxng" ? { searxngBaseUrl: "" } : {}),
+			order: searchCfg.order.filter((x) => x !== id),
+		}));
+	};
+	const deleteSearchKey = async (id: SearchEngineId) => {
+		const envVar = SEARCH_ENGINES.find((e) => e.id === id)?.envVar;
+		if (!envVar) return "Unknown search engine";
+		const err = await deleteKey(envVar);
+		if (!err) setSearchError(await saveSearchSettings({ order: searchCfg.order.filter((x) => x !== id) }));
+		return err;
+	};
+	const saveSearchKey = async (id: SearchEngineId, value: string): Promise<string | null> => {
+		const envVar = SEARCH_ENGINES.find((e) => e.id === id)?.envVar;
+		if (!envVar) return "Unknown search engine";
+		const err = await saveKey(envVar, value);
+		if (!err) {
+			setSearchEditor(null);
+			setSearchError(await saveSearchSettings({ order: appendSearchOrder(id) }));
+		}
+		return err;
+	};
 
 	return (
 		<div ref={editorScopeRef} className="contents">
@@ -658,27 +777,331 @@ export function KeysSection({
 				</>}
 			</SettingsGroup>
 			<SettingsGroup label="Search" testid="group-search">
-				{toolRows.filter(status => status.id !== "DEEPGRAM_API_KEY").map((status) => (
-					<KeyTableRow
-						key={status.id}
-						hint={status.id === "DEEPSEEK_SEARCH_API_KEY" ? status.info?.description : undefined}
-						label={status.info?.label ?? status.id}
-						docsUrl={status.info?.docsUrl}
-						status={status}
-						expanded={openRow === status.id}
-						onToggle={() => setOpenRow(openRow === status.id ? null : status.id)}
-						onSave={async (v) => {
-							const err = await saveKey(status.id, v);
-							if (!err) setOpenRow(null);
-							return err;
+				{searchDisplayOrder.length === 0 && (
+					<p className="px-1 py-1.5 text-[11px] leading-relaxed text-muted-foreground/70">
+						No search engine configured — web_search is unavailable. web_fetch and
+						code_execution still work for known URLs.
+					</p>
+				)}
+				{searchDisplayOrder.map((id, index) => (
+					<SearchEngineRow
+						key={id}
+						id={id}
+						role={index === 0 ? "Main" : index === 1 ? "Backup" : ""}
+						statusLine={
+							id === "exa"
+								? `active · ${searchStatusFor("exa")?.present ? "API key" : "keyless"}`
+								: id === "searxng"
+									? `${searchCfg.searxngBaseUrl} · keyless`
+									: searchStatusFor(id) ? keyStatusLine(searchStatusFor(id)!) : "not set"
+						}
+						envOwned={searchStatusFor(id)?.source === "env"}
+						expanded={searchEditor === id}
+						canMoveUp={index > 0}
+						canMoveDown={index < searchDisplayOrder.length - 1}
+						onToggle={() => setSearchEditor(searchEditor === id ? null : id)}
+						onMove={(dir) => void moveSearchEngine(id, dir)}
+						onSaveKey={(value) => saveSearchKey(id, value)}
+						onDeleteKey={() => deleteSearchKey(id)}
+						onDeactivate={() => void deactivateSearchEngine(id)}
+						onSaveBaseUrl={async (value) => {
+							const err = await saveSearchSettings({ searxngBaseUrl: value, order: appendSearchOrder("searxng") });
+							setSearchError(err);
+							if (!err) setSearchEditor(null);
 						}}
-						onCancel={() => setOpenRow(null)}
-						onDelete={() => deleteKey(status.id)}
-						testid={`key-${status.id.toLowerCase()}`}
+						baseUrl0={searchCfg.searxngBaseUrl}
+						error={searchError}
 					/>
 				))}
+				<AddSearchProviderRow
+					addable={searchAddable}
+					onPick={(id) => {
+						setSearchEditor(null);
+						setSearchError(null);
+						setAddingSearch(id);
+					}}
+				/>
+				{addingSearch && (
+					<SearchAddEditor
+						id={addingSearch}
+						onCancel={() => setAddingSearch(null)}
+						onActivateExa={async () => {
+							const err = await saveSearchSettings({ exaEnabled: true, order: appendSearchOrder("exa") });
+							setSearchError(err);
+							if (!err) setAddingSearch(null);
+						}}
+						onSaveBaseUrl={async (value) => {
+							const err = await saveSearchSettings({ searxngBaseUrl: value, order: appendSearchOrder("searxng") });
+							setSearchError(err);
+							if (!err) setAddingSearch(null);
+						}}
+						onSaveKey={(value) => {
+							const envVar = SEARCH_ENGINES.find((e) => e.id === addingSearch)?.envVar;
+							if (!envVar) return Promise.resolve("Unknown search engine");
+							return saveKey(envVar, value).then(async (err) => {
+								if (!err) {
+									const orderErr = await saveSearchSettings({ order: appendSearchOrder(addingSearch) });
+									setSearchError(orderErr);
+									if (!orderErr) setAddingSearch(null);
+								}
+								return err;
+							});
+						}}
+						error={searchError}
+					/>
+				)}
 			</SettingsGroup>
 
+		</div>
+	);
+}
+
+/** One configured search engine's row: label + role (Main/Backup) + status
+ *  line, reorder arrows, and an unfoldable editor beneath. The editor is
+ *  kind-specific: Exa (deactivate + optional key), SearXNG (base URL),
+ *  keyed engines (paste key / delete). */
+function SearchEngineRow({
+	id, role, statusLine, envOwned, expanded, canMoveUp, canMoveDown,
+	onToggle, onMove, onSaveKey, onDeleteKey, onDeactivate, onSaveBaseUrl,
+	baseUrl0, error,
+}: {
+	id: SearchEngineId;
+	role: string;
+	statusLine: string;
+	envOwned: boolean;
+	expanded: boolean;
+	canMoveUp: boolean;
+	canMoveDown: boolean;
+	onToggle: () => void;
+	onMove: (dir: -1 | 1) => void;
+	onSaveKey: (value: string) => Promise<string | null>;
+	onDeleteKey: () => Promise<string | null>;
+	onDeactivate: () => void;
+	onSaveBaseUrl: (value: string) => Promise<void>;
+	baseUrl0: string;
+	error: string | null;
+}) {
+	const entry = SEARCH_ENGINES.find((e) => e.id === id)!;
+	const [keyDraft, setKeyDraft] = useState("");
+	const [baseDraft, setBaseDraft] = useState(baseUrl0);
+	const [localError, setLocalError] = useState<string | null>(null);
+	const shownError = localError ?? error;
+	return (
+		<div data-testid={`search-engine-${id}`}>
+			<div className="flex items-center gap-1">
+				<button
+					type="button"
+					data-testid={`search-engine-${id}-btn`}
+					aria-expanded={expanded}
+					onClick={onToggle}
+					className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-sm px-1 py-1.5 text-left transition-colors hover:bg-accent/50"
+				>
+					<span className="flex items-center gap-2">
+						<span className="font-ui text-xs text-foreground">{entry.label}</span>
+						{role && <span className="rounded-sm bg-muted px-1 py-px font-ui text-[10px] text-muted-foreground">{role}</span>}
+					</span>
+					<span className="max-w-[55%] truncate font-mono text-[11px] text-muted-foreground">{statusLine}</span>
+				</button>
+				<button type="button" aria-label={`Move ${entry.label} up`} data-testid={`search-engine-${id}-up`}
+					disabled={!canMoveUp} onClick={() => onMove(-1)}
+					className="shrink-0 rounded-sm px-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30">↑</button>
+				<button type="button" aria-label={`Move ${entry.label} down`} data-testid={`search-engine-${id}-down`}
+					disabled={!canMoveDown} onClick={() => onMove(1)}
+					className="shrink-0 rounded-sm px-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30">↓</button>
+			</div>
+			{expanded && (
+				<div className="flex flex-col gap-2 rounded-sm px-1 py-1.5">
+					{id === "exa" && (
+						<>
+							<p className="text-[11px] leading-relaxed text-muted-foreground/70">
+								Keyless MCP (https://mcp.exa.ai/mcp) — free tier is rate-limited per IP.
+								An API key is optional and lifts the limits.
+							</p>
+							<div className="flex items-center gap-2">
+								<input type="password" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)}
+									placeholder="EXA_API_KEY (optional)" aria-label="Exa API key" data-testid="search-exa-key-input"
+									className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50" />
+								<button type="button" disabled={!keyDraft.trim() || envOwned} data-testid="search-exa-key-save"
+									onClick={() => void onSaveKey(keyDraft.trim()).then((err) => { setLocalError(err); if (!err) setKeyDraft(""); })}
+									className="shrink-0 text-xs text-foreground underline-offset-2 hover:underline disabled:text-muted-foreground/40 disabled:no-underline">Save key</button>
+							</div>
+							{envOwned && <p className="text-[11px] text-muted-foreground">Environment supplies the effective key.</p>}
+							<div>
+								<button type="button" data-testid="search-exa-deactivate" onClick={onDeactivate}
+									className="text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Deactivate</button>
+							</div>
+						</>
+					)}
+					{id === "searxng" && (
+						<>
+							<div className="flex items-center gap-2">
+								<input type="text" value={baseDraft} onChange={(e) => setBaseDraft(e.target.value)}
+									placeholder="Base URL, e.g. http://localhost:8888" aria-label="SearXNG base URL" data-testid="search-searxng-url-input"
+									className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50" />
+								<button type="button" disabled={!baseDraft.trim()} data-testid="search-searxng-save"
+									onClick={() => {
+										let ok = false;
+										try { const p = new URL(baseDraft.trim()).protocol; ok = p === "http:" || p === "https:"; } catch { /* invalid */ }
+										if (!ok) { setLocalError("Enter an http(s) base URL."); return; }
+										setLocalError(null);
+										void onSaveBaseUrl(baseDraft.trim());
+									}}
+									className="shrink-0 text-xs text-foreground underline-offset-2 hover:underline disabled:text-muted-foreground/40 disabled:no-underline">Save</button>
+								<button type="button" data-testid="search-searxng-remove" onClick={onDeactivate}
+									className="shrink-0 text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Remove</button>
+							</div>
+							<p className="text-[11px] leading-relaxed text-muted-foreground/70">
+								Keyless. The instance must enable <span className="font-mono">json</span> in
+								search.formats, or the API answers 403.
+							</p>
+						</>
+					)}
+					{entry.kind === "key" && (
+						<>
+							<div className="flex items-center gap-2">
+								<input type="password" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)}
+									placeholder="Paste key…" aria-label={`${entry.label} key`} data-testid={`search-${id}-key-input`} disabled={envOwned}
+									className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50 disabled:opacity-40" />
+								<button type="button" disabled={!keyDraft.trim() || envOwned} data-testid={`search-${id}-key-save`}
+									onClick={() => void onSaveKey(keyDraft.trim()).then((err) => { setLocalError(err); if (!err) setKeyDraft(""); })}
+									className="shrink-0 text-xs text-foreground underline-offset-2 hover:underline disabled:text-muted-foreground/40 disabled:no-underline">Save</button>
+								{!envOwned && (
+									<button type="button" data-testid={`search-${id}-key-delete`}
+										onClick={() => void onDeleteKey().then((err) => setLocalError(err))}
+										className="shrink-0 text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Delete</button>
+								)}
+							</div>
+							{envOwned && <p className="text-[11px] text-muted-foreground">Environment supplies the effective key.</p>}
+						</>
+					)}
+					{shownError && <p role="alert" className="text-xs text-error">{shownError}</p>}
+				</div>
+			)}
+		</div>
+	);
+}
+
+/** The "+ Add a search provider" row — the Search group's Add dropdown,
+ *  mirroring the Model API keys one. */
+function AddSearchProviderRow({ addable, onPick }: {
+	addable: readonly (typeof SEARCH_ENGINES)[number][];
+	onPick: (id: SearchEngineId) => void;
+}) {
+	const [open, setOpen] = useState(false);
+	const anchorRef = useRef<HTMLDivElement>(null);
+	const interactions = useInteractionLayers();
+	useEffect(() => {
+		if (!open) return;
+		const onPointerDown = (e: PointerEvent) => {
+			if (!interactions.isElementEligible(document.querySelector<HTMLElement>('[data-testid="add-search-provider-menu"]'))) return;
+			const target = e.target as Node;
+			if (anchorRef.current?.contains(target)) return;
+			if (target instanceof Element && target.closest("[data-galileo-menu]")) return;
+			if (target instanceof Element && target.closest('[role="dialog"]')) setOpen(false);
+		};
+		document.addEventListener("pointerdown", onPointerDown);
+		return () => document.removeEventListener("pointerdown", onPointerDown);
+	}, [open, interactions]);
+	if (addable.length === 0) return null;
+	return (
+		<div ref={anchorRef} className="relative">
+			<button type="button" aria-expanded={open} data-testid="add-search-provider"
+				onClick={() => setOpen((v) => !v)}
+				className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-1.5 text-left font-ui text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground">
+				<span>+ Add a search provider</span>
+				<span className="font-mono text-[11px]">{addable.length}</span>
+			</button>
+			{open && (
+				<MenuShell anchorRef={anchorRef} testid="add-search-provider-menu"
+					onClose={() => { setOpen(false); return "closed"; }} preferredSide="down"
+					menuClass="flex w-72 flex-col rounded-xl border border-border bg-card p-2 text-xs shadow-xl">
+					{addable.map((entry) => (
+						<button key={entry.id} type="button" data-testid={`add-search-option-${entry.id}`}
+							onClick={() => { setOpen(false); onPick(entry.id); }}
+							className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted">
+							<span>{entry.label}</span>
+							<span className="text-muted-foreground">
+								{entry.kind === "keyless" ? "keyless" : entry.kind === "baseUrl" ? "base URL" : "API key"}
+							</span>
+						</button>
+					))}
+				</MenuShell>
+			)}
+		</div>
+	);
+}
+
+/** The editor for a search engine picked in the Add dropdown: Exa's
+ *  activation warning, SearXNG's base URL, or a keyed engine's paste. */
+function SearchAddEditor({ id, onCancel, onActivateExa, onSaveBaseUrl, onSaveKey, error }: {
+	id: SearchEngineId;
+	onCancel: () => void;
+	onActivateExa: () => Promise<void>;
+	onSaveBaseUrl: (value: string) => Promise<void>;
+	onSaveKey: (value: string) => Promise<string | null>;
+	error: string | null;
+}) {
+	const entry = SEARCH_ENGINES.find((e) => e.id === id)!;
+	const [value, setValue] = useState("");
+	const [localError, setLocalError] = useState<string | null>(null);
+	const shownError = localError ?? error;
+	const inputClass = "h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50";
+	if (id === "exa") {
+		return (
+			<div data-testid="search-exa-activate" className="flex flex-col gap-2 rounded-sm px-1 py-1.5">
+				<p className="text-[11px] leading-relaxed text-muted-foreground/70">
+					Exa runs keyless through its hosted MCP server. The free tier is
+					rate-limited per IP (about 50 searches/day, 2 per second) and every
+					query is sent to Exa's servers. Adding an EXA_API_KEY later lifts
+					the limits.
+				</p>
+				<div className="flex items-center gap-2">
+					<button type="button" data-testid="search-exa-activate-confirm" onClick={() => void onActivateExa()}
+						className="text-xs text-foreground underline-offset-2 hover:underline">Activate</button>
+					<button type="button" data-testid="search-exa-activate-cancel" onClick={onCancel}
+						className="text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Cancel</button>
+				</div>
+				{shownError && <p role="alert" className="text-xs text-error">{shownError}</p>}
+			</div>
+		);
+	}
+	if (id === "searxng") {
+		return (
+			<div data-testid="search-searxng-add" className="flex flex-col gap-2 rounded-sm px-1 py-1.5">
+				<div className="flex items-center gap-2">
+					<input type="text" value={value} onChange={(e) => setValue(e.target.value)}
+						placeholder="Base URL, e.g. http://localhost:8888" aria-label="SearXNG base URL" data-testid="search-searxng-add-input" className={inputClass} />
+					<button type="button" disabled={!value.trim()} data-testid="search-searxng-add-save"
+						onClick={() => {
+							let ok = false;
+							try { const p = new URL(value.trim()).protocol; ok = p === "http:" || p === "https:"; } catch { /* invalid */ }
+							if (!ok) { setLocalError("Enter an http(s) base URL."); return; }
+							setLocalError(null);
+							void onSaveBaseUrl(value.trim());
+						}}
+						className="shrink-0 text-xs text-foreground underline-offset-2 hover:underline disabled:text-muted-foreground/40 disabled:no-underline">Save</button>
+					<button type="button" data-testid="search-searxng-add-cancel" onClick={onCancel}
+						className="shrink-0 text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Cancel</button>
+				</div>
+				<p className="text-[11px] leading-relaxed text-muted-foreground/70">
+					Keyless. The instance must enable <span className="font-mono">json</span> in
+					search.formats, or the API answers 403.
+				</p>
+				{shownError && <p role="alert" className="text-xs text-error">{shownError}</p>}
+			</div>
+		);
+	}
+	return (
+		<div data-testid={`search-${id}-add`} className="flex items-center gap-2 rounded-sm px-1 py-1.5">
+			<span className="shrink-0 font-ui text-xs text-foreground">{entry.label}</span>
+			<input type="password" value={value} onChange={(e) => setValue(e.target.value)}
+				placeholder="Paste key…" aria-label={`${entry.label} key`} data-testid={`search-${id}-add-input`} className={inputClass} />
+			<button type="button" disabled={!value.trim()} data-testid={`search-${id}-add-save`}
+				onClick={() => void onSaveKey(value.trim()).then((err) => setLocalError(err))}
+				className="shrink-0 text-xs text-foreground underline-offset-2 hover:underline disabled:text-muted-foreground/40 disabled:no-underline">Save</button>
+			<button type="button" data-testid={`search-${id}-add-cancel`} onClick={onCancel}
+				className="shrink-0 text-xs text-muted-foreground/70 underline-offset-2 hover:text-foreground hover:underline">Cancel</button>
+			{shownError && <p role="alert" className="w-full text-xs text-error">{shownError}</p>}
 		</div>
 	);
 }

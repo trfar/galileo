@@ -51,7 +51,7 @@ export const AUTH_KEYS: readonly AuthKeyInfo[] = [
 	{
 		id: "EXA_API_KEY",
 		label: "Exa",
-		description: "Web-search engine for the researcher. Search requests use your Exa account and its pricing.",
+		description: "Optional Exa API key — Exa search works keyless via its hosted MCP server; a key lifts the free rate limits and bills your Exa account.",
 		docsUrl: "https://dashboard.exa.ai/api-keys",
 	},
 	{

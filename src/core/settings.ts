@@ -375,13 +375,19 @@ export interface AgentSettings {
 	/** Tool toggles keyed by tool id (absent key = enabled). User-level
 	 *  only — no per-chat override (owner decision 2026-09-19). */
 	tools?: Record<string, boolean>;
-	/** Search-engine preference (search wave, 2026-09-20). OPTIONAL by
-	 *  owner decision: setting a key auto-activates its engine — the user
-	 *  never chooses an engine to make search work. An explicit choice only
-	 *  pins the preference (e.g. when BOTH keys are present); the chosen
-	 *  engine must still have its key, else search is honestly unavailable.
-	 *  Absent + no key = unavailable (no silent fallback, no default). */
-	search?: { engine?: SearchEngineId };
+	/** Search configuration (search wave, 2026-09-20; activation order
+	 *  2026-12-27). `order` is the activation order of configured engines:
+	 *  the first entry is the main engine, the second the backup, the rest
+	 *  are further fallbacks tried on error. Absent = no engines configured
+	 *  (search honestly unavailable; web_fetch/code_execution still work).
+	 *  `exaEnabled` activates the keyless Exa MCP backend (an EXA_API_KEY,
+	 *  when set, is sent as x-api-key). `searxngBaseUrl` is the SearXNG
+	 *  instance base URL (SEARXNG_BASE_URL env var is the fallback). */
+	search?: {
+		order?: SearchEngineId[];
+		exaEnabled?: boolean;
+		searxngBaseUrl?: string;
+	};
 	/** Prober graph tools (wave 7, owner ruling 2026-09-23): read-only
 	 *  knowledge-graph views for the prober agent — a session list +
 	 *  per-session propositions with understanding levels. Its SUBJECT
@@ -819,8 +825,29 @@ function sanitizeAgent(raw: Record<string, unknown>): AgentSettings {
 	// the write side's parser is strict — a stale client can't brick the
 	// record, it just loses the pin and auto-detection resumes).
 	if (raw.search !== null && typeof raw.search === "object" && !Array.isArray(raw.search)) {
-		const engine = (raw.search as Record<string, unknown>).engine;
-		if (isSearchEngineId(engine)) out.search = { engine };
+		const s = raw.search as Record<string, unknown>;
+		const search: NonNullable<AgentSettings["search"]> = {};
+		if (Array.isArray(s.order)) {
+			const seen = new Set<SearchEngineId>();
+			for (const id of s.order) {
+				if (isSearchEngineId(id) && !seen.has(id)) {
+					seen.add(id);
+					(search.order ??= []).push(id);
+				}
+			}
+			if (!search.order?.length) delete search.order;
+		}
+		if (typeof s.exaEnabled === "boolean") search.exaEnabled = s.exaEnabled;
+		if (typeof s.searxngBaseUrl === "string") {
+			const trimmed = s.searxngBaseUrl.trim();
+			if (trimmed) {
+				try {
+					const protocol = new URL(trimmed).protocol;
+					if (protocol === "http:" || protocol === "https:") search.searxngBaseUrl = trimmed;
+				} catch { /* malformed URL drops the key */ }
+			}
+		}
+		if (Object.keys(search).length) out.search = search;
 	}
 	// Prober graph tools (wave 7): its own agent-section subsection —
 	// lenient read side (a bad shape drops the key and the default ON
