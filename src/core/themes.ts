@@ -140,7 +140,7 @@ function builtin(name: string, mode: ThemeMode, c: ThemeColors): Theme {
  *  and orange inks. */
 export const BUILTIN_THEMES: readonly Theme[] = [
 	builtin("Ceniza", "dark", {
-		background: "#130f0d", surface: "#1a1613", border: "#413a33", text: "#ece3d6", textMuted: "#aba29a",
+		background: "#111111", surface: "#181818", border: "#3b3b3b", text: "#ece3d6", textMuted: "#aba29a",
 		accent: "#d3bd9f", bold: "#a3c8e0", italic: "#d6956a", code: "#9cbd94",
 		error: "#dd6f6f", success: "#74b984", warning: "#e0ac45",
 	}),

@@ -72,23 +72,23 @@
 .dark {
 	color-scheme: dark;
 	--radius: 8px;
-	--background: #130f0d;
+	--background: #111111;
 	--foreground: #ece3d6;
-	--card: #1a1613;
+	--card: #181818;
 	--card-foreground: #ece3d6;
-	--popover: #1a1613;
+	--popover: #181818;
 	--popover-foreground: #ece3d6;
 	--primary: #ece3d6;
-	--primary-foreground: #130f0d;
-	--secondary: #1a1613;
+	--primary-foreground: #111111;
+	--secondary: #181818;
 	--secondary-foreground: #ece3d6;
-	--muted: #1a1613;
+	--muted: #181818;
 	--muted-foreground: #aba29a;
-	--accent: #282421;
+	--accent: #262626;
 	--accent-foreground: #ece3d6;
 	--destructive: #dd6f6f;
-	--border: #413a33;
-	--input: #413a33;
+	--border: #3b3b3b;
+	--input: #3b3b3b;
 	--ring: #d3bd9f;
 	/* The theme accent (rings, toggles, the selected theme card). The
 	   shadcn --accent above is the HOVER surface, not this. */

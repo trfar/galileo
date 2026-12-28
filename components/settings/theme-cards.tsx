@@ -1,15 +1,15 @@
 "use client";
 /**
  * THE THEME PICKER (theme wave, 2026-11-04): a grid of theme cards — the
- * presets, then the imported customs, then the dashed "Import JSON" card —
- * under a header that names the active theme and offers "Export JSON".
+ * presets, then the imported customs — under a header that names the
+ * active theme and offers "Import JSON" and "Export JSON" buttons.
  *
  * Each card previews its theme with literal colors (never the page's live
  * tokens): an "Aa ai" sample on the theme background (text + accent ink)
  * and four dots — surface, accent, error, success. Picking a card only
  * changes `appearance.theme`; overrides ride along untouched. Imports POST
- * the file's JSON to /api/themes (the server validates; its error shows in
- * the import card). Export downloads the ACTIVE theme with every override
+ * the file's JSON to /api/themes (the server validates; its error shows
+ * under the header). Export downloads the ACTIVE theme with every override
  * applied — re-importing it reproduces what is on screen.
  */
 
@@ -132,16 +132,31 @@ export function ThemeCards({
 						{active.name} · {active.mode} · sets every color below
 					</span>
 				</span>
-				<button
-					type="button"
-					data-testid="theme-export"
-					onClick={() => downloadJson(`${active.id}.json`, exportThemeFile(active, appearance))}
-					className="flex h-7 shrink-0 items-center gap-2 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50"
-				>
-					<DownloadIcon className="size-3.5" />
-					Export JSON
-				</button>
+				<span className="flex shrink-0 items-center gap-2">
+					<button
+						type="button"
+						data-testid="theme-import"
+						disabled={busy}
+						onClick={() => fileRef.current?.click()}
+						className="flex h-7 shrink-0 items-center gap-2 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 disabled:opacity-50"
+					>
+						<UploadIcon className="size-3.5" />
+						Import JSON
+					</button>
+					<button
+						type="button"
+						data-testid="theme-export"
+						onClick={() => downloadJson(`${active.id}.json`, exportThemeFile(active, appearance))}
+						className="flex h-7 shrink-0 items-center gap-2 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50"
+					>
+						<DownloadIcon className="size-3.5" />
+						Export JSON
+					</button>
+				</span>
 			</div>
+			{importError && (
+				<span data-testid="theme-import-error" className="block text-xs text-error">{importError}</span>
+			)}
 			<div className="grid grid-cols-3 gap-3">
 				{themes.map((theme) => {
 					const selected = theme.id === active.id;
@@ -182,33 +197,19 @@ export function ThemeCards({
 						</div>
 					);
 				})}
-				<button
-					type="button"
-					data-testid="theme-import"
-					disabled={busy}
-					onClick={() => fileRef.current?.click()}
-					className="flex min-h-27 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-muted-foreground/50 p-3 text-center font-ui text-xs text-muted-foreground transition-colors hover:text-foreground"
-				>
-					<UploadIcon className="size-4" />
-					<span>Import JSON</span>
-					{importError ? (
-						<span data-testid="theme-import-error" className="text-error">{importError}</span>
-					) : (
-						<span className="text-muted-foreground/70">name · mode · colors</span>
-					)}
-				</button>
-				<input
-					ref={fileRef}
-					type="file"
-					accept=".json,application/json"
-					hidden
-					data-testid="theme-import-file"
-					onChange={(e) => {
-						const file = e.target.files?.[0];
-						e.target.value = ""; // the same file can be picked again
-						if (file) void importFile(file);
-					}}
-				/>
+			</div>
+			<input
+				ref={fileRef}
+				type="file"
+				accept=".json,application/json"
+				hidden
+				data-testid="theme-import-file"
+				onChange={(e) => {
+					const file = e.target.files?.[0];
+					e.target.value = ""; // the same file can be picked again
+					if (file) void importFile(file);
+				}}
+			/>
 			</div>
 		</div>
 	);
