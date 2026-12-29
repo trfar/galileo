@@ -294,7 +294,15 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 					? clampThinkingLevel(current.model, thinkingPreference)
 					: defaultThinkingLevel(current.model);
 				const customModel = permitImages(current.model);
-				return current.provider.streamSimple(
+				// Stream through an ephemeral Models collection, not
+				// provider.streamSimple directly: only ModelsImpl resolves
+				// provider.auth (applyAuth), which is where the captured
+				// credential — or the keyless placeholder — is supplied.
+				// Direct dispatch leaves options.apiKey unset and the
+				// completions adapter throws "No API key for provider".
+				const customModels = createModels({ identity: APP_IDENTITY });
+				customModels.setProvider(current.provider);
+				return customModels.streamSimple(
 					customModel,
 					context,
 					{ ...requestOptions, reasoning: currentLevel === "off" ? undefined : currentLevel },
