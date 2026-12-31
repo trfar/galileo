@@ -1515,6 +1515,15 @@ export function Chat({
 	// The coverage ring's refresh chain (extraction-UX redesign): bumped at
 	// turn settle — the moment this session's uncovered mass changes.
 	const [coverageTick, setCoverageTick] = useState(0);
+	// Mobile (< 900px): the composer placeholder steps down to one line.
+	const [mobile, setMobile] = useState(false);
+	useEffect(() => {
+		const mq = window.matchMedia("(max-width: 899.98px)");
+		const update = () => setMobile(mq.matches);
+		update();
+		mq.addEventListener("change", update);
+		return () => mq.removeEventListener("change", update);
+	}, []);
 	// The mermaid focus (chrome-melt wave, 2026-09-19): md-blocks' expand
 	// button registers the chart source here; the overlay (and the plan
 	// popup) mount INSIDE the session-area div — both are session-scoped, so
@@ -2311,6 +2320,7 @@ export function Chat({
 								}}
 								onBlur={() => void commitRename(titleDraft)}
 								spellCheck={false}
+								data-session-title
 								data-plugin-chrome-title
 								aria-label="Session title"
 								title="Rename this session"
@@ -2335,6 +2345,7 @@ export function Chat({
 								setTitleDraft(titleText);
 								setRenaming(true);
 							}}
+							data-session-title
 							data-plugin-chrome-title
 							className="galileo-no-drag -mx-1.5 min-w-4 shrink cursor-text truncate rounded-md px-1.5 text-left font-title text-3xl tracking-tight transition-colors hover:bg-accent"
 						>
@@ -2518,7 +2529,7 @@ export function Chat({
 							// applies.
 							nextProblem={nextReady}
 							onNext={sendNext}
-							placeholder={nextReady ? "Ask anything, or press Enter for the next one." : shape === "free" ? "Ask anything…" : undefined}
+							placeholder={nextReady ? (mobile ? "Ask anything… Enter for next." : "Ask anything, or press Enter for the next one.") : shape === "free" ? "Ask anything…" : mobile ? "Steer the lesson…" : undefined}
 						/>
 					)}
 					onSubmitAnswer={(output) => {

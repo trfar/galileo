@@ -465,6 +465,15 @@ function QuestionDockForm({
 	// "Other…" row in a multi-select must never clear already-picked
 	// options, and picking an option must never clear a typed custom answer.
 	const [sel, setSel] = useState<DockSelection>(() => initialDraft?.selection ?? emptyDockSelection());
+	// Mobile (< 900px): the thinking placeholder steps down to one line.
+	const [isMobile, setIsMobile] = useState(false);
+	useEffect(() => {
+		const mq = window.matchMedia("(max-width: 899.98px)");
+		const update = () => setIsMobile(mq.matches);
+		update();
+		mq.addEventListener("change", update);
+		return () => mq.removeEventListener("change", update);
+	}, []);
 	// The learner's transfer channel — thinking, never "a note".
 	const [thinking, setThinking] = useState(initialDraft?.thinking ?? "");
 	const [other, setOther] = useState(initialDraft?.other ?? "");
@@ -1027,19 +1036,19 @@ function QuestionDockForm({
 				data-dock-scroll-area={columns ? undefined : ""}
 				data-session-find-root=""
 				data-testid={columns ? "question-columns" : undefined}
-				className={columns ? "grid" : cn("max-h-[var(--dock-max-h,55dvh)] overflow-y-auto", STACKED_AREA_PAD)}
+				className={columns ? "grid" : cn("max-h-[var(--dock-max-h,55dvh)] overflow-x-hidden overflow-y-auto", STACKED_AREA_PAD)}
 				style={columns ? { gridTemplateColumns: `minmax(0, 1fr) ${columns.answer}px` } : undefined}
 			>
 				<div
 					data-dock-scroll-area={columns ? "" : undefined}
-					className={columns ? cn("max-h-[var(--dock-max-h,55dvh)] min-w-0 overflow-y-auto", QUESTION_COLUMN_PAD) : "contents"}
+					className={columns ? cn("max-h-[var(--dock-max-h,55dvh)] min-w-0 overflow-x-hidden overflow-y-auto", QUESTION_COLUMN_PAD) : "contents"}
 				>
 					{questionPart}
 				</div>
 				<div className={columns ? cn("max-h-[var(--dock-max-h,55dvh)] min-h-0 min-w-0", ANSWER_COLUMN_FRAME) : "contents"}>
 					<div
 						data-dock-scroll-area={columns ? "" : undefined}
-						className={columns ? cn("flex min-h-0 flex-col overflow-y-auto", ANSWER_OPTIONS_PAD) : "contents"}
+						className={columns ? cn("flex min-h-0 flex-col overflow-x-hidden overflow-y-auto", ANSWER_OPTIONS_PAD) : "contents"}
 					>
 						{optionList}
 						{confidenceRow}
@@ -1127,7 +1136,7 @@ function QuestionDockForm({
 									submit();
 								}
 							}}
-							placeholder="Why this answer? Whatever comes to mind."
+							placeholder={isMobile ? "Why this answer?" : "Why this answer? Whatever comes to mind."}
 							className={cn(
 								"field-sizing-content galileo-input max-h-48 w-full resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground/70",
 								// Phase-scaled prominence: teaching invites depth,

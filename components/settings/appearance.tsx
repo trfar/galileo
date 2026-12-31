@@ -46,6 +46,19 @@ import {
 } from "@/src/core";
 import { applyExpandByDefault } from "@/components/disclosure-store";
 
+/** Mobile type cap (viewport < 900px): the desktop reading size is a
+ *  desktop luxury — 19px mono in a 390px column leaves ~15 words a line
+ *  and towers over every heading. Cap the *effective* size at 14px
+ *  (~12% under the old 16px cap, 26% under the 19px default); a user
+ *  who picked smaller keeps their pick. Interactive inputs stay at
+ *  16px via CSS (the iOS auto-zoom threshold), so only reading text
+ *  steps down. */
+export const MOBILE_MEDIA_QUERY = "(max-width: 899.98px)";
+export const MOBILE_PROSE_CAP_PX = 14;
+export function mobileProseSize(size: number): number {
+	return Math.min(size, MOBILE_PROSE_CAP_PX);
+}
+
 /** The resolved, fully-concrete appearance view (delta + factory merged). */
 export function resolveAppearance(delta: AppearanceSettings | undefined) {
 	const f = FACTORY_SETTINGS.appearance;
@@ -84,6 +97,7 @@ export const BUNDLED_READING_FONTS: Readonly<Record<string, string>> = {
 export function appearanceVars(
 	a: ReturnType<typeof resolveAppearance>,
 	theme: Theme,
+	isMobile = false,
 ): Record<string, string> {
 	const vars: Record<string, string> = themeVars(effectiveColors(theme, a), theme.mode);
 	if (a.fontFamily !== null) {
@@ -92,7 +106,7 @@ export function appearanceVars(
 	}
 	// The ONE documented reading-size variable (typography round 4): prose,
 	// inputs, and session titles all read it, so one setProperty moves them.
-	vars["--galileo-prose-size"] = `${a.proseFontSize}px`;
+	vars["--galileo-prose-size"] = `${isMobile ? mobileProseSize(a.proseFontSize) : a.proseFontSize}px`;
 	// Code surfaces opt in to this token; never change prose or UI shaping.
 	// "normal" permits the font's behavior rather than forcing glyph joining.
 	vars["--galileo-code-ligatures"] = a.codeLigatures ? "normal" : "none";
@@ -190,8 +204,21 @@ export function AppearanceProvider({
 		root.classList.toggle("light", mode === "light");
 	}, [mode, initialTheme.mode]);
 
+	// Mobile (< 900px) caps the effective reading size (see mobileProseSize);
+	// track the viewport so resizing across the boundary re-applies the var.
+	const [isMobile, setIsMobile] = useState(
+		() => typeof window !== "undefined" && window.matchMedia(MOBILE_MEDIA_QUERY).matches,
+	);
+	useEffect(() => {
+		const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
+		const onChange = () => setIsMobile(mq.matches);
+		onChange();
+		mq.addEventListener("change", onChange);
+		return () => mq.removeEventListener("change", onChange);
+	}, []);
+
 	// The vars apply on every change — stringified as the change signal.
-	const vars = useMemo(() => appearanceVars(appearance, activeTheme), [appearance, activeTheme]);
+	const vars = useMemo(() => appearanceVars(appearance, activeTheme, isMobile), [appearance, activeTheme, isMobile]);
 	// A refreshed server layout can rewrite <html>'s class/style while the
 	// mounted provider retains a newer local save. Reapply that live state
 	// when the server-rendered palette changes, even within the same mode.

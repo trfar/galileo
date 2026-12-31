@@ -87,7 +87,9 @@ export function ConfidenceControl({ label, ariaLabel, title, value, disabled, on
 				onChange={event => onChange(nearestConfidenceStop(Number(event.target.value)))} onKeyDown={onKeyDown}
 				style={{ color: CONFIDENCE_COLORS[CONFIDENCE_STOPS.indexOf(value)] }}
 				className={cn(
-					"absolute inset-0 h-4 w-full cursor-pointer appearance-none bg-transparent outline-none",
+					// touch-pan-y: horizontal drags drive the slider, vertical
+					// drags scroll the page — never a sideways dock scroll.
+					"absolute inset-0 h-4 w-full cursor-pointer touch-pan-y appearance-none bg-transparent outline-none",
 					"[&::-webkit-slider-runnable-track]:h-4 [&::-webkit-slider-runnable-track]:bg-transparent",
 					"[&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-current",
 					"[&::-moz-range-track]:h-4 [&::-moz-range-track]:bg-transparent",

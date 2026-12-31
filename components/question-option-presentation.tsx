@@ -12,7 +12,7 @@ export const QC_OPTION_LETTER = "text-[0.625rem] font-medium leading-none";
 export const ANSWERED_OPTION_LIST = "flex flex-col gap-1.5 text-sm";
 
 export function QuestionOptionMark({ multiple, selected, letter }: { multiple: boolean; selected: boolean; letter?: string }) {
-	return <span className={cn(QC_OPTION_MARK, multiple ? "rounded-sm" : "rounded-full",
+	return <span data-question-option-mark className={cn(QC_OPTION_MARK, multiple ? "rounded-sm" : "rounded-full",
 		selected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")}>
 		{letter ? <span data-option-letter={letter} className={cn(QC_OPTION_LETTER, !selected && "text-muted-foreground/70")}>{letter}</span>
 			: selected && <span className={cn(multiple ? "text-base leading-none" : "size-1.5 rounded-full bg-current")}>{multiple ? "✓" : ""}</span>}
@@ -23,7 +23,7 @@ export function QuestionOptionMark({ multiple, selected, letter }: { multiple: b
 export function QuestionOptionRow({ multiple, selected, highlighted, letter, children, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
 	multiple: boolean; selected: boolean; highlighted?: boolean; letter?: string; children: ReactNode;
 }) {
-	return <button type="button" role={multiple ? "checkbox" : "radio"} aria-checked={selected} {...props}
+	return <button type="button" data-question-option-row role={multiple ? "checkbox" : "radio"} aria-checked={selected} {...props}
 		className={cn(QC_OPTION_ROW, selected ? "border-primary bg-accent" : "hover:bg-accent/50",
 			highlighted && !selected && "ring-1 ring-border bg-accent/40", className)}>
 		<QuestionOptionMark multiple={multiple} selected={selected} letter={letter} />
