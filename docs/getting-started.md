@@ -10,6 +10,8 @@ Open **Settings → Providers** and configure a connection:
 - **API keys only:** ChatGPT, GitHub Copilot, and Grok subscription sign-ins have been removed. Use provider API keys (OpenAI, xAI) or a custom endpoint instead.
 - **[Custom endpoint](custom-providers.md):** connect one OpenAI-compatible server, including a local model server. Galileo does not install or download models.
 
+For a direct Anthropic connection with an [organization-scoped API key](https://platform.claude.com/docs/en/manage-claude/api-keys#select-a-workspace), set `ANTHROPIC_WORKSPACE_ID` in the Galileo server environment to the workspace ID shown in Claude Console. An existing `ANTHROPIC_WORKSPACE_ID` entry in `auth.json` also works if the environment doesn't set it. For a workspace-scoped key, leave it unset unless it matches that key's workspace. Galileo adds the workspace header only to direct Anthropic API-key requests, not to gateways or sign-in traffic.
+
 Choose **Strong**, **Cheap**, and **Vision** models in Settings. There are no factory model selections. New sessions start with Strong; background roles use their assigned slots or role overrides. A model selected inside an existing session belongs to that session and does not change background-role choices.
 
 If a model search has no matches, use **Refresh** under the no-match message to explicitly check Pi for new models from supported, configured API-key providers. The same refresh is available under **Settings → Agent → Model catalog**. It does not run automatically.
