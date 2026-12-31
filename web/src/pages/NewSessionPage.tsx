@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { NewSession } from "@/components/new-session";
+import { useSwipeGuard } from "@/components/use-swipe-guard";
 import { ComposerModelDisplay } from "@/components/model-picker";
 import { isPluginSessionKindId, slotsConfigured, type UserSettings } from "@/src/core";
 
 export function NewSessionPage() {
 	const [searchParams] = useSearchParams();
+	const { pathname } = useLocation();
+	useSwipeGuard(pathname);
 	const [record, setRecord] = useState<UserSettings | null>(null);
 	const [loaded, setLoaded] = useState(false);
 	useEffect(() => {

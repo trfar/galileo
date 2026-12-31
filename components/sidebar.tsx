@@ -832,7 +832,7 @@ function SessionsSidebar() {
 			    column; a scrim tap closes it (the swipe engine, T2, will
 			    drive the same toggle). */}
 			{overlay && open && (
-				<div aria-hidden="true" data-galileo-scrim="" onClick={toggle} className="fixed inset-0 z-30 bg-black/50" />
+				<div aria-hidden="true" data-galileo-scrim="" onClick={toggle} className="fixed inset-0 z-30 touch-pan-y bg-black/50" />
 			)}
 			<aside
 				data-galileo-panel="sidebar"

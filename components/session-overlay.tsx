@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fitGraphView, fitZoomFor, zoomedGraphView, type Viewport } from "@/components/pan-zoom";
+import { doubleTapZoom, fitGraphView, fitZoomFor, pinchDistance, pinchMidpoint, pinchedGraphView, zoomedGraphView, type PinchState, type Viewport } from "@/components/pan-zoom";
 import { renderMermaid, resolvedChartFont } from "@/components/mermaid-render";
 import { MermaidError } from "@/components/mermaid-error";
 import { Hint } from "@/components/ui/hint";
@@ -230,16 +230,53 @@ export function MermaidOverlay({
 	}, [fitZoom, box, size]);
 
 	const dragRef = useRef<{ px: number; py: number; x: number; y: number; moved: boolean } | null>(null);
+	const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+	const pinchRef = useRef<PinchState | null>(null);
+	const lastTapRef = useRef<{ t: number; x: number; y: number } | null>(null);
+	const pinchState = (): PinchState | null => {
+		const pts = [...pointersRef.current.values()];
+		if (pts.length !== 2) return null;
+		const rect = viewportRef.current?.getBoundingClientRect();
+		if (!rect) return null;
+		const rel = pts.map(p => ({ x: p.x - rect.left, y: p.y - rect.top }));
+		return { dist: pinchDistance(rel[0]!, rel[1]!), mid: pinchMidpoint(rel[0]!, rel[1]!) };
+	};
 	const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
 		if (e.button !== 0) return;
 		if ((e.target as HTMLElement).closest("button")) return;
-		if (atFloor) return;
+		pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		if (pointersRef.current.size === 2) {
+			// Second finger: pinch takes over from any single-pointer drag,
+			// including from the fit floor (pinch-out zooms in).
+			dragRef.current = null;
+			pinchRef.current = pinchState();
+			setPanning(true);
+			e.currentTarget.classList.add("cursor-grabbing");
+			e.currentTarget.setPointerCapture(e.pointerId);
+			return;
+		}
+		if (pointersRef.current.size !== 1) return;
+		// At the floor there is nothing to pan, but a stationary tap must
+		// still register so double-tap can zoom in from the fit.
 		dragRef.current = { px: e.clientX, py: e.clientY, x: view.x, y: view.y, moved: false };
-		setPanning(true);
-		e.currentTarget.classList.add("cursor-grabbing");
+		if (!atFloor) {
+			setPanning(true);
+			e.currentTarget.classList.add("cursor-grabbing");
+		}
 		e.currentTarget.setPointerCapture(e.pointerId);
 	};
 	const moveDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+		pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		if (pinchRef.current && pointersRef.current.size === 2) {
+			const next = pinchState();
+			if (next) {
+				const prev = pinchRef.current;
+				pinchRef.current = next;
+				userAdjustedRef.current = true;
+				setView((v) => pinchedGraphView(v, prev, next, fitZoom, box, size));
+			}
+			return;
+		}
 		const d = dragRef.current;
 		if (!d) return;
 		d.moved = true;
@@ -248,10 +285,33 @@ export function MermaidOverlay({
 		);
 	};
 	const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+		const wasPinch = pinchRef.current !== null;
+		pointersRef.current.delete(e.pointerId);
+		if (pointersRef.current.size === 1 && wasPinch) {
+			// One finger lifted: re-anchor the single-pointer drag on the
+			// remaining finger so the pan continues without a jump.
+			const rest = [...pointersRef.current.values()][0]!;
+			pinchRef.current = null;
+			dragRef.current = { px: rest.x, py: rest.y, x: view.x, y: view.y, moved: true };
+			return;
+		}
+		if (pointersRef.current.size > 0) return;
+		pinchRef.current = null;
 		const d = dragRef.current;
-		if (d) {
-			dragRef.current = null;
-			if (d.moved) userAdjustedRef.current = true;
+		dragRef.current = null;
+		if (d?.moved) userAdjustedRef.current = true;
+		else if (d && e.pointerType === "touch") {
+			// A stationary tap: a second tap within 300ms toggles zoom.
+			const rect = viewportRef.current?.getBoundingClientRect();
+			const now = Date.now();
+			const last = lastTapRef.current;
+			if (rect && last && now - last.t < 300 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24) {
+				lastTapRef.current = null;
+				userAdjustedRef.current = true;
+				setView((v) => doubleTapZoom(v, fitZoom, { x: e.clientX - rect.left, y: e.clientY - rect.top }, box, size));
+			} else {
+				lastTapRef.current = { t: now, x: e.clientX, y: e.clientY };
+			}
 		}
 		setPanning(false);
 		e.currentTarget.classList.remove("cursor-grabbing");
@@ -291,7 +351,7 @@ export function MermaidOverlay({
 				) : (svg || image) ? (
 					<>
 						<div
-							className="absolute top-0 left-0 origin-top-left"
+							className={cn("absolute top-0 left-0 origin-top-left will-change-transform", !atFloor && "rounded-md border border-border/60 shadow-lg")}
 							style={{
 								width: `${box.w}px`,
 								transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
@@ -330,8 +390,8 @@ export function MermaidOverlay({
 							)}
 						</div>
 						<div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 p-2">
-							<span className="min-w-0 text-xs text-muted-foreground/60">Drag to pan · scroll to zoom</span>
-							<div className="ml-auto flex max-w-full flex-wrap justify-end gap-1">
+							<span className="min-w-0 text-xs text-muted-foreground/60">Drag to pan · pinch or scroll to zoom</span>
+							<div data-testid="mermaid-overlay-controls" className="ml-auto flex max-w-full flex-wrap justify-end gap-1">
 								<Hint label="Zoom out" side="bottom">
 <button
 									type="button"

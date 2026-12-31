@@ -36,6 +36,58 @@ export function fitGraphView(box: { w: number; h: number }, viewport: { w: numbe
 	return { zoom, x: (viewport.w - box.w * zoom) / 2, y: (viewport.h - box.h * zoom) / 2 };
 }
 
+/** A point in viewport coordinates. */
+export interface Point {
+	x: number;
+	y: number;
+}
+
+/** Distance between two pinch pointers. Pure. */
+export function pinchDistance(a: Point, b: Point): number {
+	return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+/** Midpoint between two pinch pointers. Pure. */
+export function pinchMidpoint(a: Point, b: Point): Point {
+	return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+/** One pinch sample: pointer separation and midpoint, viewport-relative. */
+export interface PinchState {
+	dist: number;
+	mid: Point;
+}
+
+/** A pinch gesture: scale by the separation ratio around the previous
+ *  midpoint, then pan by the midpoint's movement. At the floor the view
+ *  re-fits + re-centers (the fit IS the floor, as in zoomedGraphView).
+ *  Pure. */
+export function pinchedGraphView(
+	view: Viewport,
+	prev: PinchState,
+	next: PinchState,
+	floor: number,
+	box: { w: number; h: number },
+	viewport: { w: number; h: number },
+): Viewport {
+	if (prev.dist <= 0 || next.dist <= 0) return view;
+	const zoomed = zoomedGraphView(view, next.dist / prev.dist, floor, prev.mid, box, viewport);
+	if (zoomed.zoom <= floor + 1e-9) return zoomed;
+	return { ...zoomed, x: zoomed.x + (next.mid.x - prev.mid.x), y: zoomed.y + (next.mid.y - prev.mid.y) };
+}
+
+/** Double-tap toggle: at the fit, zoom in 2.5× (capped) around the tap;
+ *  above the fit, return to the fit. Pure. */
+export function doubleTapZoom(
+	view: Viewport,
+	fitZoom: number,
+	focus: Point,
+	box: { w: number; h: number },
+	viewport: { w: number; h: number },
+): Viewport {
+	const target = view.zoom <= fitZoom + 1e-9 ? Math.min(ZOOM_MAX, fitZoom * 2.5) : fitZoom;
+	return zoomedGraphView(view, target / view.zoom, fitZoom, focus, box, viewport);
+}
 /** Zoom by `factor` keeping `focus` (viewport coordinates) visually fixed,
  *  clamped to [floor, ZOOM_MAX]. At the floor the view re-fits + RE-CENTERS
  *  (the fit IS the floor — a locked view there has nothing to move). Pure. */

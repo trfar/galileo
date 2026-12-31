@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { ChatFromSeed } from "@/components/chat";
+import { useSwipeGuard } from "@/components/use-swipe-guard";
 import { serializeSessionSeed } from "@/components/session-seed";
 import {
 	hasNoBoundRecord,
@@ -54,6 +55,7 @@ function toDispatchJobStatus(job: JobRecord): DispatchJobStatus {
 export function ChatPage() {
 	const { id } = useParams<{ id: string }>();
 	const [searchParams] = useSearchParams();
+	useSwipeGuard(id ? `/chat/${id}` : "");
 	const [chat, setChat] = useState<ChatApiResponse | null>(null);
 	const [jobs, setJobs] = useState<DispatchJobStatus[]>([]);
 	const [record, setRecord] = useState<UserSettings | null>(null);

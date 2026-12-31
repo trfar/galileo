@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefO
 import { createPortal, flushSync } from "react-dom";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fitGraphView, fitZoomFor, zoomedGraphView, type Viewport } from "@/components/pan-zoom";
+import { fitGraphView, fitZoomFor, pinchDistance, pinchMidpoint, pinchedGraphView, zoomedGraphView, type PinchState, type Viewport } from "@/components/pan-zoom";
 import {
 	blockLayout,
 	chartMeasure,
@@ -748,10 +748,33 @@ export function PlanPopup({ messages, onClose, nodeLink, onFollowNode, dock, onD
 	const [panning, setPanning] = useState(false);
 	const dragRef = useRef<{ pointerId: number; px: number; py: number; x: number; y: number; link: Element | null; moved: boolean } | null>(null);
 	const draggedLinkRef = useRef<Element | null>(null);
+	const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+	const pinchRef = useRef<PinchState | null>(null);
+	const pinchState = (): PinchState | null => {
+		const pts = [...pointersRef.current.values()];
+		if (pts.length !== 2) return null;
+		const rect = viewportRef.current?.getBoundingClientRect();
+		if (!rect) return null;
+		const rel = pts.map(p => ({ x: p.x - rect.left, y: p.y - rect.top }));
+		return { dist: pinchDistance(rel[0]!, rel[1]!), mid: pinchMidpoint(rel[0]!, rel[1]!) };
+	};
 	const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
 		if (e.button !== 0) return;
 		const target = e.target as Element;
 		if (target.closest("button")) return;
+		pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		if (pointersRef.current.size === 2) {
+			// Pinch takes over from any single-pointer drag (including a
+			// link press) — a pinch is never a node click.
+			dragRef.current = null;
+			draggedLinkRef.current = null;
+			pinchRef.current = pinchState();
+			setPanning(true);
+			e.currentTarget.classList.add("cursor-grabbing");
+			e.currentTarget.setPointerCapture(e.pointerId);
+			return;
+		}
+		if (pointersRef.current.size !== 1) return;
 		draggedLinkRef.current = null;
 		const link = target.closest("a");
 		// At fit there is nothing to pan, but a drag still isn't a link click.
@@ -766,6 +789,17 @@ export function PlanPopup({ messages, onClose, nodeLink, onFollowNode, dock, onD
 		(link ?? e.currentTarget).setPointerCapture(e.pointerId);
 	};
 	const moveDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+		pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		if (pinchRef.current && pointersRef.current.size === 2) {
+			const next = pinchState();
+			if (next) {
+				const prev = pinchRef.current;
+				pinchRef.current = next;
+				userAdjustedRef.current = true;
+				setView((v) => pinchedGraphView(v, prev, next, fitZoom, box, size));
+			}
+			return;
+		}
 		const d = dragRef.current;
 		if (!d || d.pointerId !== e.pointerId) return;
 		const dx = e.clientX - d.px, dy = e.clientY - d.py;
@@ -774,8 +808,18 @@ export function PlanPopup({ messages, onClose, nodeLink, onFollowNode, dock, onD
 		setView((v) => v.zoom <= fitZoom + 1e-9 ? v : { ...v, x: d.x + dx, y: d.y + dy });
 	};
 	const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+		const wasPinch = pinchRef.current !== null;
+		pointersRef.current.delete(e.pointerId);
+		if (wasPinch) {
+			pinchRef.current = null;
+			if (pointersRef.current.size > 0) return; // remaining finger: re-press to pan
+		}
 		const d = dragRef.current;
-		if (!d || d.pointerId !== e.pointerId) return;
+		if (!d || d.pointerId !== e.pointerId) {
+			setPanning(false);
+			e.currentTarget.classList.remove("cursor-grabbing");
+			return;
+		}
 		dragRef.current = null;
 		if (d.moved) {
 			draggedLinkRef.current = d.link;
@@ -828,7 +872,7 @@ export function PlanPopup({ messages, onClose, nodeLink, onFollowNode, dock, onD
 				{tree ? (
 					<>
 						<div
-							className="absolute top-0 left-0 origin-top-left"
+							className={cn("absolute top-0 left-0 origin-top-left will-change-transform", !atFloor && "rounded-md border border-border/60 shadow-lg")}
 							style={{
 								transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
 								// Hidden until the first fit has APPLIED — the fit runs in an
@@ -858,8 +902,8 @@ export function PlanPopup({ messages, onClose, nodeLink, onFollowNode, dock, onD
 						</div>
 						<PlanLayoutProbe probe={plan.probe} />
 						<div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-end justify-between gap-2">
-							<span className="min-w-0 text-xs text-muted-foreground/60">Drag to pan · scroll to zoom</span>
-							<div className="ml-auto flex max-w-full flex-wrap justify-end gap-1">
+							<span className="min-w-0 text-xs text-muted-foreground/60">Drag to pan · pinch or scroll to zoom</span>
+							<div data-testid="plan-popup-controls" className="ml-auto flex max-w-full flex-wrap justify-end gap-1">
 								<Hint label="Zoom out" side="bottom">
 									<button
 										type="button"
