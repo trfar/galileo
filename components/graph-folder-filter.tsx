@@ -133,8 +133,8 @@ export function GraphFolderFilterControl({ organization, listed, selected, onCha
 				>
 					<FunnelIcon aria-hidden="true" className={cn("size-4 shrink-0", activeCount > 0 && "text-primary")} />
 					{soleName !== null
-						? <span data-testid="graph-folder-filter-name" className="max-w-40 truncate text-xs">{soleName}</span>
-						: activeCount > 0 && <span className="text-xs tabular-nums">{activeCount}</span>}
+						? <span data-testid="graph-folder-filter-name" className="max-w-40 truncate text-xs leading-none">{soleName}</span>
+						: activeCount > 0 && <span className="text-xs leading-none tabular-nums">{activeCount}</span>}
 				</button>
 			</Hint>
 			{/* The panel, not its trigger, paints above the graph's z-10

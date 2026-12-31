@@ -335,7 +335,7 @@ export function ChainTableBody({
 						value={query}
 						data-testid="chain-table-search"
 						onChange={(e) => onQuery(e.target.value)}
-						placeholder="Search nodes…"
+						placeholder="Search…"
 						aria-label="Search nodes"
 						spellCheck={false}
 						className="galileo-no-drag h-8 w-56 max-w-full rounded-lg border bg-background pl-8 pr-3 text-xs outline-none placeholder:text-muted-foreground focus:border-ring"

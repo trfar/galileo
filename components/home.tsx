@@ -130,7 +130,6 @@ export function Home({
 	const panelRef = useRef<HTMLElement>(null);
 	const surfaceTarget = usePageSurfaceBoundary({ active: pathname === "/", viewKey: "/", bodyRef, frameRef, panelRef, panelView: ["home"] });
 	const chromeStyle = useSurfaceChromeStyle(surfaceTarget);
-	const [folderFilterSlot, setFolderFilterSlot] = useState<HTMLElement | null>(null);
 	const [topic, setTopic] = useState("");
 	/* The topic MIRROR ("nothing gets lost" round, 2026-10-01 — same
 	 * mechanics as the chat composer, owner's consistency ruling): a
@@ -332,7 +331,6 @@ export function Home({
 			<main className="absolute inset-0">
 				{rendering ? (
 					<GraphView
-						folderFilterSlot={folderFilterSlot}
 						chainSelectOpen={chainSelectOpen}
 						practiceSelection={pickedIds}
 						onPracticeSelectionChange={setPracticeProps}
@@ -403,7 +401,7 @@ export function Home({
 							dictation={mobile ? dictation : undefined}
 							dictationDisabled={busy}
 							onEscape={dictation.active ? dictation.cancel : undefined}
-							placeholder={shape === "free" ? "Ask anything…" : practiceShaped ? (mobile ? "What to practice?" : "What do you want to practice?") : (mobile ? "What to learn?" : "What do you want to learn?")}
+							placeholder={shape === "free" ? "Ask anything…" : practiceShaped ? (mobile ? "Ready to Practice?" : "What do you want to practice?") : (mobile ? "Ready to Learn?" : "What do you want to learn?")}
 							autoFocus
 						/>
 					</div>
@@ -447,13 +445,12 @@ export function Home({
 			    without raising the trigger above native graph overlays. */}
 			{rendering && onGraph && (
 				<div className={TOP_ROW}>
-					<SidebarToggleSpacer />
+					{!mobile && <SidebarToggleSpacer />}
 					{/* The switcher paints in host chrome. Reserve the same width
 					    here so the graph's filter remains in its own body layer. */}
 					{homeRecords.length > 1 && <div aria-hidden="true" className={`${RECORD_SLOT} invisible`}>
 						<div className={RECORD_TRIGGER}><RecordSwitcherLabel label={record.label} /></div>
 					</div>}
-					<div ref={setFolderFilterSlot} data-testid="graph-folder-filter-slot" className="pointer-events-auto empty:hidden" />
 				</div>
 			)}
 			</div>
@@ -462,9 +459,11 @@ export function Home({
 			{/* Floating host chrome stays outside page-content coverage, after
 			    the region at the same owned-surface rank. */}
 			<header style={chromeStyle} className={TOP_ROW}>
+				{!mobile && (
 				<div className="pointer-events-auto contents">
 					<SidebarToggle />
 				</div>
+				)}
 				{homeRecords.length > 1 && (
 					<div className={`${RECORD_SLOT} pointer-events-auto`}>
 						<RecordSwitcher records={homeRecords} current={record} onPick={pickRecord} />

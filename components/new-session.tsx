@@ -254,7 +254,7 @@ export function DraftShell({
 										// input (owner refinement round, 2026-09-24) — no lesson has
 										// started yet, so the composer must not read like one is in
 										// flight.
-										placeholder={mode === "free" ? "Ask anything…" : mode === "practice" ? (mobile ? "What to practice?" : "What do you want to practice?") : (mobile ? "What to learn?" : "What do you want to learn?")}
+										placeholder={mode === "free" ? "Ask anything…" : mode === "practice" ? (mobile ? "Ready to Practice?" : "What do you want to practice?") : (mobile ? "Ready to Learn?" : "What do you want to learn?")}
 									/>
 								</div>
 								)}

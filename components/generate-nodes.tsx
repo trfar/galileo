@@ -111,9 +111,9 @@ export function GenerateNodesControl({ generating, onGenerateFiles }: { generati
 			<input ref={filesRef} type="file" multiple accept={GENERATE_NODES_ACCEPT} className="hidden" onChange={onChange} />
 			<input ref={folderRef} type="file" {...{ webkitdirectory: "" }} className="hidden" onChange={onChange} />
 			<Hint label="Generate nodes from files" side="bottom">
-				<button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" data-testid="generate-nodes"
+				<button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Generate nodes from files" data-testid="generate-nodes"
 					className="flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent">
-					<WaypointsIcon className="size-3" />{generating ? "Generating…" : "Generate Nodes…"}
+					<WaypointsIcon className="size-3 shrink-0" /><span className="hidden leading-none min-[900px]:inline">{generating ? "Generating…" : "Generate Nodes…"}</span>
 				</button>
 			</Hint>
 			{open && (
